@@ -36,24 +36,6 @@
     "demoTitle": "SNBP Wakad website tour"
   },
   {
-    "id": "task-management",
-    "name": "Task Management",
-    "url": "",
-    "category": "Task Management",
-    "color": "#f2b705",
-    "icon": "grid",
-    "description": "Task Management",
-    "wakes": false,
-    "locked": true,
-    "enc": {
-      "v": 1,
-      "iter": 250000,
-      "salt": "93THSOWz2eqigWTIiJUiOA==",
-      "iv": "/PYJ2vmoh/emzya9",
-      "ct": "J5NbApHhZvz8qlKt6pEzluRuvSHJC+7EBEUf4Mtkt5XHq+Vr4pVb2CJSS5wYUJ0SFcPZ06RNJSMYz2/dmPixgWVWsR0CopDpDIPqHw=="
-    }
-  },
-  {
     "id": "exam-divyadrishti-admin",
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
@@ -69,6 +51,24 @@
       "salt": "NXGMpvWL8Z/8TZrJV8bRUQ==",
       "iv": "dLet9mip0xSzdnJh",
       "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
+    }
+  },
+  {
+    "id": "task-management",
+    "name": "Task Management",
+    "url": "",
+    "category": "Task Management",
+    "color": "#f2b705",
+    "icon": "grid",
+    "description": "Task Management",
+    "wakes": false,
+    "locked": true,
+    "enc": {
+      "v": 1,
+      "iter": 250000,
+      "salt": "93THSOWz2eqigWTIiJUiOA==",
+      "iv": "/PYJ2vmoh/emzya9",
+      "ct": "J5NbApHhZvz8qlKt6pEzluRuvSHJC+7EBEUf4Mtkt5XHq+Vr4pVb2CJSS5wYUJ0SFcPZ06RNJSMYz2/dmPixgWVWsR0CopDpDIPqHw=="
     }
   },
   {
