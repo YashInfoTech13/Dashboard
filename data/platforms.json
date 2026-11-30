@@ -54,16 +54,6 @@
     }
   },
   {
-    "id": "ojas-hospital",
-    "name": "Ojas Hospital",
-    "url": "https://ojashospital2025-lab.github.io/OPD/",
-    "category": "OPD",
-    "color": "#f08205",
-    "icon": "grid",
-    "description": "Website for Ojas Clinic, Telhara, with online OPD appointment booking.",
-    "wakes": false
-  },
-  {
     "id": "exam-divyadrishti-admin",
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
@@ -80,6 +70,16 @@
       "iv": "dLet9mip0xSzdnJh",
       "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
     }
+  },
+  {
+    "id": "ojas-hospital",
+    "name": "Ojas Hospital",
+    "url": "https://ojashospital2025-lab.github.io/OPD/",
+    "category": "OPD",
+    "color": "#f08205",
+    "icon": "grid",
+    "description": "Website for Ojas Clinic, Telhara, with online OPD appointment booking.",
+    "wakes": false
   },
   {
     "id": "academic",
