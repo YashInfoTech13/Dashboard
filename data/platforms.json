@@ -139,16 +139,6 @@
     }
   },
   {
-    "id": "exam-divyadrishti",
-    "name": "Exam DivyaDrishti",
-    "url": "https://proctorx-demo.onrender.com/",
-    "category": "Examinations",
-    "color": "#F2B705",
-    "icon": "award",
-    "description": "AI-proctored online exams for colleges: live monitoring, question bank with Bloom & CO-PO, random papers and instant results. Each college has its own sign-in link.",
-    "wakes": true
-  },
-  {
     "id": "exam-divyadrishti-admin",
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
