@@ -100,6 +100,24 @@
     }
   },
   {
+    "id": "exam-divyadrishti-admin",
+    "name": "Exam DivyaDrishti · Main admin",
+    "url": "",
+    "category": "Examinations",
+    "color": "#0F1E4A",
+    "icon": "chart",
+    "description": "Owner command centre: all colleges, create and edit colleges, audit log.",
+    "wakes": true,
+    "locked": true,
+    "enc": {
+      "v": 1,
+      "iter": 250000,
+      "salt": "NXGMpvWL8Z/8TZrJV8bRUQ==",
+      "iv": "dLet9mip0xSzdnJh",
+      "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
+    }
+  },
+  {
     "id": "gnvs-institute-of-management-chatbot",
     "name": "GNVS Institute of Management (Chatbot)",
     "url": "",
@@ -119,24 +137,6 @@
     "demo": "videos/gnvs-chatbot-demo.mp4",
     "demoPoster": "videos/gnvs-chatbot-demo.jpg",
     "demoTitle": "GIA chatbot demo: GNVS Institute of Management"
-  },
-  {
-    "id": "exam-divyadrishti-admin",
-    "name": "Exam DivyaDrishti · Main admin",
-    "url": "",
-    "category": "Examinations",
-    "color": "#0F1E4A",
-    "icon": "chart",
-    "description": "Owner command centre: all colleges, create and edit colleges, audit log.",
-    "wakes": true,
-    "locked": true,
-    "enc": {
-      "v": 1,
-      "iter": 250000,
-      "salt": "NXGMpvWL8Z/8TZrJV8bRUQ==",
-      "iv": "dLet9mip0xSzdnJh",
-      "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
-    }
   },
   {
     "id": "excellence360",
