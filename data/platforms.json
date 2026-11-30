@@ -10,19 +10,6 @@
     "wakes": false
   },
   {
-    "id": "admission-dashboard-demo",
-    "name": "Admission Dashboard Demo",
-    "url": "https://yashinfotech-crm.onrender.com/",
-    "category": "Admissions",
-    "color": "#f2b705",
-    "icon": "grid",
-    "description": "Admission Details",
-    "wakes": false,
-    "demo": "videos/admission-demo.mp4",
-    "demoPoster": "videos/admission-demo.jpg",
-    "demoTitle": "Admission Portal, start to end"
-  },
-  {
     "id": "snbp",
     "name": "SNBP University Website",
     "url": "https://snbpuniversity.edu.in/wakad/",
@@ -34,6 +21,19 @@
     "demo": "videos/snbp-wakad-tour.mp4",
     "demoPoster": "videos/snbp-wakad-tour.jpg",
     "demoTitle": "SNBP Wakad website tour"
+  },
+  {
+    "id": "admission-dashboard-demo",
+    "name": "Admission Dashboard Demo",
+    "url": "https://yashinfotech-crm.onrender.com/",
+    "category": "Admissions",
+    "color": "#f2b705",
+    "icon": "grid",
+    "description": "Admission Details",
+    "wakes": false,
+    "demo": "videos/admission-demo.mp4",
+    "demoPoster": "videos/admission-demo.jpg",
+    "demoTitle": "Admission Portal, start to end"
   },
   {
     "id": "exam-divyadrishti-admin",
