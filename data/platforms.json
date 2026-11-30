@@ -23,19 +23,6 @@
     "demoTitle": "Admission Portal, start to end"
   },
   {
-    "id": "snbp",
-    "name": "SNBP University Website",
-    "url": "https://snbpuniversity.edu.in/wakad/",
-    "category": "Website",
-    "color": "#f26b1d",
-    "icon": "globe",
-    "description": "Admissions, schools, programmes, campus life and enquiries for SNBP University, Pune.",
-    "wakes": true,
-    "demo": "videos/snbp-wakad-tour.mp4",
-    "demoPoster": "videos/snbp-wakad-tour.jpg",
-    "demoTitle": "SNBP Wakad website tour"
-  },
-  {
     "id": "exam-divyadrishti-admin",
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
@@ -52,6 +39,19 @@
       "iv": "dLet9mip0xSzdnJh",
       "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
     }
+  },
+  {
+    "id": "snbp",
+    "name": "SNBP University Website",
+    "url": "https://snbpuniversity.edu.in/wakad/",
+    "category": "Website",
+    "color": "#f26b1d",
+    "icon": "globe",
+    "description": "Admissions, schools, programmes, campus life and enquiries for SNBP University, Pune.",
+    "wakes": true,
+    "demo": "videos/snbp-wakad-tour.mp4",
+    "demoPoster": "videos/snbp-wakad-tour.jpg",
+    "demoTitle": "SNBP Wakad website tour"
   },
   {
     "id": "ojas-hospital",
