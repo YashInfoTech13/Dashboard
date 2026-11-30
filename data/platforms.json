@@ -40,7 +40,7 @@
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
     "category": "Examinations",
-    "color": "#0F1E4A",
+    "color": "#0f1e4a",
     "icon": "chart",
     "description": "Owner command centre: all colleges, create and edit colleges, audit log.",
     "wakes": true,
@@ -48,10 +48,12 @@
     "enc": {
       "v": 1,
       "iter": 250000,
-      "salt": "NXGMpvWL8Z/8TZrJV8bRUQ==",
-      "iv": "dLet9mip0xSzdnJh",
-      "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
-    }
+      "salt": "9dDL9YohtTm5gBLpjMKdIg==",
+      "iv": "4ED3ZfHRSP00QNYY",
+      "ct": "rcHKb1IvXlduLuy4h/hrbEtPV/ez2N/PMPEY8Y1hhUXsuXqBVIUutIbUzKzDzLO0hh8ujCbXErExlsSEsGj/bQ=="
+    },
+    "demo": "videos/exam-divyadrishti-admin-1796027171403.mp4",
+    "demoTitle": "Exam DivyaDrishti · Main admin demo"
   },
   {
     "id": "ojas-hospital",
