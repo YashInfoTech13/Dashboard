@@ -64,24 +64,6 @@
     "wakes": false
   },
   {
-    "id": "academic",
-    "name": "Academic Dashboard",
-    "url": "",
-    "category": "Academic",
-    "color": "#2f6fed",
-    "icon": "book",
-    "description": "Academic daybook, records and reports for ADYPU in one place.",
-    "wakes": false,
-    "locked": true,
-    "enc": {
-      "v": 1,
-      "iter": 250000,
-      "salt": "/nxK9u4xUdrFHUC+LrgDFA==",
-      "iv": "M1kd9o5AIBYHlT3g",
-      "ct": "LyP0mL7Jegb8dOC5Kc4SLhHah7R2sDhp8vZ2FXsZnoQUMpnR/hOWmuXywBgE+Zki9ZntihpRLzmopXLb/A=="
-    }
-  },
-  {
     "id": "exam-divyadrishti-admin",
     "name": "Exam DivyaDrishti · Main admin",
     "url": "",
@@ -97,6 +79,24 @@
       "salt": "NXGMpvWL8Z/8TZrJV8bRUQ==",
       "iv": "dLet9mip0xSzdnJh",
       "ct": "3E2H6/t959EH1BG6qTaEaTc6DiDaHcLWqTmAPBjyYt3I0TOAoOzVAiuIoXQCVlkv2AHakdcfrfRDsw=="
+    }
+  },
+  {
+    "id": "academic",
+    "name": "Academic Dashboard",
+    "url": "",
+    "category": "Academic",
+    "color": "#2f6fed",
+    "icon": "book",
+    "description": "Academic daybook, records and reports for ADYPU in one place.",
+    "wakes": false,
+    "locked": true,
+    "enc": {
+      "v": 1,
+      "iter": 250000,
+      "salt": "/nxK9u4xUdrFHUC+LrgDFA==",
+      "iv": "M1kd9o5AIBYHlT3g",
+      "ct": "LyP0mL7Jegb8dOC5Kc4SLhHah7R2sDhp8vZ2FXsZnoQUMpnR/hOWmuXywBgE+Zki9ZntihpRLzmopXLb/A=="
     }
   },
   {
