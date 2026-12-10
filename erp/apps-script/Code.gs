@@ -63,11 +63,11 @@ const base_ = cid => cid ? 'colleges/' + cid + '/' : '';
 function realEmail_(st) { const e = (st && (st.email || st.authEmail)) || ''; return e && e.indexOf('@' + LOGIN_DOMAIN) < 0 ? e : ''; }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function shell_(S, title, inner) {
-  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#1a1817">'
-    + '<div style="background:#1a1817;color:#f6ece8;padding:16px 22px;border-radius:12px 12px 0 0;font-weight:800;font-size:18px">' + esc_(S.orgName) + ' ERP</div>'
-    + '<div style="background:#fffaf8;border:1px solid #efcfc6;border-top:0;padding:22px;border-radius:0 0 12px 12px"><h2 style="margin:0 0 12px;font-size:20px">' + esc_(title) + '</h2>' + inner
-    + '<p style="margin:22px 0 0"><a href="' + esc_(S.appUrl) + '" style="background:#0d7680;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Open ' + esc_(S.orgName) + ' ERP</a></p>'
-    + '<p style="color:#6b5d58;font-size:12px;margin-top:22px">This is an automatic message from the ' + esc_(S.orgName) + ' ERP.</p></div></div>';
+  return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#14203F">'
+    + '<div style="background:#0F1E4A;color:#ffffff;padding:16px 22px;border-radius:12px 12px 0 0;font-weight:800;font-size:18px">' + esc_(S.orgName) + ' ERP</div>'
+    + '<div style="background:#ffffff;border:1px solid #D7DEEF;border-top:0;padding:22px;border-radius:0 0 12px 12px"><h2 style="margin:0 0 12px;font-size:20px">' + esc_(title) + '</h2>' + inner
+    + '<p style="margin:22px 0 0"><a href="' + esc_(S.appUrl) + '" style="background:#2F6FED;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Open ' + esc_(S.orgName) + ' ERP</a></p>'
+    + '<p style="color:#6b5d58;font-size:12px;margin-top:22px">This is an automatic message from the ' + esc_(S.orgName) + ' ERP · powered by Yash Infotech.</p></div></div>';
 }
 function send_(to, subject, html, S) { MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: S.orgName + ' ERP · Yash Infotech' }); }
 function fmtD_(d) { return Utilities.formatDate(new Date(d + 'T12:00:00+05:30'), TZ, 'EEE d MMM'); }
