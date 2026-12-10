@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team Board · Yash ERP</title>
+<meta name="description" content="SNBP team board: today's work across the team, live. Who has filed, hours, wins, blockers and the last two weeks at a glance.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1E4A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1817'/%3E%3Crect x='7' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='14' y='8' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='21' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='7' y='15' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='14' y='15' width='5' height='5' rx='1' fill='%23990f3d'/%3E%3Crect x='7' y='22' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<script src="config.js"></script>
+<style>
+/* VOICE: a campus scoreboard at dusk — proud, calm, readable from across a room.
+   IDEA: the day's ledger lit up: each person is a tile that switches on when they file.
+   PICTURE: a big progress ring of who has filed, beside a live feed of filings.
+   COLOUR and TYPE: night ink #14100e, warm pink #ffb8a8, teal #3fb3bc, claret #ef6b92; Libre Franklin 900/400.
+   LAYOUT: top bar with date and login → hero (ring + feed) → win spotlight → team wall → rhythm → departments, blockers. */
+:root{--bg:#0A1430;--pan:#101C42;--pan2:#16255A;--ink:#EEF2FF;--mut:#A9B4D6;--line:#24356C;--pink:#F2B705;--teal:#6E9BFF;--teal2:#2F6FED;--cla:#FF6B8B;--gold:#F2B705;--t1:#17285E;--t2:#1F3E8F;--t3:#3567D8;--t4:#6E9BFF}
+@font-face{font-family:"Bricolage Grotesque";src:url(../fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Manrope";src:url(../fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"DM Mono";src:url(../fonts/dmmono.woff2) format("woff2");font-weight:500;font-display:swap}
+h1,h2,.ring .mid b,.stats b,#headline,.spotc .q,.brand,.tile .hrs b{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.kick,.live,.deptH,.spotc .lab{font-family:"DM Mono",ui-monospace,monospace;text-transform:uppercase;letter-spacing:.08em}
+*{box-sizing:border-box;min-width:0}
+html{color-scheme:dark}
+body{margin:0;background:radial-gradient(1100px 600px at 85% -10%,#7a4bd640 0%,transparent 60%),radial-gradient(900px 500px at -10% 10%,#2f6fed40 0%,transparent 55%),radial-gradient(#ffffff10 1px,transparent 1px) 0 0/22px 22px,var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.55 "Manrope",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{margin:0;line-height:1.06;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,30px);font-weight:800}
+button,a.btn{font:inherit;color:inherit;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--pan);cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(4vw,16px)}
+.mut{color:var(--mut)}.sm{font-size:13px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:10;background:#0F1E4Ae6;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-height:68px;padding-block:10px}
+.brand{font-weight:900;font-size:20px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.brand i{width:34px;height:34px;border-radius:9px;background:#fff url(../img/ylogo.jpg) center/88% no-repeat;display:inline-block}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--teal);border:1px solid var(--teal2);padding:3px 10px;border-radius:99px}
+.live b{width:8px;height:8px;border-radius:50%;background:var(--teal);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #3fb3bc99}70%{box-shadow:0 0 0 9px #3fb3bc00}100%{box-shadow:0 0 0 0 #3fb3bc00}}
+.dnav{display:flex;align-items:center;gap:6px;margin-left:auto}
+#prev,#next{width:44px;padding:0;justify-content:center}
+.dnav input{min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--pan);color:var(--ink);padding:0 14px;font:inherit;font-size:15px;color-scheme:dark}
+.login{background:linear-gradient(120deg,#F2B705,#F26B1D);color:#1b1200;border-color:transparent;font-weight:800}
+.login:hover{filter:brightness(1.06)}
+@media(max-width:760px){.dnav{margin-left:0;order:3;width:100%}.dnav input{flex:1}.bar .login{margin-left:auto}}
+</style>
+<header class="bar"><div class="wrap">
+  <div class="brand"><i aria-hidden="true"></i><span><span id="org">SNBP</span> Team Board</span></div>
+  <span class="live" id="liveTag"><b></b>LIVE</span>
+  <div class="dnav"><button id="prev" aria-label="Previous day">‹</button><input type="date" id="day" aria-label="Date"><button id="next" aria-label="Next day">›</button><button id="todayBtn">Today</button><button id="tvBtn" title="Full screen for a TV or projector">TV mode</button></div>
+  <a class="btn login" href="./">Staff / Admin login →</a>
+</div></header>
+
+<style>
+.hero{padding:clamp(24px,4vw,48px) 0 8px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:center;background:linear-gradient(135deg,#14245a,#0F1E4A);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,3vw,36px);position:relative;overflow:hidden}
+.score::after{content:"";position:absolute;inset:auto -60px -80px auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(var(--cla),transparent 70%);opacity:.18;pointer-events:none}
+.ring{width:clamp(170px,22vw,240px);aspect-ratio:1;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .bgc{stroke:#ffffff14}.ring .fg{stroke:url(#ringGrad);stroke-linecap:round;transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+.ring .mid{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .mid b{display:block;font-size:clamp(44px,6vw,72px);font-weight:900;line-height:1;letter-spacing:-.03em}
+.ring .mid span{font-size:13px;color:var(--mut)}
+.kick{font-size:13px;font-weight:700;color:var(--pink);letter-spacing:.02em}
+#headline{font-size:clamp(28px,3.6vw,46px);font-weight:900;letter-spacing:-.02em;margin:6px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px}
+.stats div{background:#ffffff08;border:1px solid #ffffff10;border-radius:14px;padding:10px 12px}
+.stats b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:900;line-height:1.1;white-space:nowrap}
+.stats span{font-size:12px;color:var(--mut)}
+.waiting{margin-top:14px;font-size:14px}.waiting b{color:var(--cla)}
+.feed{background:var(--pan);border:1px solid var(--line);border-radius:24px;padding:20px;display:flex;flex-direction:column;min-height:300px}
+.feed ol{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;overflow:auto;max-height:340px}
+.feed li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border-radius:14px;background:#ffffff06;animation:in .6s ease both}
+.feed li .t{font-size:12px;color:var(--mut);white-space:nowrap}
+.feed li p{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:14px;color:#fff;flex:none}
+@media(max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+@media(max-width:560px){.score{grid-template-columns:1fr;justify-items:center;text-align:center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="hero"><div class="wrap">
+  <div class="score">
+    <div class="ring" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F2B705"/><stop offset="1" stop-color="#F26B1D"/></linearGradient></defs><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+      <div class="mid"><div><b id="ringNum">–</b><span id="ringSub">filed</span></div></div></div>
+    <div>
+      <div class="kick" id="dateLbl">Loading today…</div>
+      <h1 id="headline">Opening the board…</h1>
+      <div class="stats" id="stats"></div>
+      <div class="waiting" id="waiting"></div>
+    </div>
+  </div>
+  <div class="feed">
+    <h2>Just filed</h2>
+    <ol id="feedList"><li><span class="mut sm">Entries appear here the moment someone files.</span></li></ol>
+  </div>
+</div></section>
+
+<style>
+.spot{padding:24px 0 8px}
+.spotc{position:relative;border-radius:24px;padding:clamp(22px,3vw,36px) clamp(22px,4vw,48px);background:linear-gradient(110deg,#3b1f6b 0%,#1B2E6B 50%,#0F1E4A 100%);border:1px solid #ffffff14;overflow:hidden;min-height:150px}
+.spotc .q{font-size:clamp(22px,3vw,36px);font-weight:800;line-height:1.2;max-width:34ch;text-wrap:balance;transition:opacity .5s}
+.spotc .by{margin-top:12px;display:flex;align-items:center;gap:10px;font-size:14px;color:#f1dcd6}
+.spotc .lab{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--gold);margin-bottom:10px}
+.dots{position:absolute;right:20px;bottom:16px;display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:#ffffff30}.dots i.on{background:var(--gold)}
+</style>
+<section class="spot"><div class="wrap">
+  <div class="spotc" id="spot"><div class="lab">★ Win of the day</div><div class="q" id="spotQ">Wins written by the team show up here.</div><div class="by" id="spotBy"></div><div class="dots" id="spotDots"></div></div>
+</div></section>
+
+<style>
+.wall{padding:28px 0 8px}
+.whead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:16px}
+.tile{text-align:left;display:flex;flex-direction:column;gap:10px;align-items:stretch;min-height:0;padding:16px;border-radius:18px;background:linear-gradient(160deg,#1a2f72 0%,#101C42 70%);border:1px solid #2F6FED66;box-shadow:0 10px 30px -18px #2F6FED;font-weight:400;transition:transform .2s}
+.tile:hover{transform:translateY(-2px)}
+.tile.off{background:transparent;border:1.5px dashed var(--line);box-shadow:none;opacity:.75}
+.tile .ph{display:flex;align-items:center;gap:10px}.tile .ph b{display:block;font-size:16px;line-height:1.2}
+.tile .ph span{font-size:12px;color:var(--mut)}
+.tile .hrs{display:flex;align-items:baseline;gap:6px}.tile .hrs b{font-size:28px;font-weight:900;line-height:1}
+.meter{height:6px;border-radius:3px;background:#ffffff12;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--pink))}
+.tasks{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:#ffffff10;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tag.ok{background:#3fb3bc26;color:#9fe3e8}.tag.bl{background:#ef6b9230;color:#ffb3c8}.tag.wip{background:#f6c26b22;color:#f6d08e}
+.tile .wait{font-size:14px;color:var(--mut)}
+.deptH{grid-column:1/-1;font-size:13px;font-weight:800;color:var(--pink);margin-top:6px}
+</style>
+<section class="wall"><div class="wrap">
+  <div class="whead"><div><h2 id="wallHead">Today across the team</h2><p class="mut sm" style="margin:4px 0 0">Tap anyone to see their full day.</p></div>
+  <div class="chips" id="deptChips"></div></div>
+  <div class="tiles" id="tiles"></div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:28px 0 8px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:20px;padding:20px}
+.rg{display:grid;gap:3px;margin-top:14px;min-width:520px}
+.rg .nm{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:8px;align-self:center}
+.rg .dh{font-size:11px;color:var(--mut);text-align:center}.rg .dh.we{color:var(--cla)}
+.rg i{height:24px;border-radius:5px;border:1.5px solid var(--line);position:relative;display:block}
+.rg i.h1{background:var(--t1);border-color:var(--t1)}.rg i.h2{background:var(--t2);border-color:var(--t2)}.rg i.h3{background:var(--t3);border-color:var(--t3)}.rg i.h4{background:var(--t4);border-color:var(--t4)}
+.rg i.b::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--cla)}
+.rg i.sel{outline:2px solid var(--pink);outline-offset:1px}
+.scroll{overflow-x:auto}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:10px}.key s{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;text-decoration:none}
+.bars .r{display:grid;grid-template-columns:minmax(80px,130px) minmax(0,1fr) 56px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.bars .r span:last-child{text-align:right;white-space:nowrap;font-weight:700}
+.bars .m{height:12px;border-radius:6px;background:#ffffff10;overflow:hidden}.bars .m i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--teal2),var(--teal))}
+.bars.p .m i{background:linear-gradient(90deg,#7a3446,var(--pink))}
+.blk{margin-top:10px;padding:12px 14px;border-radius:14px;background:#ef6b9214;border-left:3px solid var(--cla);font-size:15px}
+.blk cite{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:4px}
+.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:900px){.two,.two.even{grid-template-columns:1fr}}
+</style>
+<section class="wrap">
+  <div class="two">
+    <div class="card"><h2>Last 14 days</h2><p class="mut sm" style="margin:4px 0 0">Each square is one person's day. Darker teal = more hours; pink dot = a blocker.</p>
+      <div class="scroll"><div class="rg" id="rg"></div></div>
+      <div class="key"><span><s style="border:1.5px solid var(--line)"></s>Not filed</span><span><s style="background:var(--t1)"></s>&lt;4h</span><span><s style="background:var(--t2)"></s>4–6h</span><span><s style="background:var(--t3)"></s>6–8h</span><span><s style="background:var(--t4)"></s>8h+</span></div></div>
+    <div style="display:grid;gap:20px">
+      <div class="card bars"><h2>Hours by department</h2><div id="deptBars"></div></div>
+      <div class="card bars p"><h2>Where the hours went</h2><div id="typeBars"></div></div>
+    </div>
+  </div>
+  <div class="two even">
+    <div class="card"><h2>Blockers needing help</h2><div id="blocks"></div></div>
+    <div class="card"><h2>Stars of the week</h2><div id="stars"></div></div>
+  </div>
+</section>
+
+<style>
+.foot{padding:36px 0 48px;text-align:center}
+.foot p{margin:10px 0 0}
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--pan);color:var(--ink);padding:0;width:min(640px,94vw);max-height:88vh}
+dialog::backdrop{background:#000a}
+.dlg{padding:22px;overflow:auto;max-height:88vh}
+.dlg table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.dlg th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;border-bottom:1px solid var(--line);padding:6px 4px}
+.dlg td{padding:8px 4px;border-bottom:1px dashed var(--line)}.dlg td.n{text-align:right;white-space:nowrap}
+.dlg .meta{display:grid;gap:10px;margin-top:14px;font-size:15px}.dlg .meta b{display:block;font-size:12px;color:var(--mut)}
+.x{position:sticky;top:0;float:right;width:44px;padding:0;justify-content:center}
+.note{font-size:12px;color:var(--mut)}
+</style>
+<footer class="foot"><div class="wrap">
+  <a class="btn login" href="./">Staff / Admin login →</a>
+  <p class="note">Employees file their day after logging in. This board updates live and needs no login.</p>
+  <p class="note">Powered by <a href="../" style="color:#F2B705">Yash Infotech</a> · Yash ERP</p>
+  <p class="note" id="err" style="color:var(--cla)"></p>
+</div></footer>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+
+<script type="module" src="board.js"></script>
+</body>
+</html>

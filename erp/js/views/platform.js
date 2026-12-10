@@ -1,0 +1,121 @@
+// All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
+import { collection, doc, getDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js';
+import { createCollegeDocs } from '../main.js';
+import { readLogo, logoImg } from '../logo.js';
+
+const stats = {}; let open = false, creds = '', logoData = '', q = '';
+async function loadStats(cid) {
+  if (stats[cid]) return; stats[cid] = { staff: '…', filed: '…', students: '…', classes: '…' };
+  const cnt = async ref => { try { return (await getCountFromServer(ref)).data().count; } catch (_) { return 0; } };
+  try {
+    const [st, td, stu, cl] = await Promise.all([cnt(query(collection(db, 'colleges', cid, 'roster'), where('active', '==', true))), getDoc(doc(db, 'colleges', cid, 'days', today())).catch(() => null), cnt(collection(db, 'colleges', cid, 'students')), cnt(collection(db, 'colleges', cid, 'classes'))]);
+    stats[cid] = { staff: st, filed: td && td.exists() ? Object.keys(td.data()).length : 0, students: stu, classes: cl };
+  } catch (_) { stats[cid] = { staff: 0, filed: 0, students: 0, classes: 0 }; }
+  window.__erpRender && window.__erpRender();
+}
+// How far a college has come in setting itself up (0–100).
+const readiness = (c, s) => { const steps = [!!c.logo, s.staff >= 3, s.classes > 0, s.students > 0, s.filed > 0]; return Math.round(steps.filter(Boolean).length / steps.length * 100); };
+const loginUrl = cid => baseUrl() + '?c=' + encodeURIComponent(cid);
+
+export default {
+  keep: () => !!document.querySelector('#cgForm[data-dirty]'),
+  render(el) {
+    if (!S.isSuper) { el.innerHTML = '<p>Only the main admin can see this.</p>'; return; }
+    S.colleges.forEach(c => loadStats(c.id));
+    const tot = k => S.colleges.reduce((a, c) => a + (+((stats[c.id] || {})[k]) || 0), 0);
+    const list = S.colleges.filter(c => !q || [c.name, c.short, c.city, c.id].join(' ').toLowerCase().includes(q.toLowerCase()));
+    el.innerHTML = `<section class="hero dark plat"><div><p class="kick">Yash Infotech · main admin</p><h1>One ERP. <em>Every college.</em></h1>
+      <p>Open a college in one form. Its admin gets their login by email and runs everything else.</p>
+      <div class="pstats">${[[S.colleges.length, 'Colleges'], [tot('staff'), 'Staff'], [tot('students'), 'Students'], [tot('filed'), 'Logs filed today']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
+      <button class="pri big" data-new="1">+ Open a new college</button></section>
+    ${open ? form() : ''}${creds ? `<div class="card" style="margin-top:16px">${creds}<button type="button" data-done="1" style="margin-top:10px">Done</button></div>` : ''}
+    <div class="row" style="justify-content:space-between;margin-top:22px"><h2>Colleges on the network</h2><input id="plQ" type="search" placeholder="Search colleges…" value="${esc(q)}" style="max-width:280px"></div>
+    <div class="colleges">${list.map(c => { const s = stats[c.id] || {}, rd = typeof s.staff === 'number' ? readiness(c, s) : 0; return `<article class="college card${c.active === false ? ' off' : ''}">
+      <div class="ctop">${logoImg(c, 'cmark img') || `<span class="cmark" style="--h:${[...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360}">${esc((c.short || c.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span>`}
+        <div><h3>${esc(c.name)}</h3><p class="sm mut">${esc([c.type, c.city].filter(Boolean).join(' · '))} · <span class="mono">${esc(c.id)}</span></p>
+        ${c.website ? `<a class="sm" href="${esc(/^https?:\/\//.test(c.website) ? c.website : 'https://' + c.website)}" target="_blank" rel="noopener">${esc(c.website.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div></div>
+      <div class="cstats"><div><b>${s.staff ?? '…'}</b><span>staff</span></div><div><b>${s.students ?? '…'}</b><span>students</span></div><div><b>${s.filed ?? '…'}</b><span>filed today</span></div></div>
+      <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
+      ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+    <dialog id="qrDlg" class="qrdlg"><div id="qrBody"></div></dialog>`;
+  }
+};
+function form() {
+  return `<form id="cgForm" class="card wizard" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div><p class="kick">New college</p><h2>Open a college in one go</h2></div><button type="button" data-new="0">Close</button></div>
+   <div class="wsteps"><span>1 · College</span><span>2 · Contact</span><span>3 · Admin login</span></div>
+   <fieldset><legend>College</legend><div class="fgrid">
+    <div class="logoup"><label>Logo</label><label class="drop" for="cgLogo"><span id="cgLogoPrev">${logoData ? `<img src="${logoData}" alt="">` : '<b>+</b><small>Upload logo</small>'}</span></label><input id="cgLogo" type="file" accept="image/*" hidden></div>
+    <div><label for="cgName">College name *</label><input id="cgName" required maxlength="100" placeholder="e.g. SNBP College of Commerce"></div>
+    <div><label for="cgShort">Short name *</label><input id="cgShort" required maxlength="30" placeholder="e.g. SNBP Commerce"></div>
+    <div><label for="cgCode">College code (in links) *</label><input id="cgCode" required maxlength="40" placeholder="snbp-commerce"></div>
+    <div><label for="cgType">Type</label><select id="cgType"><option>College</option><option>Institute</option><option>School</option><option>University</option></select></div>
+    <div><label for="cgCity">City</label><input id="cgCity" maxlength="40" placeholder="Pune"></div>
+    <div class="wide"><label for="cgWeb">Website</label><input id="cgWeb" type="url" maxlength="200" placeholder="https://www.college.edu.in"></div>
+    <div class="wide"><label for="cgAddr">Address</label><input id="cgAddr" maxlength="200"></div></div></fieldset>
+   <fieldset><legend>Contact person</legend><div class="fgrid">
+    <div><label for="ccName">Name</label><input id="ccName" maxlength="80" placeholder="e.g. Director / Registrar"></div>
+    <div><label for="ccPhone">Mobile</label><input id="ccPhone" type="tel" maxlength="20"></div>
+    <div><label for="cgPhone">College phone</label><input id="cgPhone" type="tel" maxlength="20"></div></div></fieldset>
+   <fieldset><legend>College admin login — sent by email</legend><div class="fgrid">
+    <div><label for="caName">Admin name *</label><input id="caName" required maxlength="80"></div>
+    <div><label for="caEmail">Admin login email *</label><input id="caEmail" type="email" required maxlength="120" placeholder="admin@college.edu.in"></div>
+    <div><label for="caId">Admin Employee ID *</label><input id="caId" required maxlength="40" value="ADMIN01"></div>
+    <div><label for="caPw">One-time password</label><input id="caPw" value="${genPw()}" minlength="8" required></div></div>
+    <p class="sm mut">The admin receives an email with this login and one-time password. At first sign-in they set their own password; then they add departments, staff, classes and students themselves.</p></fieldset>
+   <div class="save"><button class="pri big">Create college and email the admin</button><span class="sm" id="cgMsg"></span></div></form>`;
+}
+function qr(cid) {
+  const c = S.colleges.find(x => x.id === cid), url = loginUrl(cid), board = baseUrl() + 'board.html?c=' + encodeURIComponent(cid);
+  const dlg = document.getElementById('qrDlg');
+  dlg.querySelector('#qrBody').innerHTML = `<div class="row" style="justify-content:space-between"><h2>${esc(c.short || c.name)}</h2><button data-closeqr="1" class="x" aria-label="Close">✕</button></div>
+   <p class="sm mut">Staff scan this to open their college's login page.</p><div id="qrBox" class="qrbox"></div>
+   <label>Login link</label><div class="row"><input readonly value="${esc(url)}" style="flex:1"><button data-copytxt="${esc(url)}">Copy</button></div>
+   <label style="margin-top:10px">Public team board</label><div class="row"><input readonly value="${esc(board)}" style="flex:1"><button data-copytxt="${esc(board)}">Copy</button></div>`;
+  dlg.showModal();
+  try { new window.QRCode(document.getElementById('qrBox'), { text: url, width: 200, height: 200, colorDark: '#0F1E4A', colorLight: '#ffffff' }); }
+  catch (_) { document.getElementById('qrBox').innerHTML = '<p class="sm mut">QR code could not load. Use the link instead.</p>'; }
+}
+const rr = () => window.__erpRender && window.__erpRender();
+document.addEventListener('input', e => {
+  if (e.target.id === 'plQ') { q = e.target.value; clearTimeout(rr.t); rr.t = setTimeout(() => { rr(); const i = document.getElementById('plQ'); i && (i.focus(), i.setSelectionRange(i.value.length, i.value.length)); }, 200); return; }
+  const f = e.target.closest('#cgForm'); if (!f) return; f.dataset.dirty = '1';
+  if (e.target.id === 'cgShort' || e.target.id === 'cgName') { const code = document.getElementById('cgCode'); if (!code.dataset.touched) code.value = slug(document.getElementById('cgShort').value || document.getElementById('cgName').value); }
+  if (e.target.id === 'cgCode') e.target.dataset.touched = '1';
+});
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'cgLogo') return;
+  try { logoData = await readLogo(e.target.files[0]); document.getElementById('cgLogoPrev').innerHTML = `<img src="${logoData}" alt="">`; document.getElementById('cgForm').dataset.dirty = '1'; }
+  catch (x) { toast(x.message, true); }
+});
+document.addEventListener('click', async e => {
+  if (S.view !== 'platform') return; const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.new !== undefined) { open = b.dataset.new === '1'; creds = ''; logoData = ''; rr(); return; }
+  if (b.dataset.done) { creds = ''; rr(); return; }
+  if (b.dataset.open) { window.__erpOpenCollege(b.dataset.open); return; }
+  if (b.dataset.qr) { qr(b.dataset.qr); return; }
+  if (b.dataset.closeqr) { document.getElementById('qrDlg').close(); return; }
+  if (b.dataset.copytxt) { try { await navigator.clipboard.writeText(b.dataset.copytxt); toast('Copied.'); } catch (_) { toast(b.dataset.copytxt); } return; }
+  if (b.dataset.toggle) { const c = S.colleges.find(x => x.id === b.dataset.toggle); try { await updateDoc(doc(db, 'colleges', c.id), { active: c.active === false }); toast(c.active === false ? 'College reactivated.' : 'College paused: it disappears from the login list.'); } catch (x) { toast(errMsg(x), true); } }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'cgForm') return; e.preventDefault();
+  const vals = Object.fromEntries(['cgName', 'cgShort', 'cgCode', 'cgType', 'cgCity', 'cgWeb', 'cgAddr', 'cgPhone', 'ccName', 'ccPhone', 'caName', 'caEmail', 'caId', 'caPw'].map(id => [id, document.getElementById(id).value.trim()]));
+  const g = id => vals[id], m = document.getElementById('cgMsg'), btn = e.target.querySelector('.pri');
+  const cid = slug(g('cgCode')), empId = g('caId'), emp = toEmp(empId), email = g('caEmail').toLowerCase(), pw = g('caPw');
+  if (!cid) { m.textContent = 'Enter a college code.'; return; }
+  if (S.colleges.some(c => c.id === cid)) { m.textContent = 'That college code is already used.'; return; }
+  if (!emp || emp.includes('@')) { m.textContent = 'Employee ID: letters and numbers only.'; return; }
+  btn.disabled = true; m.textContent = 'Creating…';
+  try {
+    const uid = await createLogin(email, pw);
+    await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), email },
+      { uid, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: true });
+    const url = loginUrl(cid);
+    const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: pw, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();
+    const text = `Hi ${g('caName')},\n\n"${g('cgName')}" is now live on Yash ERP and you are its admin.\nLogin: ${url}\nEmployee ID: ${empId}  (or use ${email})\nOne-time password: ${pw}\n\nAt first login you'll set your own password. Then add your departments, staff, classes and students.\n\n— Yash Infotech`;
+    creds = `<div class="creds"><b>${esc(g('cgName'))} is live.</b> A welcome email with the login is on its way to ${esc(email)}. You can also send this yourself:<pre>${esc(text)}</pre><div class="row"><button type="button" data-copytxt="${esc(text)}">Copy message</button>${g('ccPhone') ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(g('ccPhone').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'))}?text=${encodeURIComponent(text)}">Send on WhatsApp</a>` : ''}</div></div>`;
+    open = false; logoData = ''; delete e.target.dataset.dirty; rr();
+  } catch (x) { m.textContent = x?.code === 'auth/email-already-in-use' ? 'That email already has a login. Use a different email for this college admin.' : errMsg(x); btn.disabled = false; }
+});

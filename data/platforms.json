@@ -10,6 +10,16 @@
     "wakes": false
   },
   {
+    "id": "yash-erp",
+    "name": "Yash ERP",
+    "url": "https://yashinfotech13.github.io/Dashboard/erp/",
+    "category": "ERP",
+    "color": "#2F6FED",
+    "icon": "users",
+    "description": "Multi-college ERP: staff daily activity, leave, appraisal, students, attendance, marks and one-click parent reports.",
+    "wakes": false
+  },
+  {
     "id": "snbp",
     "name": "SNBP University Website",
     "url": "https://snbpuniversity.edu.in/wakad/",

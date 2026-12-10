@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yash ERP · College ERP by Yash Infotech</title>
+<meta name="description" content="Yash ERP by Yash Infotech: one ERP for every college — staff, daily activity, leave, appraisal, students, attendance, marks and parent reports.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1E4A">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1817'/%3E%3Crect x='7' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='14' y='8' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='21' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='7' y='15' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='14' y='15' width='5' height='5' rx='1' fill='%23990f3d'/%3E%3Crect x='7' y='22' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3C/svg%3E">
+
+
+<link rel="stylesheet" href="css/erp.css">
+<script src="config.js"></script>
+</head>
+<body>
+
+<!-- ===== Gates (shown one at a time) ===== -->
+<section id="g-config" class="gate" hidden><div class="gcard"><h1>Almost ready</h1><p class="mut">No database is connected yet. See the README in the GitHub repository for the one-time Firebase setup.</p></div></section>
+
+<section id="g-setup" class="gate" hidden><div class="gcard">
+  <div class="gbrand"><span class="logo"></span><span class="bname"><span class="orgName">Yash</span> ERP</span></div>
+  <h1>Set up your ERP</h1><p class="mut sm">Shown only once. You become the main admin, and this creates your first college.</p>
+  <form id="setupForm" class="fgrid one" style="margin-top:16px">
+    <div><label for="suCollege">College name</label><input id="suCollege" required maxlength="100" placeholder="e.g. SNBP Wakad Campus"></div>
+    <div><label for="suShort">Short name</label><input id="suShort" maxlength="30" placeholder="e.g. SNBP Wakad"></div>
+    <div><label for="suCode">College code</label><input id="suCode" maxlength="40" placeholder="e.g. snbp-wakad"></div>
+    <div><label for="suCity">City</label><input id="suCity" maxlength="40"></div>
+    <div><label for="suName">Your full name</label><input id="suName" required maxlength="80" autocomplete="name"></div>
+    <div><label for="suId">Employee ID</label><input id="suId" required maxlength="40" placeholder="e.g. ADMIN01"></div>
+    <div><label for="suEmail">Email</label><input id="suEmail" type="email" required autocomplete="email"></div>
+    <div><label for="suPw">Password (8+ characters)</label><input id="suPw" type="password" required minlength="8" autocomplete="new-password"></div>
+    <button class="pri big">Create and sign in</button><p class="err" id="suErr"></p>
+  </form></div></section>
+
+<section id="g-login" class="gate" hidden>
+  <div class="gside"><div class="gbrand light"><span class="logo"></span><span class="bname">Yash ERP</span></div>
+    <p class="kick">Yash ERP · by Yash Infotech</p><h2>Your whole institute, <em>beautifully in one place.</em></h2>
+    <ul class="glist"><li>Daily activity, leave and appraisal</li><li>Students, attendance and marks</li><li>Parent report cards in one click</li><li>One platform for all your colleges</li></ul>
+    <a class="ghost" href="board.html" id="boardLink2">View the public team board →</a></div>
+  <div class="gcard">
+    <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm">Use your email or Employee ID.</p>
+    <form id="loginForm" class="fgrid one" style="margin-top:16px">
+      <div id="liCollegeWrap" hidden><label for="liCollege">College</label><select id="liCollege"></select></div>
+      <div><label for="liId">Email or Employee ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+      <div><label for="liPw">Password</label><input id="liPw" type="password" required autocomplete="current-password"></div>
+      <button class="pri big">Sign in</button><p class="err" id="liErr"></p>
+    </form>
+    <button class="link" id="forgot" type="button">Forgot password?</button>
+  </div></section>
+
+<section id="g-closed" class="gate" hidden><div class="gcard"><h1>Account not active</h1><p class="mut"><b id="closedWho"></b></p><p id="closedWhy" class="mut"></p><button class="outBtn">Sign out</button></div></section>
+
+<section id="g-upgrade" class="gate" hidden><div class="gcard wide">
+  <div class="gbrand"><span class="logo"></span>ERP upgrade</div>
+  <h1>Welcome to the multi-college ERP</h1>
+  <p class="mut">The ERP can now run many colleges from one place, with you as the <b>main admin</b>. Your current staff, daily activity, leave and notices will move into your first college. This takes a few seconds and happens once.</p>
+  <form id="upForm" class="fgrid" style="margin-top:16px">
+    <div><label for="upName">College name</label><input id="upName" required maxlength="100"></div>
+    <div><label for="upShort">Short name</label><input id="upShort" required maxlength="30"></div>
+    <div><label for="upCode">College code (used in links)</label><input id="upCode" required maxlength="40"></div>
+    <div><label for="upCity">City</label><input id="upCity" maxlength="40" value="Pune"></div>
+    <div class="save wide"><button class="pri big">Upgrade now</button><span class="sm" id="upMsg"></span></div>
+  </form><button class="link outBtn" type="button">Sign out</button></div></section>
+
+<section id="g-password" class="gate" hidden><div class="gcard">
+  <div class="steps"><span class="on">1 · Password</span><span>2 · Profile</span><span>3 · Start</span></div>
+  <h1>Set your own password</h1><p class="mut sm">You signed in with a one-time password. Choose a new one that only you know.</p>
+  <form id="pwFirst" class="fgrid one" style="margin-top:16px">
+    <div id="pwCurWrap"><label for="pfCur">One-time password</label><input id="pfCur" type="password" autocomplete="current-password"></div>
+    <div><label for="pfNew">New password (8+ characters)</label><input id="pfNew" type="password" required minlength="8" autocomplete="new-password"></div>
+    <div><label for="pfNew2">Type it again</label><input id="pfNew2" type="password" required minlength="8" autocomplete="new-password"></div>
+    <button class="pri big">Save password and continue</button><p class="err" id="pfErr"></p>
+  </form><button class="link outBtn" type="button">Sign out</button></div></section>
+
+<section id="g-wizard" class="gate" hidden><div class="gcard wide">
+  <div class="steps"><span class="done">1 · Password</span><span class="on">2 · Profile</span><span>3 · Start</span></div>
+  <h1 id="wzHello">Welcome</h1><p class="mut sm">A few basic details for your staff record. You can add the rest (qualifications, bank, documents) later under <b>My profile</b>.</p>
+  <form id="wzForm" style="margin-top:16px"><div id="wzFields"></div>
+    <div class="save"><button class="pri big">Save and open the ERP</button><p class="err" id="wzErr"></p></div></form>
+  <button class="link outBtn" type="button">Sign out</button></div></section>
+
+<!-- ===== ERP shell ===== -->
+<div id="shell" hidden>
+  <aside class="side">
+    <div class="gbrand light"><span class="logo"></span><span class="bname"><span class="orgName">Yash</span> ERP</span></div>
+    <select id="collegeSw" class="csw" aria-label="Switch college" hidden></select>
+    <div class="me"><span id="meAv"></span><div><b id="meName"></b><span id="meRole"></span></div></div>
+    <nav id="nav" aria-label="Modules"></nav>
+    <div class="soonbox"><span>Coming next</span><ul id="soon"></ul></div>
+    <div class="sidefoot"><a href="board.html" id="boardLink">Public team board ↗</a><button class="outBtn">Sign out</button></div>
+    <a class="powered" href="../" title="Yash Infotech Command Centre">Powered by <b>Yash Infotech</b></a>
+  </aside>
+  <div class="mainw">
+    <header class="topbar"><span id="clk"></span><button id="cmdBtn" class="cmdbtn" title="Search everything (Ctrl K)">⌕ Search <kbd>Ctrl K</kbd></button></header>
+    <main id="view" class="view" tabindex="-1"></main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
