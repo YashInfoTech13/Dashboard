@@ -1,29 +1,29 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101626';
-import { startData, pubOf } from './data.js?v=202612101626';
-import { okLogo } from './logo.js?v=202612101626';
-import './cmdk.js?v=202612101626';
-import { resetInsights } from './insights.js?v=202612101626';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612101626';
-import home from './views/home.js?v=202612101626';
-import daily, { bindRerender } from './views/daily.js?v=202612101626';
-import team from './views/team.js?v=202612101626';
-import profile from './views/profile.js?v=202612101626';
-import leave from './views/leave.js?v=202612101626';
-import notices from './views/notices.js?v=202612101626';
-import directory from './views/directory.js?v=202612101626';
-import people from './views/people.js?v=202612101626';
-import settings from './views/settings.js?v=202612101626';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612101626';
-import platform from './views/platform.js?v=202612101626';
-import students from './views/students.js?v=202612101626';
-import classes from './views/classes.js?v=202612101626';
-import attendance from './views/attendance.js?v=202612101626';
-import marks from './views/marks.js?v=202612101626';
-import reports from './views/reports.js?v=202612101626';
-import appraisal from './views/appraisal.js?v=202612101626';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101650';
+import { startData, pubOf } from './data.js?v=202612101650';
+import { okLogo } from './logo.js?v=202612101650';
+import './cmdk.js?v=202612101650';
+import { resetInsights } from './insights.js?v=202612101650';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612101650';
+import home from './views/home.js?v=202612101650';
+import daily, { bindRerender } from './views/daily.js?v=202612101650';
+import team from './views/team.js?v=202612101650';
+import profile from './views/profile.js?v=202612101650';
+import leave from './views/leave.js?v=202612101650';
+import notices from './views/notices.js?v=202612101650';
+import directory from './views/directory.js?v=202612101650';
+import people from './views/people.js?v=202612101650';
+import settings from './views/settings.js?v=202612101650';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612101650';
+import platform from './views/platform.js?v=202612101650';
+import students from './views/students.js?v=202612101650';
+import classes from './views/classes.js?v=202612101650';
+import attendance from './views/attendance.js?v=202612101650';
+import marks from './views/marks.js?v=202612101650';
+import reports from './views/reports.js?v=202612101650';
+import appraisal from './views/appraisal.js?v=202612101650';
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal };
 // [key, label, icon, who]
@@ -135,7 +135,13 @@ async function onUser(u) {
   let cid = usr && usr.cid;
   if (sup) cid = urlCid() || (sessionStorage.getItem('yerp-cid')) || null;
   if (sup && cid) { try { if (!(await getDoc(doc(db, 'colleges', cid))).exists()) cid = null; } catch (_) { cid = null; } }
-  if (!cid) { S.me = { id: u.uid, name: 'Main admin', level: 'admin', emp: '', active: true, virtual: true }; S.mineLoaded = true; gate(null); S.view = 'platform'; brand(); shell(); render(true); return; }
+  if (!cid) {
+    let sd = {}; try { const x = await getDoc(doc(db, 'supers', u.uid)); sd = x.exists() ? x.data() : {}; } catch (_) {}
+    S.me = { id: u.uid, name: sd.name || 'Main admin', level: 'admin', emp: '', email: sd.email || '', active: true, virtual: true, superOnly: true };
+    S.mineLoaded = true;
+    if (sd.mustChange) { gate('password'); $('#pwCurWrap').hidden = !!S.lastPw; return; }
+    gate(null); S.view = 'platform'; brand(); shell(); render(true); return;
+  }
   enterCollege(cid);
 }
 
@@ -279,7 +285,9 @@ $('#pwFirst').addEventListener('submit', async e => {
   try {
     const u = auth.currentUser;
     await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, cur));
-    await updatePassword(u, n1); await updateDoc(D('staff', S.uid), { mustChange: false });
+    await updatePassword(u, n1);
+    if (S.me && S.me.superOnly) { await updateDoc(doc(db, 'supers', S.uid), { mustChange: false }); S.lastPw = n1; toast('Password changed.'); onUser(u); return; }
+    await updateDoc(D('staff', S.uid), { mustChange: false });
     S.lastPw = n1; toast('Password changed.');
   } catch (x) { m.textContent = x?.code === 'auth/invalid-credential' ? 'The one-time password is wrong.' : errMsg(x); }
 });

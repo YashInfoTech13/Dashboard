@@ -63,10 +63,17 @@ function del_(path) { api_('delete', '/' + path); }
 const APP_URL = 'https://yashinfotech13.github.io/Dashboard/erp/';
 // Settings of one college (multi-college) — or of the original single-college layout when cid is empty.
 function settings_(cid) {
+  if (!cid) return { cid: '', orgName: 'Yash', collegeName: 'the Yash ERP network', appUrl: APP_URL, reminderHour: 19, holidays: [], leaveTypes: [], active: true };
   const s = get_(cid ? 'colleges/' + cid + '/settings/main' : 'settings/main') || {}, c = cid ? (get_('colleges/' + cid) || {}) : {};
   return { cid: cid || '', orgName: s.orgName || c.short || c.name || 'SNBP', collegeName: c.name || s.orgName || 'SNBP', appUrl: (s.appUrl || APP_URL).split('?')[0] + (cid ? '?c=' + encodeURIComponent(cid) : ''), reminderHour: Number(s.reminderHour || 19), holidays: s.holidays || [], leaveTypes: s.leaveTypes || [], active: c.active !== false };
 }
 const base_ = cid => cid ? 'colleges/' + cid + '/' : '';
+// A person's account: college staff, or (with no college) a main admin.
+function account_(cid, uid) {
+  if (cid) return get_(base_(cid) + 'staff/' + uid);
+  const s = get_('supers/' + uid); return s ? { name: s.name || 'Main admin', email: s.email || '', active: true, empId: '' } : null;
+}
+const accountPath_ = (cid, uid) => cid ? base_(cid) + 'staff/' + uid : 'supers/' + uid;
 
 /* ---------- passwords (Firebase Auth, as the project owner) ---------- */
 // A fresh one-time password: made here, set on the account, emailed, never stored.
@@ -81,18 +88,18 @@ function patch_(path, o) {
 }
 // Sets a new one-time password on one account and emails the login details. why: 'admin' (sent by an admin) or 'self' (forgot).
 function access_(cid, uid, S, why) {
-  const st = get_(base_(cid) + 'staff/' + uid), to = realEmail_(st);
+  const st = account_(cid, uid), to = realEmail_(st);
   if (!st || !st.active || !to) { Logger.log('access ' + uid + ': no active account with an email'); return; }
   const props = PropertiesService.getScriptProperties(), k = 'pw_' + uid, last = Number(props.getProperty(k) || 0);
   if (Date.now() - last < (why === 'self' ? 10 : 2) * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
   const pw = genPw_();
   setPassword_(uid, pw);
-  patch_(base_(cid) + 'staff/' + uid, { mustChange: true });
+  patch_(accountPath_(cid, uid), { mustChange: true });
   props.setProperty(k, String(Date.now()));
   const first = (st.name || '').split(' ')[0];
   send_(to, why === 'self' ? 'Your ' + S.orgName + ' one-time password' : 'Your ' + S.orgName + ' login details', shell_(S, why === 'self' ? 'Here is your one-time password, ' + first : 'Your login details, ' + first,
     (why === 'self' ? '<p style="margin:0 0 14px">Someone asked to reset the password for your account. If that was you, sign in with the details below. If it wasn’t, sign in anyway and choose a new password; your account stays yours.</p>'
-                    : '<p style="margin:0 0 14px">Your college admin sent you a fresh login for <b>' + esc_(S.collegeName) + '</b>. Your old password no longer works.</p>')
+                    : '<p style="margin:0 0 14px">' + (cid ? 'Your college admin' : 'Yash Infotech') + ' sent you a fresh login for <b>' + esc_(S.collegeName) + '</b>. Your old password no longer works.</p>')
     + loginBox_(st.empId || String(st.emp || '').toUpperCase(), to, pw) + steps_()), S);
 }
 // "Forgot ID or password" from the login page: id is an email or an Employee ID (with the college from the link).
@@ -104,7 +111,8 @@ function forgot_(m) {
   const key = id.indexOf('@') > 0 ? id : (cid ? cid + '~' + id.replace(/[^a-z0-9._-]/g, '') : '');
   const lg = key ? get_('logins/' + encodeURIComponent(key)) : null;
   if (!lg || !lg.uid) { Logger.log('forgot: no account for that id'); return; }
-  access_(lg.cid || cid, lg.uid, settings_(lg.cid || cid), 'self');
+  const c = typeof lg.cid === 'string' ? lg.cid : cid; // main admins have cid ''
+  access_(c, lg.uid, settings_(c), 'self');
 }
 
 /* ---------- emails ---------- */
@@ -137,7 +145,7 @@ function outbox_() {
       if (m.kind === 'forgot') { forgot_(m); del_('outbox/' + m._id); return; }
       const S = cache[m.cid || ''] || (cache[m.cid || ''] = settings_(m.cid || ''));
       if (m.kind === 'reset') { access_(m.cid, m.toUid, S, 'admin'); del_('outbox/' + m._id); return; }
-      const st = get_(base_(m.cid) + 'staff/' + m.toUid), to = realEmail_(st), d = m.data || {};
+      const st = account_(m.cid, m.toUid), to = realEmail_(st), d = m.data || {};
       if (to && MailApp.getRemainingDailyQuota() > 0) {
         if (m.kind === 'welcome') send_(to, 'Your ' + S.orgName + ' login is ready', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0],
           '<p style="margin:0 0 14px">Your ' + (d.role ? '<b>' + esc_(d.role) + '</b> ' : '') + 'account at <b>' + esc_(d.college || S.collegeName) + '</b> is ready.</p>'

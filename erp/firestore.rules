@@ -51,7 +51,9 @@ service cloud.firestore {
         && (!exists(/databases/$(database)/documents/meta/setup)
             || get(/databases/$(database)/documents/staff/$(uid)).data.get('level', get(/databases/$(database)/documents/staff/$(uid)).data.get('admin', false) == true ? 'admin' : '') == 'admin'));
       allow delete: if isSuper() && uid != request.auth.uid;
-      allow update: if false;
+      // A main admin can clear their own "set your password" flag; other main admins can edit name and email.
+      allow update: if (signedIn() && uid == request.auth.uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false)
+        || (isSuper() && onlyKeys(['name', 'email', 'mustChange']));
     }
     match /colleges/{cid} {
       // Anyone with a college's own link can read that one college; only main admins can list them all.

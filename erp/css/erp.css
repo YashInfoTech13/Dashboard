@@ -472,3 +472,7 @@ table.dep tbody tr{cursor:pointer}table.dep tbody tr:hover td{background:#ffffff
 }
 #g-login .gcard.ticket{width:100%;max-width:420px}
 @media(max-width:860px){#g-login .gcard.ticket{max-width:560px}}
+.supers{margin-top:22px}.supers h2{margin:0 0 4px}
+.suplist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.suplist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+.okmsg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#0E9F8E1a;color:#0b6f63}

@@ -1,6 +1,6 @@
 // Shared academic helpers: classes, students, attendance and marks loading, grading.
 import { getDocs, query, where, documentId } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, setting, lvlOf, isLead } from './core.js?v=202612101626';
+import { C, S, setting, lvlOf, isLead } from './core.js?v=202612101650';
 
 export const className = c => c ? (c.name || [c.program, c.year ? 'Year ' + c.year : '', c.sem ? 'Sem ' + c.sem : '', c.div ? 'Div ' + c.div : ''].filter(Boolean).join(' · ')) : '';
 export const classById = id => S.classes.find(c => c.id === id);

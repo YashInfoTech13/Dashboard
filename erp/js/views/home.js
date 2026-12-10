@@ -1,9 +1,9 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612101626';
-import { missingDays } from './daily.js?v=202612101626';
-import { setupChecklist, atRisk } from '../insights.js?v=202612101626';
-import { pendingForMe } from './leave.js?v=202612101626';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612101626';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612101650';
+import { missingDays } from './daily.js?v=202612101650';
+import { setupChecklist, atRisk } from '../insights.js?v=202612101650';
+import { pendingForMe } from './leave.js?v=202612101650';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612101650';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],

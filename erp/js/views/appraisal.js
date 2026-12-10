@@ -1,7 +1,7 @@
 // Performance appraisal — staff self-appraisal → HOD review → Principal final, with figures pulled from the ERP.
 import { getDoc, getDocs, setDoc, query, where, documentId, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612101626';
-import { attendanceOf, sessions } from '../academics.js?v=202612101626';
+import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612101650';
+import { attendanceOf, sessions } from '../academics.js?v=202612101650';
 
 const CRIT = [['punctuality', 'Punctuality & discipline'], ['quality', 'Teaching / work quality'], ['students', 'Student engagement & service'], ['team', 'Teamwork & communication'], ['initiative', 'Initiative & innovation'], ['admin', 'Administrative contribution']];
 const SELF = [
