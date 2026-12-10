@@ -53,18 +53,38 @@ const off = arr => { for (const f of arr.splice(0)) { try { f(); } catch (_) {} 
 if (!configured) gate('config');
 else onAuthStateChanged(auth, onUser);
 
-/* ---------- login page: college picker ---------- */
+/* ---------- login page ---------- */
+// /erp/            → Yash Infotech main admin login (no college shown)
+// /erp/?c=<code>   → that college's own login page (its logo and name only)
+const urlCid = () => (new URLSearchParams(location.search).get('c') || '').trim();
+let loginCid = '';
 async function loadCollegesPublic() {
+  loginCid = urlCid();
+  const lg = $('#liLogo'), bl = $('#boardLink2');
+  const main = () => {
+    loginCid = '';
+    document.body.classList.add('mainlogin');
+    $('#liTitle').textContent = 'Main admin';
+    $('#liSub').textContent = 'Yash Infotech control centre. Sign in to open colleges and manage the network.';
+    $('#liKick').textContent = 'Yash Infotech · main admin';
+    $('#liNote').hidden = false;
+    lg.hidden = false; lg.src = '../img/ylogo.jpg';
+    if (bl) bl.hidden = true;
+  };
+  if (!loginCid) { main(); return; }
+  document.body.classList.remove('mainlogin');
+  $('#liNote').hidden = true;
   try {
-    const sn = await getDocs(collection(db, 'colleges'));
-    const list = sn.docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.active !== false).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-    const want = new URLSearchParams(location.search).get('c') || localStorage.getItem('snbp-cid') || '';
-    const sel = $('#liCollege');
-    sel.innerHTML = list.map(c => `<option value="${esc(c.id)}"${c.id === want ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
-    $('#liCollegeWrap').hidden = list.length === 0;
-    const pick = () => { const c = list.find(x => x.id === sel.value); $('#liTitle').textContent = c ? c.name : 'Sign in'; const lg = $('#liLogo'); lg.hidden = !(c && okLogo(c.logo)); if (!lg.hidden) lg.src = c.logo; const bl = $('#boardLink2'); if (bl) bl.href = 'board.html' + (c ? '?c=' + encodeURIComponent(c.id) : ''); };
-    sel.onchange = pick; pick();
-  } catch (_) { $('#liCollegeWrap').hidden = true; }
+    const sn = await getDoc(doc(db, 'colleges', loginCid));
+    const c = sn.exists() ? { id: sn.id, ...sn.data() } : null;
+    if (!c || c.active === false) { main(); $('#liErr').textContent = c ? 'This college is paused. Contact Yash Infotech.' : 'This college link is not valid. Check the link you were sent.'; return; }
+    $('#liTitle').textContent = c.name;
+    $('#liSub').textContent = 'Staff sign-in. Use your email or Employee ID.';
+    $('#liKick').textContent = (c.short || c.name) + ' · powered by Yash ERP';
+    lg.hidden = !okLogo(c.logo); if (!lg.hidden) lg.src = c.logo;
+    if (bl) { bl.hidden = false; bl.href = 'board.html?c=' + encodeURIComponent(c.id); }
+    document.title = c.name + ' · Staff login';
+  } catch (_) { main(); }
 }
 
 let started = false, profileLoaded = false;
@@ -94,7 +114,7 @@ async function onUser(u) {
   S.isSuper = sup;
   if (sup) unsubUser.push(onSnapshot(collection(db, 'colleges'), sn => { S.colleges = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '')); shellIfOpen(); bus.render(); }, () => {}));
   let cid = usr && usr.cid;
-  if (sup) cid = localStorage.getItem('snbp-cid') || cid || null;
+  if (sup) cid = urlCid() || (sessionStorage.getItem('yerp-cid')) || null;
   if (sup && cid) { try { if (!(await getDoc(doc(db, 'colleges', cid))).exists()) cid = null; } catch (_) { cid = null; } }
   if (!cid) { S.me = { id: u.uid, name: 'Main admin', level: 'admin', emp: '', active: true, virtual: true }; S.mineLoaded = true; gate(null); S.view = 'platform'; brand(); shell(); render(true); return; }
   enterCollege(cid);
@@ -104,7 +124,8 @@ export function enterCollege(cid) {
   off(unsubCollege); off(S.unsub);
   Object.assign(S, { cid, college: null, settings: null, me: null, profile: null, staff: [], days: {}, leaves: [], notices: [], classes: [], mineLoaded: false });
   profileLoaded = false; started = false;
-  try { localStorage.setItem('snbp-cid', cid); } catch (_) {}
+  try { sessionStorage.setItem('yerp-cid', cid); } catch (_) {}
+  if (urlCid() !== cid) { try { history.replaceState(null, '', '?c=' + encodeURIComponent(cid) + location.hash); } catch (_) {} }
   resetInsights();
   unsubCollege.push(onSnapshot(doc(db, 'colleges', cid), sn => { S.college = sn.exists() ? { id: sn.id, ...sn.data() } : null; brand(); shellIfOpen(); }, () => {}));
   unsubCollege.push(onSnapshot(D('settings', 'main'), sn => { S.settings = { ...DEFAULT_SETTINGS, orgName: S.college?.short || DEFAULT_SETTINGS.orgName, ...(sn.exists() ? sn.data() : {}) }; brand(); bus.render(); }, () => { S.settings = { ...DEFAULT_SETTINGS }; }));
@@ -190,14 +211,14 @@ $('#upForm').addEventListener('submit', async e => {
     for (const col of ['profiles', 'days', 'leaves', 'notices']) for (const x of old[col]) put(['colleges', cid, col, x.id], x.data);
     step(`Saving ${ops.length} records…`);
     for (let i = 0; i < ops.length; i += 400) { const b = writeBatch(db); for (const [p, d] of ops.slice(i, i + 400)) b.set(doc(db, ...p), d); await b.commit(); }
-    localStorage.setItem('snbp-cid', cid);
+    try { sessionStorage.setItem('yerp-cid', cid); } catch (_) {}
     step('Done! Opening your ERP…'); setTimeout(() => location.reload(), 800);
   } catch (x) { m.textContent = errMsg(x); btn.disabled = false; }
 });
 
 /* ---------- sign in ---------- */
 async function loginEmail(id) {
-  const key = toEmp(id), cid = $('#liCollege').value;
+  const key = toEmp(id), cid = loginCid;
   const look = async k => { try { const s = await getDoc(doc(db, 'logins', k)); return s.exists() && s.data().email ? s.data().email : null; } catch (_) { return null; } };
   if (key.includes('@')) return (await look(key)) || key;
   return (cid && await look(loginKey(cid, key))) || (await look(key)) || pseudoEmail(key);
@@ -206,7 +227,7 @@ $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#liErr'), btn = e.target.querySelector('button'); err.textContent = ''; btn.disabled = true;
   const pw = $('#liPw').value;
-  try { if ($('#liCollege').value) localStorage.setItem('snbp-cid', $('#liCollege').value); await signInWithEmailAndPassword(auth, await loginEmail($('#liId').value), pw); S.lastPw = pw; $('#liPw').value = ''; }
+  try { await signInWithEmailAndPassword(auth, await loginEmail($('#liId').value), pw); S.lastPw = pw; $('#liPw').value = ''; }
   catch (x) { err.textContent = errMsg(x); }
   btn.disabled = false;
 });
@@ -278,7 +299,7 @@ function shell() {
   $('#soon').innerHTML = SOON.map(s => `<li>${esc(s)}</li>`).join('');
   $('#boardLink').href = 'board.html' + (S.cid ? '?c=' + encodeURIComponent(S.cid) : '');
 }
-$('#collegeSw').addEventListener('change', e => { const v = e.target.value; if (!v) { try { localStorage.removeItem('snbp-cid'); } catch (_) {} location.hash = '#platform'; location.reload(); return; } openCollege(v); });
+$('#collegeSw').addEventListener('change', e => { const v = e.target.value; if (!v) { try { sessionStorage.removeItem('yerp-cid'); } catch (_) {} location.href = './#platform'; location.reload(); return; } openCollege(v); });
 export function openCollege(cid) { location.hash = '#home'; S.view = 'home'; enterCollege(cid); }
 function route() {
   if (!S.me) return;

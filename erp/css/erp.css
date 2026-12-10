@@ -348,3 +348,11 @@ dialog.qrdlg{border:0;border-radius:20px;width:min(440px,94vw);padding:22px;back
 a.btn.wa{background:#25D366;border-color:#25D366;color:#fff}
 img.rlogo{width:56px;height:56px;border-radius:14px;object-fit:contain;background:#fff;border:1px solid var(--line)}
 @media print{a.btn.wa,.cmdbtn{display:none}}
+
+/* main admin login + per-college links */
+.linote{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--surface-2);color:var(--muted);font-size:13px;line-height:1.5}
+body.mainlogin #liLogo{border-radius:14px}
+.clink{margin:10px 0 12px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--surface-2)}
+.clink .row{margin-top:6px;gap:8px;flex-wrap:nowrap;align-items:center}
+.clink code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'DM Mono',ui-monospace,monospace;font-size:12px;color:var(--fg)}
+.clink button.sm,.clink a.btn.sm{padding:6px 10px;font-size:12px}

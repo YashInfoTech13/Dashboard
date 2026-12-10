@@ -45,7 +45,7 @@ export const seesAll = s => isApprover(s);
 
 /* ---------- defaults for settings/main ---------- */
 export const DEFAULT_SETTINGS = {
-  orgName: CFG.orgName || 'SNBP',
+  orgName: CFG.orgName || 'Yash ERP',
   departments: ['Administration', 'Admissions', 'Academics', 'Accounts', 'Examination', 'Library', 'IT', 'Housekeeping'],
   leaveTypes: [
     { code: 'CL', name: 'Casual leave', quota: 8 },

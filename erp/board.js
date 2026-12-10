@@ -1,4 +1,4 @@
-// SNBP Team Board — public, read-only, live. Reads roster/* and days/* (no login needed).
+// Yash ERP Team Board — public, read-only, live. Reads roster/* and days/* (no login needed).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, collection, query, where, onSnapshot, documentId, getDocs, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
@@ -20,7 +20,7 @@ const fx = n => +(+n).toFixed(1);
 
 let TODAY = ymd(new Date());
 const S = { date: TODAY, dept: 'all', roster: [], days: {}, lo: '', hi: '', off: null, spot: 0, wins: [] };
-$('#org').textContent = CFG.orgName || 'SNBP';
+$('#org').textContent = CFG.orgName || 'Yash ERP';
 
 const people = () => S.roster.filter(p => p.active && p.emp).sort((a, b) => (a.dept || '').localeCompare(b.dept || '') || (a.name || '').localeCompare(b.name || ''));
 const nameOf = emp => (S.roster.find(p => p.emp === emp && p.active) || S.roster.find(p => p.emp === emp) || {}).name || 'Team member';
@@ -33,11 +33,10 @@ if (!CFG.firebase?.apiKey) { $('#headline').textContent = 'The board is not conn
 else (async () => {
   const db = getFirestore(initializeApp(CFG.firebase));
   let cid = new URLSearchParams(location.search).get('c') || '';
-  let colleges = [];
-  try { colleges = (await getDocs(collection(db, 'colleges'))).docs.map(d => ({ id: d.id, ...d.data() })).filter(c => c.active !== false); } catch (_) {}
-  if (!cid && colleges.length === 1) cid = colleges[0].id;
-  if (!cid && colleges.length > 1) { picker(colleges); return; }
-  const col = colleges.find(c => c.id === cid);
+  if (!cid) { picker(); return; }
+  let col = null;
+  try { const sn = await getDoc(doc(db, 'colleges', cid)); col = sn.exists() && sn.data().active !== false ? { id: sn.id, ...sn.data() } : null; } catch (_) {}
+  if (!col) { picker(); return; }
   if (col) { $('#org').textContent = col.short || col.name; document.title = `${col.short || col.name} Team Board · Live`; }
   for (const a of document.querySelectorAll('a.login')) a.href = './' + (cid ? '?c=' + encodeURIComponent(cid) : '');
   const path = (...p) => cid ? collection(db, 'colleges', cid, ...p) : collection(db, ...p);
@@ -52,9 +51,12 @@ else (async () => {
   };
   S.watch();
 })();
-function picker(list) {
-  document.querySelector('.hero').innerHTML = `<div class="wrap"><div class="score" style="grid-template-columns:1fr"><div><div class="kick">Team boards</div><h1 id="headline" style="margin-bottom:18px">Choose a college</h1>
-    <div class="tiles">${list.sort((a, b) => (a.name || '').localeCompare(b.name || '')).map(c => `<a class="tile" style="text-decoration:none;color:inherit" href="?c=${encodeURIComponent(c.id)}"><div class="ph"><span class="av" style="background:${colOf(c.id)}">${esc(initials(c.short || c.name))}</span><div><b>${esc(c.name)}</b><span>${esc(c.city || '')}</span></div></div></a>`).join('')}</div></div></div></div>`;
+// No college in the link: each college's board is private to its own link, so list nothing.
+function picker() {
+  document.querySelector('.hero').innerHTML = `<div class="wrap"><div class="score" style="grid-template-columns:1fr"><div><div class="kick">Yash ERP · team boards</div><h1 id="headline" style="margin-bottom:12px">Open your college's board link</h1>
+    <p style="opacity:.8;max-width:560px">Each college has its own live board. Ask your college admin for the link, or open it from the ERP sidebar after signing in.</p></div></div></div>`;
+  for (const a of document.querySelectorAll('a.login')) a.href = './';
+  for (const id of ['prev', 'next', 'todayBtn', 'day', 'tvBtn']) { const e = document.getElementById(id); if (e) e.hidden = true; }
   for (const s of document.querySelectorAll('section.spot, section.wall, section.wrap')) s.hidden = true;
   $('#liveTag').hidden = true;
 }

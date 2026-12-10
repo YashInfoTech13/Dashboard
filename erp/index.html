@@ -35,18 +35,18 @@
 
 <section id="g-login" class="gate" hidden>
   <div class="gside"><div class="gbrand light"><span class="logo"></span><span class="bname">Yash ERP</span></div>
-    <p class="kick">Yash ERP · by Yash Infotech</p><h2>Your whole institute, <em>beautifully in one place.</em></h2>
+    <p class="kick" id="liKick">Yash ERP · by Yash Infotech</p><h2>Your whole institute, <em>beautifully in one place.</em></h2>
     <ul class="glist"><li>Daily activity, leave and appraisal</li><li>Students, attendance and marks</li><li>Parent report cards in one click</li><li>One platform for all your colleges</li></ul>
     <a class="ghost" href="board.html" id="boardLink2">View the public team board →</a></div>
   <div class="gcard">
-    <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm">Use your email or Employee ID.</p>
+    <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm" id="liSub">Use your email or Employee ID.</p>
     <form id="loginForm" class="fgrid one" style="margin-top:16px">
-      <div id="liCollegeWrap" hidden><label for="liCollege">College</label><select id="liCollege"></select></div>
       <div><label for="liId">Email or Employee ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
       <div><label for="liPw">Password</label><input id="liPw" type="password" required autocomplete="current-password"></div>
       <button class="pri big">Sign in</button><p class="err" id="liErr"></p>
     </form>
     <button class="link" id="forgot" type="button">Forgot password?</button>
+    <p class="linote" id="liNote" hidden>College staff: please sign in from <b>your college’s own link</b>, sent to your admin by Yash Infotech.</p>
   </div></section>
 
 <section id="g-closed" class="gate" hidden><div class="gcard"><h1>Account not active</h1><p class="mut"><b id="closedWho"></b></p><p id="closedWhy" class="mut"></p><button class="outBtn">Sign out</button></div></section>

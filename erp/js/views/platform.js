@@ -26,7 +26,7 @@ export default {
     const tot = k => S.colleges.reduce((a, c) => a + (+((stats[c.id] || {})[k]) || 0), 0);
     const list = S.colleges.filter(c => !q || [c.name, c.short, c.city, c.id].join(' ').toLowerCase().includes(q.toLowerCase()));
     el.innerHTML = `<section class="hero dark plat"><div><p class="kick">Yash Infotech · main admin</p><h1>One ERP. <em>Every college.</em></h1>
-      <p>Open a college in one form. Its admin gets their login by email and runs everything else.</p>
+      <p>Open a college in one form. It gets its own login link, its admin gets the login by email, and they run everything else.</p>
       <div class="pstats">${[[S.colleges.length, 'Colleges'], [tot('staff'), 'Staff'], [tot('students'), 'Students'], [tot('filed'), 'Logs filed today']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
       <button class="pri big" data-new="1">+ Open a new college</button></section>
     ${open ? form() : ''}${creds ? `<div class="card" style="margin-top:16px">${creds}<button type="button" data-done="1" style="margin-top:10px">Done</button></div>` : ''}
@@ -38,7 +38,8 @@ export default {
       <div class="cstats"><div><b>${s.staff ?? '…'}</b><span>staff</span></div><div><b>${s.students ?? '…'}</b><span>students</span></div><div><b>${s.filed ?? '…'}</b><span>filed today</span></div></div>
       <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
-      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+      <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Manage college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
     <dialog id="qrDlg" class="qrdlg"><div id="qrBody"></div></dialog>`;
   }
 };
@@ -119,3 +120,5 @@ document.addEventListener('submit', async e => {
     open = false; logoData = ''; delete e.target.dataset.dirty; rr();
   } catch (x) { m.textContent = x?.code === 'auth/email-already-in-use' ? 'That email already has a login. Use a different email for this college admin.' : errMsg(x); btn.disabled = false; }
 });
+// Each college's own staff login page.
+function collegeUrl(cid) { return new URL('./', location.href).href.replace(/[?#].*$/, '') + '?c=' + encodeURIComponent(cid); }

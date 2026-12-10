@@ -54,7 +54,9 @@ service cloud.firestore {
       allow update: if false;
     }
     match /colleges/{cid} {
-      allow read: if true;
+      // Anyone with a college's own link can read that one college; only main admins can list them all.
+      allow get: if true;
+      allow list: if isSuper();
       allow create, delete: if isSuper();
       // A college's own admin can keep its profile (logo, website, contact) up to date.
       allow update: if isSuper() || (isManager(cid)

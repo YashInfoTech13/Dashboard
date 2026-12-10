@@ -25,5 +25,5 @@ window.SNBP_CONFIG = {
   closeHour: 21,
 
   // Name shown in the header.
-  orgName: "SNBP"
+  orgName: "Yash ERP"
 };
