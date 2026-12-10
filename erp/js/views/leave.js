@@ -1,6 +1,6 @@
 // Leave — apply, track, approve. Chain: employee → HOD (recommend) → Principal (approve); HOD → Principal; Principal / Sub-admin → Admin.
 import { collection, doc, addDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js';
+import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js?v=202612101540';
 
 let tab = null, busy = false;
 const ST = { pending_hod: ['Waiting for HOD', 'wip'], pending_principal: ['Waiting for Principal', 'wip'], pending_admin: ['Waiting for Admin', 'wip'], approved: ['Approved', 'tl'], rejected: ['Rejected', 'cl'], cancelled: ['Cancelled', ''] };

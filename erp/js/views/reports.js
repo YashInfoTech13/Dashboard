@@ -1,8 +1,8 @@
 // Reports — build a printable student report for parents, or a staff performance report, by ticking what to include.
 import { getDocs, getDoc, query, where, documentId } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, fmt, today, addD, setting, activeStaff, byUid, lvlName, lvlOf, isApprover, isHod, isLead, hrs, hasBlock, isHoliday, days, av, toast, errMsg, showId } from '../core.js';
-import { logoImg } from '../logo.js';
-import { className, classById, studentsOf, attendanceOf, examsOf, sessions, pct, grade, examTypes, examName, bar } from '../academics.js';
+import { C, D, S, esc, fmt, today, addD, setting, activeStaff, byUid, lvlName, lvlOf, isApprover, isHod, isLead, hrs, hasBlock, isHoliday, days, av, toast, errMsg, showId } from '../core.js?v=202612101540';
+import { logoImg } from '../logo.js?v=202612101540';
+import { className, classById, studentsOf, attendanceOf, examsOf, sessions, pct, grade, examTypes, examName, bar } from '../academics.js?v=202612101540';
 
 const SINC = [['details', 'Student details', 1], ['parent', 'Parent / guardian details', 1], ['attSum', 'Attendance summary', 1], ['attSub', 'Attendance by subject', 1], ['attMonth', 'Attendance by month', 1], ['marks', 'Marks by exam', 1], ['result', 'Overall result & grade', 1], ['remarks', "Teacher's remarks", 0], ['sign', 'Signature lines', 1]];
 const TINC = [['profile', 'Staff details', 1], ['activity', 'Daily activity summary', 1], ['leave', 'Leave taken', 1], ['teaching', 'Teaching load', 1], ['attRec', 'Lectures recorded (attendance)', 1], ['appraisal', 'Performance appraisal', 1], ['remarks', 'Remarks', 0], ['sign', 'Signature lines', 1]];

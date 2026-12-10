@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js';
-import { createCollegeDocs } from '../main.js';
-import { readLogo, logoImg } from '../logo.js';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js?v=202612101540';
+import { createCollegeDocs } from '../main.js?v=202612101540';
+import { readLogo, logoImg } from '../logo.js?v=202612101540';
 
 const stats = {}; let open = false, creds = '', logoData = '', q = '';
 async function loadStats(cid) {
