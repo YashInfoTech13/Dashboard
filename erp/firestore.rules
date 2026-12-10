@@ -80,9 +80,14 @@ service cloud.firestore {
       allow delete: if isSuper() || isManager(resource.data.cid);
     }
     match /outbox/{id} {
-      allow create: if signedIn() && request.resource.data.cid is string && (isSuper()
-        || (isManager(request.resource.data.cid) && request.resource.data.kind == 'welcome')
-        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal']));
+      // "Forgot ID or password" works without signing in: only these four small fields, nothing else.
+      allow create: if (request.resource.data.kind == 'forgot'
+          && request.resource.data.keys().hasOnly(['kind', 'cid', 'id', 'at'])
+          && request.resource.data.id is string && request.resource.data.id.size() > 1 && request.resource.data.id.size() <= 100
+          && request.resource.data.cid is string && request.resource.data.cid.size() <= 60)
+        || (signedIn() && request.resource.data.cid is string && (isSuper()
+        || (isManager(request.resource.data.cid) && request.resource.data.kind in ['welcome', 'reset'])
+        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal'])));
       allow read, update, delete: if false;
     }
     // Data from the original single-college version: readable by main admins for the one-time move.

@@ -1,29 +1,29 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { doc, getDoc, getDocs, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101549';
-import { startData, pubOf } from './data.js?v=202612101549';
-import { okLogo } from './logo.js?v=202612101549';
-import './cmdk.js?v=202612101549';
-import { resetInsights } from './insights.js?v=202612101549';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612101549';
-import home from './views/home.js?v=202612101549';
-import daily, { bindRerender } from './views/daily.js?v=202612101549';
-import team from './views/team.js?v=202612101549';
-import profile from './views/profile.js?v=202612101549';
-import leave from './views/leave.js?v=202612101549';
-import notices from './views/notices.js?v=202612101549';
-import directory from './views/directory.js?v=202612101549';
-import people from './views/people.js?v=202612101549';
-import settings from './views/settings.js?v=202612101549';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612101549';
-import platform from './views/platform.js?v=202612101549';
-import students from './views/students.js?v=202612101549';
-import classes from './views/classes.js?v=202612101549';
-import attendance from './views/attendance.js?v=202612101549';
-import marks from './views/marks.js?v=202612101549';
-import reports from './views/reports.js?v=202612101549';
-import appraisal from './views/appraisal.js?v=202612101549';
+import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101626';
+import { startData, pubOf } from './data.js?v=202612101626';
+import { okLogo } from './logo.js?v=202612101626';
+import './cmdk.js?v=202612101626';
+import { resetInsights } from './insights.js?v=202612101626';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612101626';
+import home from './views/home.js?v=202612101626';
+import daily, { bindRerender } from './views/daily.js?v=202612101626';
+import team from './views/team.js?v=202612101626';
+import profile from './views/profile.js?v=202612101626';
+import leave from './views/leave.js?v=202612101626';
+import notices from './views/notices.js?v=202612101626';
+import directory from './views/directory.js?v=202612101626';
+import people from './views/people.js?v=202612101626';
+import settings from './views/settings.js?v=202612101626';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612101626';
+import platform from './views/platform.js?v=202612101626';
+import students from './views/students.js?v=202612101626';
+import classes from './views/classes.js?v=202612101626';
+import attendance from './views/attendance.js?v=202612101626';
+import marks from './views/marks.js?v=202612101626';
+import reports from './views/reports.js?v=202612101626';
+import appraisal from './views/appraisal.js?v=202612101626';
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal };
 // [key, label, icon, who]
@@ -250,13 +250,22 @@ $('#loginForm').addEventListener('submit', async e => {
   catch (x) { err.textContent = errMsg(x); }
   btn.disabled = false;
 });
-$('#forgot').addEventListener('click', async () => {
-  const id = $('#liId').value.trim(), err = $('#liErr');
-  if (!id) { err.textContent = 'Type your email or Employee ID first, then press "Forgot password".'; return; }
-  const email = await loginEmail(id);
-  if (email.endsWith('@' + (CFG.loginDomain || 'snbp.staff'))) { err.textContent = 'This login has no email on file. Ask your admin to reset your password.'; return; }
-  try { await sendPasswordResetEmail(auth, email); err.textContent = ''; toast('Password reset link sent to ' + email.replace(/(.{2}).*(@.*)/, '$1…$2')); }
-  catch (x) { err.textContent = errMsg(x); }
+$('#forgot').addEventListener('click', () => {
+  const f = $('#fgForm'); f.hidden = !f.hidden;
+  if (!f.hidden) { $('#fgId').value = $('#liId').value.trim(); $('#fgMsg').textContent = ''; $('#fgId').focus(); }
+});
+// Forgot ID or password: the mailer looks the person up and emails a one-time password to the address on file.
+$('#fgForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = $('#fgId').value.trim(), m = $('#fgMsg'), btn = e.target.querySelector('button');
+  if (!id.includes('@') && !loginCid) { m.textContent = 'Use your email here, or open your college’s own login link to use your Employee ID.'; return; }
+  btn.disabled = true;
+  try {
+    await addDoc(collection(db, 'outbox'), { kind: 'forgot', cid: loginCid || '', id: id.slice(0, 100), at: Date.now() });
+    m.textContent = 'Done. If this matches an account, a one-time password is on its way to its email within 5 minutes. Check spam too.';
+    e.target.querySelector('input').value = '';
+  } catch (x) { m.textContent = errMsg(x); }
+  setTimeout(() => { btn.disabled = false; }, 30000);
 });
 
 /* ---------- first login: password, then profile ---------- */
@@ -315,6 +324,8 @@ function shell() {
   }
   flush();
   $('#nav').innerHTML = html;
+  // On phones the menu is a scrolling tab bar: keep the current page's tab in view.
+  if (matchMedia('(max-width:900px)').matches) { const on = $('#nav a.on'); if (on) requestAnimationFrame(() => { const n = $('#nav'); n.scrollLeft = on.offsetLeft - (n.clientWidth - on.offsetWidth) / 2; }); }
   $('#soon').innerHTML = SOON.map(s => `<li>${esc(s)}</li>`).join('');
   $('#boardLink').href = 'board.html' + (S.cid ? '?c=' + encodeURIComponent(S.cid) : '');
 }

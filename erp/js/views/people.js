@@ -1,8 +1,8 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612101549';
-import { pubOf } from '../data.js?v=202612101549';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612101626';
+import { pubOf } from '../data.js?v=202612101626';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
@@ -19,7 +19,7 @@ export default {
       .sort((a, b) => (b.active - a.active) || LEVELS.findIndex(l => l.k === lvlOf(a)) - LEVELS.findIndex(l => l.k === lvlOf(b)) || (a.name || '').localeCompare(b.name || ''));
     const counts = LEVELS.map(l => [l, S.staff.filter(s => s.active && lvlOf(s) === l.k).length]);
     el.innerHTML = `<div class="vhead"><div><h1>People & accounts</h1><p class="mut">${S.staff.filter(s => s.active).length} active accounts · ${counts.filter(c => c[1]).map(([l, n]) => `${n} ${l.short}`).join(' · ')}</p></div>
-      <div class="row"><button class="pri" data-panel="add">+ New staff account</button></div></div>
+      <div class="row">${pendingLogins().length ? `<button data-bulk="1" title="Sends a fresh one-time password to everyone who hasn't set up their account yet">Email login to ${pendingLogins().length} not set up</button>` : ''}<button class="pri" data-panel="add">+ New staff account</button></div></div>
     <div id="panel">${panel === 'add' ? addForm() : panel === 'creds' ? `<div class="card" style="margin-bottom:20px">${credsHtml}<button type="button" data-panel="" style="margin-top:10px">Done</button></div>` : panel.startsWith('edit:') ? editForm(S.staff.find(s => s.id === panel.slice(5))) : ''}</div>
     <div class="ctl card"><div><label for="pQ">Search</label><input id="pQ" type="search" value="${esc(F.q)}" placeholder="Name, ID, email, department…"></div>
       <div><label for="pShow">Show</label><select id="pShow"><option value="active"${F.show === 'active' ? ' selected' : ''}>Active accounts</option><option value="all"${F.show === 'all' ? ' selected' : ''}>Including closed</option></select></div></div>
@@ -28,7 +28,7 @@ export default {
       return `<tr class="${s.active ? '' : 'off'}"><td><span class="ph">${av(s.emp, s.name)}<span><b>${esc(s.name)}</b><span class="sm mut" style="display:block">${esc(realEmail(s) || 'no email yet')}</span></span></span></td>
       <td>${esc(showId(s))}</td><td><span class="tag ${['admin', 'subadmin'].includes(lvlOf(s)) ? 'tl' : lvlOf(s) === 'principal' || lvlOf(s) === 'hod' ? 'wip' : ''}">${esc(lvlShort(s))}</span>${s.mustChange ? ' <span class="tag" title="Has not changed the one-time password yet">New</span>' : ''}${s.active ? '' : ' <span class="tag cl">Closed</span>'}</td>
       <td>${esc(s.role || '')}<span class="sm mut" style="display:block">${esc(s.dept || '')}</span></td><td>${s.profilePct ? s.profilePct + '%' : '—'}</td><td>${l ? fmt(l) : '—'}</td>
-      <td><div class="acts">${protectedAdmin ? '<span class="sm mut">Admin</span>' : s.active ? `<button data-edit="${s.id}">Edit</button><button data-reset="${s.id}">${isLegacy(s) ? 'Move to email login' : 'Send password link'}</button>${self ? '' : `<button data-close="${s.id}">Close</button>`}` : `<button data-open="${s.id}">Reactivate</button>`}</div></td></tr>`; }).join('')}
+      <td><div class="acts">${protectedAdmin ? '<span class="sm mut">Admin</span>' : s.active ? `<button data-edit="${s.id}">Edit</button><button data-reset="${s.id}" ${realEmail(s) ? '' : 'disabled title="Add their email first"'}>Email login details</button>${self ? '' : `<button data-close="${s.id}">Close</button>`}` : `<button data-open="${s.id}">Reactivate</button>`}</div></td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
 };
@@ -80,10 +80,21 @@ document.addEventListener('click', async e => {
       const on = !!b.dataset.open, bt = writeBatch(db);
       bt.update(D('staff', id), on ? { active: true } : { active: false, closedAt: Date.now() });
       bt.set(D('roster', id), pubOf({ ...s, active: on })); await bt.commit(); toast(on ? 'Account reactivated.' : 'Account closed. Their history is kept.');
-    } else if (!isLegacy(s)) {
-      await sendPasswordResetEmail(auth, authEmailOf(s)); toast('Password link emailed to ' + authEmailOf(s));
-    } else await moveToEmail(s);
+    } else { await mailLogin([s]); b.textContent = 'Sent ✓'; }
   } catch (x) { toast(errMsg(x), true); b.disabled = false; }
+});
+// Fresh login details by email: the mailer sets a new one-time password and emails it (nothing is stored here).
+const pendingLogins = () => S.staff.filter(s => s.active && realEmail(s) && s.id !== S.uid && (s.mustChange || !s.lastLogin && !s.profilePct));
+async function mailLogin(list) {
+  const bt = writeBatch(db);
+  for (const s of list.slice(0, 80)) bt.set(doc(collection(db, 'outbox')), { kind: 'reset', toUid: s.id, cid: S.cid, at: Date.now() });
+  await bt.commit();
+  toast(list.length === 1 ? `Login details are on their way to ${realEmail(list[0])}.` : `Login details are on their way to ${Math.min(list.length, 80)} people.`);
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-bulk]'); if (!b || S.view !== 'people') return;
+  if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to send'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
+  b.disabled = true; try { await mailLogin(pendingLogins()); b.textContent = 'Sent ✓'; } catch (x) { toast(errMsg(x), true); b.disabled = false; }
 });
 // Older accounts signed in with "ID@snbp.staff". This gives them a real email login, keeping their history.
 async function moveToEmail(s) {

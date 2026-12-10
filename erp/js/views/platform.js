@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
-import { collection, doc, getDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js?v=202612101549';
-import { createCollegeDocs } from '../main.js?v=202612101549';
-import { readLogo, logoImg } from '../logo.js?v=202612101549';
+import { collection, doc, getDoc, getDocs, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js?v=202612101626';
+import { createCollegeDocs } from '../main.js?v=202612101626';
+import { readLogo, logoImg } from '../logo.js?v=202612101626';
 
 const stats = {}; let open = false, creds = '', logoData = '', q = '';
 async function loadStats(cid) {
@@ -51,7 +51,7 @@ export default {
       <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
-      <div class="row"><button class="pri" data-open="${esc(c.id)}">Manage college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Manage college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
     <dialog id="qrDlg" class="qrdlg"><div id="qrBody"></div></dialog>`;
   }
 };
@@ -108,6 +108,18 @@ document.addEventListener('click', async e => {
   if (b.dataset.done) { creds = ''; rr(); return; }
   if (b.dataset.open) { window.__erpOpenCollege(b.dataset.open); return; }
   if (b.dataset.qr) { qr(b.dataset.qr); return; }
+  if (b.dataset.mailadmin) {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to send'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
+    b.disabled = true;
+    try {
+      const cid = b.dataset.mailadmin, sn = await getDocs(query(collection(db, 'colleges', cid, 'staff'), where('level', '==', 'admin')));
+      const admins = sn.docs.map(d => ({ id: d.id, ...d.data() })).filter(s => s.active && s.email && !String(s.email).endsWith('.staff'));
+      if (!admins.length) { toast('This college has no active admin with an email.', true); b.disabled = false; return; }
+      const bt = writeBatch(db); admins.forEach(s => bt.set(doc(collection(db, 'outbox')), { kind: 'reset', toUid: s.id, cid, at: Date.now() })); await bt.commit();
+      b.textContent = 'Sent ✓'; toast('Login details are on their way to ' + admins.map(s => s.email).join(', ') + '.');
+    } catch (x) { toast(errMsg(x), true); b.disabled = false; }
+    return;
+  }
   if (b.dataset.closeqr) { document.getElementById('qrDlg').close(); return; }
   if (b.dataset.copytxt) { try { await navigator.clipboard.writeText(b.dataset.copytxt); toast('Copied.'); } catch (_) { toast(b.dataset.copytxt); } return; }
   if (b.dataset.toggle) { const c = S.colleges.find(x => x.id === b.dataset.toggle); try { await updateDoc(doc(db, 'colleges', c.id), { active: c.active === false }); toast(c.active === false ? 'College reactivated.' : 'College paused: it disappears from the login list.'); } catch (x) { toast(errMsg(x), true); } }

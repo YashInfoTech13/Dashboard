@@ -1,6 +1,6 @@
 // Notices — circulars from the Principal, admins and HODs.
 import { collection, doc, addDoc, deleteDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, fmt, lvlOf, isApprover, isHod, isManager, canNotice, av, toast, errMsg, byUid } from '../core.js?v=202612101549';
+import { C, D, db, S, esc, today, fmt, lvlOf, isApprover, isHod, isManager, canNotice, av, toast, errMsg, byUid } from '../core.js?v=202612101626';
 
 const AUD = a => a === 'all' ? 'Everyone' : a === 'teaching' ? 'Teaching staff' : a === 'nonteaching' ? 'Non-teaching staff' : 'Department: ' + String(a).slice(5);
 export function visibleNotices() {

@@ -8,6 +8,9 @@
  *     and holidays): emails each active staff member who hasn't filed today, listing missing days in
  *     the last 7 working days and missing required profile details.
  *
+ *   • Login details: on request from an admin, or from "Forgot ID or password" on the login page, sets a fresh
+ *     one-time password on the account (Firebase Auth, as the project owner) and emails it with the login link.
+ *
  * Setup (once): paste this file and appsscript.json into a new Apps Script project, set PROJECT_ID,
  * then run "setup" and allow the permissions. Consumer Gmail can send about 100 emails a day.
  */
@@ -59,14 +62,61 @@ function settings_(cid) {
 }
 const base_ = cid => cid ? 'colleges/' + cid + '/' : '';
 
+/* ---------- passwords (Firebase Auth, as the project owner) ---------- */
+// A fresh one-time password: made here, set on the account, emailed, never stored.
+function genPw_() { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789', hex = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); let o = ''; for (let i = 0; i < 10; i++) o += a[parseInt(hex.substr(i * 3, 3), 16) % a.length]; return o; }
+function setPassword_(uid, pw) {
+  const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT_ID + '/accounts:update', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ localId: uid, password: pw }), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJECT_ID }, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Auth ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+}
+function patch_(path, o) {
+  const f = {}; for (const k in o) f[k] = typeof o[k] === 'boolean' ? { booleanValue: o[k] } : typeof o[k] === 'number' ? { integerValue: String(o[k]) } : { stringValue: String(o[k]) };
+  api_('patch', '/' + path + '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&'), { fields: f });
+}
+// Sets a new one-time password on one account and emails the login details. why: 'admin' (sent by an admin) or 'self' (forgot).
+function access_(cid, uid, S, why) {
+  const st = get_(base_(cid) + 'staff/' + uid), to = realEmail_(st);
+  if (!st || !st.active || !to) { Logger.log('access ' + uid + ': no active account with an email'); return; }
+  const props = PropertiesService.getScriptProperties(), k = 'pw_' + uid, last = Number(props.getProperty(k) || 0);
+  if (Date.now() - last < (why === 'self' ? 10 : 2) * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
+  const pw = genPw_();
+  setPassword_(uid, pw);
+  patch_(base_(cid) + 'staff/' + uid, { mustChange: true });
+  props.setProperty(k, String(Date.now()));
+  const first = (st.name || '').split(' ')[0];
+  send_(to, why === 'self' ? 'Your ' + S.orgName + ' one-time password' : 'Your ' + S.orgName + ' login details', shell_(S, why === 'self' ? 'Here is your one-time password, ' + first : 'Your login details, ' + first,
+    (why === 'self' ? '<p style="margin:0 0 14px">Someone asked to reset the password for your account. If that was you, sign in with the details below. If it wasn’t, sign in anyway and choose a new password; your account stays yours.</p>'
+                    : '<p style="margin:0 0 14px">Your college admin sent you a fresh login for <b>' + esc_(S.collegeName) + '</b>. Your old password no longer works.</p>')
+    + loginBox_(st.empId || String(st.emp || '').toUpperCase(), to, pw) + steps_()), S);
+}
+// "Forgot ID or password" from the login page: id is an email or an Employee ID (with the college from the link).
+function forgot_(m) {
+  const props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), dk = 'forgot_' + day, n = Number(props.getProperty(dk) || 0);
+  if (n >= 40) { Logger.log('forgot: daily limit reached'); return; }
+  props.setProperty(dk, String(n + 1));
+  const id = String(m.id || '').trim().toLowerCase().slice(0, 100), cid = String(m.cid || '').slice(0, 60);
+  const key = id.indexOf('@') > 0 ? id : (cid ? cid + '~' + id.replace(/[^a-z0-9._-]/g, '') : '');
+  const lg = key ? get_('logins/' + encodeURIComponent(key)) : null;
+  if (!lg || !lg.uid) { Logger.log('forgot: no account for that id'); return; }
+  access_(lg.cid || cid, lg.uid, settings_(lg.cid || cid), 'self');
+}
+
 /* ---------- emails ---------- */
+function loginBox_(empId, email, pw) {
+  const row = (k, v, big) => '<tr><td style="padding:8px 14px;color:#4A5578;font-size:13px;white-space:nowrap">' + k + '</td><td style="padding:8px 14px;' + (big ? 'font-family:Consolas,Menlo,monospace;font-size:20px;letter-spacing:2px;color:#0F1E4A;font-weight:700' : 'font-size:15px') + '">' + v + '</td></tr>';
+  return '<table style="border-collapse:collapse;background:#F4F6FB;border:1px dashed #B9C6E8;border-radius:10px;width:100%">'
+    + (empId ? row('Employee ID', '<b>' + esc_(empId) + '</b>') : '') + row('Email', esc_(email)) + row('One-time password', esc_(pw), true) + '</table>';
+}
+function steps_() {
+  return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the one-time password.</li><li>Choose your own password. The one-time password stops working after that.</li></ol>';
+}
 function realEmail_(st) { const e = (st && (st.email || st.authEmail)) || ''; return e && e.indexOf('@' + LOGIN_DOMAIN) < 0 ? e : ''; }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function shell_(S, title, inner) {
   return '<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#14203F">'
     + '<div style="background:#0F1E4A;color:#ffffff;padding:16px 22px;border-radius:12px 12px 0 0;font-weight:800;font-size:18px">' + esc_(S.orgName) + ' ERP</div>'
     + '<div style="background:#ffffff;border:1px solid #D7DEEF;border-top:0;padding:22px;border-radius:0 0 12px 12px"><h2 style="margin:0 0 12px;font-size:20px">' + esc_(title) + '</h2>' + inner
-    + '<p style="margin:22px 0 0"><a href="' + esc_(S.appUrl) + '" style="background:#2F6FED;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Open ' + esc_(S.orgName) + ' ERP</a></p>'
+    + '<p style="margin:22px 0 0"><a href="' + esc_(S.appUrl) + '" style="background:#2F6FED;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Sign in to ' + esc_(S.orgName) + '</a></p>'
     + '<p style="color:#6b5d58;font-size:12px;margin-top:22px">This is an automatic message from the ' + esc_(S.orgName) + ' ERP · powered by Yash Infotech.</p></div></div>';
 }
 function send_(to, subject, html, S) { MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: S.orgName + ' ERP · Yash Infotech' }); }
@@ -78,13 +128,14 @@ function outbox_() {
   const cache = {};
   items.slice(0, 40).forEach(m => {
     try {
+      if (m.kind === 'forgot') { forgot_(m); del_('outbox/' + m._id); return; }
       const S = cache[m.cid || ''] || (cache[m.cid || ''] = settings_(m.cid || ''));
+      if (m.kind === 'reset') { access_(m.cid, m.toUid, S, 'admin'); del_('outbox/' + m._id); return; }
       const st = get_(base_(m.cid) + 'staff/' + m.toUid), to = realEmail_(st), d = m.data || {};
       if (to && MailApp.getRemainingDailyQuota() > 0) {
-        if (m.kind === 'welcome') send_(to, 'Your ' + S.orgName + ' ERP login', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0] + '!',
-          '<p>Your ' + (d.role ? '<b>' + esc_(d.role) + '</b> ' : 'staff ') + 'account for <b>' + esc_(d.college || S.collegeName) + '</b> is ready.</p><table style="font-size:15px;border-collapse:collapse"><tr><td style="padding:4px 12px 4px 0;color:#6b5d58">Login</td><td><b>' + esc_(d.empId) + '</b> or <b>' + esc_(to) + '</b></td></tr>'
-          + '<tr><td style="padding:4px 12px 4px 0;color:#6b5d58">One-time password</td><td><b style="font-size:18px;letter-spacing:1px">' + esc_(d.tempPw) + '</b></td></tr></table>'
-          + '<p>When you sign in for the first time you will set your own password and fill in your profile. After that, file your <b>daily activity</b> every evening — it takes two minutes.</p>'), S);
+        if (m.kind === 'welcome') send_(to, 'Your ' + S.orgName + ' login is ready', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0],
+          '<p style="margin:0 0 14px">Your ' + (d.role ? '<b>' + esc_(d.role) + '</b> ' : '') + 'account at <b>' + esc_(d.college || S.collegeName) + '</b> is ready.</p>'
+          + loginBox_(d.empId, to, d.tempPw) + steps_()), S);
         else if (m.kind === 'leave_request') send_(to, 'Leave request: ' + d.name + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ')', shell_(S, 'Leave request waiting for you',
           '<p><b>' + esc_(d.name) + '</b> applied for <b>' + esc_(typeName_(S, d.type)) + '</b>: ' + fmtD_(d.from) + (d.to !== d.from ? ' – ' + fmtD_(d.to) : '') + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ').</p>'
           + (d.via ? '<p>Recommended by ' + esc_(d.via) + '.</p>' : '') + '<p style="color:#6b5d58">Reason: ' + esc_(d.reason) + '</p><p>Open <b>Leave → Approvals</b> to approve or reject.</p>'), S);
