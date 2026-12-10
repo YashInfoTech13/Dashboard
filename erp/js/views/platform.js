@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js?v=202612101540';
-import { createCollegeDocs } from '../main.js?v=202612101540';
-import { readLogo, logoImg } from '../logo.js?v=202612101540';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt } from '../core.js?v=202612101549';
+import { createCollegeDocs } from '../main.js?v=202612101549';
+import { readLogo, logoImg } from '../logo.js?v=202612101549';
 
 const stats = {}; let open = false, creds = '', logoData = '', q = '';
 async function loadStats(cid) {
@@ -25,10 +25,22 @@ export default {
     S.colleges.forEach(c => loadStats(c.id));
     const tot = k => S.colleges.reduce((a, c) => a + (+((stats[c.id] || {})[k]) || 0), 0);
     const list = S.colleges.filter(c => !q || [c.name, c.short, c.city, c.id].join(' ').toLowerCase().includes(q.toLowerCase()));
-    el.innerHTML = `<section class="hero dark plat"><div><p class="kick">Yash Infotech · main admin</p><h1>One ERP. <em>Every college.</em></h1>
-      <p>Open a college in one form. It gets its own login link, its admin gets the login by email, and they run everything else.</p>
-      <div class="pstats">${[[S.colleges.length, 'Colleges'], [tot('staff'), 'Staff'], [tot('students'), 'Students'], [tot('filed'), 'Logs filed today']].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>
-      <button class="pri big" data-new="1">+ Open a new college</button></section>
+    const n = (c, k) => +((stats[c.id] || {})[k]) || 0;
+    const share = c => n(c, 'staff') ? Math.round(n(c, 'filed') / n(c, 'staff') * 100) : 0;
+    const hour = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
+    const status = c => c.active === false ? ['paused', 'Paused'] : !n(c, 'staff') ? ['idle', 'Setting up'] : share(c) >= 70 ? ['ok', 'On time'] : hour < 17 ? ['wait', 'Log opens 5 PM'] : ['late', 'Running late'];
+    const mark = c => logoImg(c, 'smark img') || `<span class="smark" style="--h:${[...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360}">${esc((c.short || c.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span>`;
+    el.innerHTML = `<section class="netmap">
+      <div class="nmhead"><div><h1>Yash network</h1>
+        <p>${S.colleges.length} college${S.colleges.length === 1 ? '' : 's'} on the line, ${tot('staff')} staff, ${tot('students')} students. ${tot('filed')} daily logs filed today.</p></div>
+        <button class="pri big" data-new="1">Open a new college</button></div>
+      <div class="line" role="list">${S.colleges.map(c => { const [k, t] = status(c); return `<button class="stn ${k}" role="listitem" data-open="${esc(c.id)}" title="Manage ${esc(c.name)}">
+          <span class="ring" style="--p:${share(c)}">${mark(c)}</span><b>${esc(c.short || c.name)}</b><span>${n(c, 'filed')} of ${n(c, 'staff')} filed</span></button>`; }).join('')}
+        <button class="stn term" data-new="1"><span class="ring"><span class="smark plus">+</span></span><b>Next stop</b><span>Open a college</span></button></div>
+      <div class="deps"><div class="dephead"><h2>Departures today</h2><span class="sm">Updates as staff file their day</span></div>
+        <table class="dep"><thead><tr><th>College</th><th>City</th><th class="r">Staff</th><th class="r">Students</th><th class="r">Filed</th><th>Status</th></tr></thead><tbody>
+        ${S.colleges.map(c => { const [k, t] = status(c); return `<tr data-open="${esc(c.id)}"><td><b>${esc(c.name)}</b></td><td>${esc(c.city || '')}</td><td class="r">${n(c, 'staff')}</td><td class="r">${n(c, 'students')}</td><td class="r">${share(c)}%</td><td><span class="st ${k}">${t}</span></td></tr>`; }).join('') || '<tr><td colspan="6">No colleges yet. Open the first one.</td></tr>'}
+        </tbody></table></div></section>
     ${open ? form() : ''}${creds ? `<div class="card" style="margin-top:16px">${creds}<button type="button" data-done="1" style="margin-top:10px">Done</button></div>` : ''}
     <div class="row" style="justify-content:space-between;margin-top:22px"><h2>Colleges on the network</h2><input id="plQ" type="search" placeholder="Search colleges…" value="${esc(q)}" style="max-width:280px"></div>
     <div class="colleges">${list.map(c => { const s = stats[c.id] || {}, rd = typeof s.staff === 'number' ? readiness(c, s) : 0; return `<article class="college card${c.active === false ? ' off' : ''}">
@@ -91,8 +103,8 @@ document.addEventListener('change', async e => {
   catch (x) { toast(x.message, true); }
 });
 document.addEventListener('click', async e => {
-  if (S.view !== 'platform') return; const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.new !== undefined) { open = b.dataset.new === '1'; creds = ''; logoData = ''; rr(); return; }
+  if (S.view !== 'platform') return; const b = e.target.closest('button,tr[data-open]'); if (!b) return;
+  if (b.dataset.new !== undefined) { open = b.dataset.new === '1'; creds = ''; logoData = ''; rr(); if (open) setTimeout(() => document.getElementById('cgForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
   if (b.dataset.done) { creds = ''; rr(); return; }
   if (b.dataset.open) { window.__erpOpenCollege(b.dataset.open); return; }
   if (b.dataset.qr) { qr(b.dataset.qr); return; }

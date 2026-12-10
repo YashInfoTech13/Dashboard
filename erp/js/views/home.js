@@ -1,9 +1,9 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612101540';
-import { missingDays } from './daily.js?v=202612101540';
-import { setupChecklist, atRisk } from '../insights.js?v=202612101540';
-import { pendingForMe } from './leave.js?v=202612101540';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612101540';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612101549';
+import { missingDays } from './daily.js?v=202612101549';
+import { setupChecklist, atRisk } from '../insights.js?v=202612101549';
+import { pendingForMe } from './leave.js?v=202612101549';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612101549';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
@@ -13,6 +13,21 @@ const MODULES = [
   ['', 'Recruitment', 'Openings → interviews → hiring', 0], ['', 'Admissions', 'Enquiries to enrolment', 0], ['', 'Timetable', 'Classes, rooms, faculty load', 0],
   ['', 'Fees', 'Fee structure, receipts, dues', 0], ['', 'Library', 'Catalogue, issue and return', 0], ['', 'Payroll', 'Salary, deductions, payslips', 0]
 ];
+// Today's brief: a few plain sentences about what needs attention, built from data already on screen.
+function brief() {
+  const me = S.me, T = today(), out = [], virt = virtual();
+  const close = +setting('closeHour') || 21, h = new Date().getHours();
+  if (!virt && !entry(me.emp, T)) out.push(h >= 17 ? `Your log for today is open until ${close > 12 ? close - 12 : close} PM.` : 'Your log for today opens at 5 PM.');
+  const lead = isApprover(me) || isHod(me) || virt;
+  if (lead) {
+    const scope = activeStaff().filter(s => virt || isApprover(me) || s.dept === me.dept), left = scope.filter(s => !entry(s.emp, T));
+    if (scope.length) out.push(left.length ? `${scope.length - left.length} of ${scope.length} ${isHod(me) && !isApprover(me) ? 'in your department' : 'staff'} have filed today${left.length <= 3 ? `; still to file: ${left.map(s => esc((s.name || '').split(' ')[0])).join(', ')}` : ''}.` : `Everyone ${isHod(me) && !isApprover(me) ? 'in your department ' : ''}has filed today.`);
+    const todo = pendingForMe().length; if (todo) out.push(`<a href="#leave">${todo} leave request${todo > 1 ? 's need' : ' needs'} your decision.</a>`);
+  }
+  const ns = visibleNotices().filter(n => (n.at || 0) > Date.now() - 864e5).length; if (ns) out.push(`<a href="#notices">${ns} new notice${ns > 1 ? 's' : ''} today.</a>`);
+  return out.length ? `<p class="brief">${out.join(' ')}</p>` : '';
+}
+
 export default {
   render(el) {
     const me = S.me, T = today(), mine = entry(me.emp, T), miss = missingDays(), pct = profilePct(S.profile || {}), emptyF = ALL_FIELDS.filter(f => !filled(S.profile, f[0])).length;
@@ -24,8 +39,8 @@ export default {
     const virt = virtual(), myCls = S.classes.filter(c => c.classTeacher === S.uid || (c.subjects || []).some(x => x.faculty === S.uid));
     el.innerHTML = `
     <section class="hero card">
-      <div><p class="kick">${hello} · ${fmt(T, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${hello}, ${esc((me.name || '').split(' ')[0])}</h1>
-        <p class="mut">${esc(lvlName(me))}${me.dept ? ' · ' + esc(me.dept) : ''} · ${esc(setting('orgName'))}</p></div>
+      <div><p class="kick">${fmt(T, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${hello}, ${esc((me.name || '').split(' ')[0])}</h1>
+        <p class="mut">${esc(lvlName(me))}${me.dept ? ' · ' + esc(me.dept) : ''} · ${esc(setting('orgName'))}</p>${brief()}</div>
       ${virt ? `<a class="todaybtn done" href="#platform"><b>◈ All colleges</b><span>You are viewing this college as main admin</span></a>` : `<a class="todaybtn ${mine ? 'done' : ''}" href="#daily">${mine ? `<b>✓ Today filed</b><span>${+hrs(mine).toFixed(1)} h · ${(mine.tasks || []).length} tasks · tap to edit</span>` : `<b>File today's activity →</b><span>Takes two minutes</span>`}</a>`}
     </section>
     <div class="acts4">${virt ? '' : `

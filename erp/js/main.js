@@ -1,28 +1,29 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101540';
-import { startData, pubOf } from './data.js?v=202612101540';
-import { okLogo } from './logo.js?v=202612101540';
-import './cmdk.js?v=202612101540';
-import { resetInsights } from './insights.js?v=202612101540';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612101540';
-import home from './views/home.js?v=202612101540';
-import daily, { bindRerender } from './views/daily.js?v=202612101540';
-import team from './views/team.js?v=202612101540';
-import profile from './views/profile.js?v=202612101540';
-import leave from './views/leave.js?v=202612101540';
-import notices from './views/notices.js?v=202612101540';
-import directory from './views/directory.js?v=202612101540';
-import people from './views/people.js?v=202612101540';
-import settings from './views/settings.js?v=202612101540';
-import platform from './views/platform.js?v=202612101540';
-import students from './views/students.js?v=202612101540';
-import classes from './views/classes.js?v=202612101540';
-import attendance from './views/attendance.js?v=202612101540';
-import marks from './views/marks.js?v=202612101540';
-import reports from './views/reports.js?v=202612101540';
-import appraisal from './views/appraisal.js?v=202612101540';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612101549';
+import { startData, pubOf } from './data.js?v=202612101549';
+import { okLogo } from './logo.js?v=202612101549';
+import './cmdk.js?v=202612101549';
+import { resetInsights } from './insights.js?v=202612101549';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612101549';
+import home from './views/home.js?v=202612101549';
+import daily, { bindRerender } from './views/daily.js?v=202612101549';
+import team from './views/team.js?v=202612101549';
+import profile from './views/profile.js?v=202612101549';
+import leave from './views/leave.js?v=202612101549';
+import notices from './views/notices.js?v=202612101549';
+import directory from './views/directory.js?v=202612101549';
+import people from './views/people.js?v=202612101549';
+import settings from './views/settings.js?v=202612101549';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612101549';
+import platform from './views/platform.js?v=202612101549';
+import students from './views/students.js?v=202612101549';
+import classes from './views/classes.js?v=202612101549';
+import attendance from './views/attendance.js?v=202612101549';
+import marks from './views/marks.js?v=202612101549';
+import reports from './views/reports.js?v=202612101549';
+import appraisal from './views/appraisal.js?v=202612101549';
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal };
 // [key, label, icon, who]
@@ -58,18 +59,24 @@ else onAuthStateChanged(auth, onUser);
 // /erp/?c=<code>   → that college's own login page (its logo and name only)
 const urlCid = () => (new URLSearchParams(location.search).get('c') || '').trim();
 let loginCid = '';
+let clockT = 0;
 async function loadCollegesPublic() {
   loginCid = urlCid();
   const lg = $('#liLogo'), bl = $('#boardLink2');
+  const rows = (a, b, c, d) => { flapRow($('#fl1'), a, 16, 0); flapRow($('#fl2'), b, 16, 250); flapRow($('#fl3'), c, 16, 500); flapRow($('#fl4'), d, 16, 750); };
+  clearInterval(clockT);
   const main = () => {
     loginCid = '';
     document.body.classList.add('mainlogin');
     $('#liTitle').textContent = 'Main admin';
-    $('#liSub').textContent = 'Yash Infotech control centre. Sign in to open colleges and manage the network.';
-    $('#liKick').textContent = 'Yash Infotech · main admin';
+    $('#liSub').textContent = 'Open colleges, watch the network and manage every campus from here.';
+    $('#liKick').textContent = 'Yash Infotech control centre';
+    $('#liBoardNote').textContent = 'Every college runs on its own line, with its own login link.';
     $('#liNote').hidden = false;
     lg.hidden = false; lg.src = '../img/ylogo.jpg';
     if (bl) bl.hidden = true;
+    rows('YASH ERP', 'CONTROL CENTRE', flapDate(), 'TIME ' + flapTime());
+    clockT = setInterval(() => flapRow($('#fl4'), 'TIME ' + flapTime(), 16), 15000);
   };
   if (!loginCid) { main(); return; }
   document.body.classList.remove('mainlogin');
@@ -80,15 +87,27 @@ async function loadCollegesPublic() {
     if (!c || c.active === false) { main(); $('#liErr').textContent = c ? 'This college is paused. Contact Yash Infotech.' : 'This college link is not valid. Check the link you were sent.'; return; }
     $('#liTitle').textContent = c.name;
     $('#liSub').textContent = 'Staff sign-in. Use your email or Employee ID.';
-    $('#liKick').textContent = (c.short || c.name) + ' · powered by Yash ERP';
+    $('#liKick').textContent = 'Today at ' + (c.short || c.name);
     lg.hidden = !okLogo(c.logo); if (!lg.hidden) lg.src = c.logo;
     if (bl) { bl.hidden = false; bl.href = 'board.html?c=' + encodeURIComponent(c.id); }
     document.title = c.name + ' · Staff login';
+    rows(c.short || c.name, 'STAFF LOG  ...', flapDate(), 'TIME ' + flapTime());
+    // Today's filing count comes from the college's public team board data.
+    try {
+      const [ro, td] = await Promise.all([getDocs(collection(db, 'colleges', c.id, 'roster')), getDoc(doc(db, 'colleges', c.id, 'days', ymdIST()))]);
+      const act = ro.docs.map(d => d.data()).filter(r => r.active !== false), fd = td.exists() ? td.data() : {};
+      const n = act.filter(r => fd[r.emp]).length;
+      flapRow($('#fl2'), `STAFF LOG ${n}/${act.length}`, 16);
+      $('#liBoardNote').textContent = act.length ? (n === act.length ? 'Everyone has filed today.' : `${act.length - n} still to file today. The log closes at 9 PM.`) : 'Staff accounts appear here once they are added.';
+    } catch (_) { flapRow($('#fl2'), 'STAFF LOG', 16); }
+    clockT = setInterval(() => flapRow($('#fl4'), 'TIME ' + flapTime(), 16), 15000);
   } catch (_) { main(); }
 }
+const ymdIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
 
 let started = false, profileLoaded = false;
 async function onUser(u) {
+  clearInterval(clockT);
   off(unsubUser); off(unsubCollege); off(S.unsub);
   Object.assign(S, { me: null, profile: null, staff: [], days: {}, leaves: [], notices: [], classes: [], mineLoaded: false, isSuper: false, cid: null, college: null, settings: null });
   profileLoaded = false; started = false;

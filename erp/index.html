@@ -10,8 +10,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1817'/%3E%3Crect x='7' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='14' y='8' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='21' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='7' y='15' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='14' y='15' width='5' height='5' rx='1' fill='%23990f3d'/%3E%3Crect x='7' y='22' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3C/svg%3E">
 
 
-<link rel="stylesheet" href="css/erp.css?v=202612101540">
-<script src="config.js?v=202612101540"></script>
+<link rel="stylesheet" href="css/erp.css?v=202612101549">
+<script src="config.js?v=202612101549"></script>
 </head>
 <body>
 
@@ -33,21 +33,29 @@
     <button class="pri big">Create and sign in</button><p class="err" id="suErr"></p>
   </form></div></section>
 
-<section id="g-login" class="gate" hidden>
-  <div class="gside"><div class="gbrand light"><span class="logo"></span><span class="bname">Yash ERP</span></div>
-    <p class="kick" id="liKick">Yash ERP · by Yash Infotech</p><h2>Your whole institute, <em>beautifully in one place.</em></h2>
-    <ul class="glist"><li>Daily activity, leave and appraisal</li><li>Students, attendance and marks</li><li>Parent report cards in one click</li><li>One platform for all your colleges</li></ul>
-    <a class="ghost" href="board.html" id="boardLink2">View the public team board →</a></div>
-  <div class="gcard">
-    <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm" id="liSub">Use your email or Employee ID.</p>
-    <form id="loginForm" class="fgrid one" style="margin-top:16px">
-      <div><label for="liId">Email or Employee ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-      <div><label for="liPw">Password</label><input id="liPw" type="password" required autocomplete="current-password"></div>
-      <button class="pri big">Sign in</button><p class="err" id="liErr"></p>
-    </form>
-    <button class="link" id="forgot" type="button">Forgot password?</button>
-    <p class="linote" id="liNote" hidden>College staff: please sign in from <b>your college’s own link</b>, sent to your admin by Yash Infotech.</p>
-  </div></section>
+<section id="g-login" class="gate station" hidden>
+  <header class="stbar"><span class="logo"></span><b>Yash ERP</b><span class="stsub">by Yash Infotech</span></header>
+  <div class="stgrid">
+    <div class="board">
+      <p class="bcap" id="liKick">Control centre</p>
+      <div class="flaprow lead" id="fl1"></div>
+      <div class="flaprow" id="fl2"></div>
+      <div class="flaprow" id="fl3"></div>
+      <div class="flaprow" id="fl4"></div>
+      <p class="bfoot" id="liBoardNote">Live from the Yash network</p>
+    </div>
+    <div class="gcard ticket">
+      <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm" id="liSub">Use your email or Employee ID.</p>
+      <form id="loginForm" class="fgrid one" style="margin-top:16px">
+        <div><label for="liId">Email or Employee ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div><label for="liPw">Password</label><input id="liPw" type="password" required autocomplete="current-password"></div>
+        <button class="pri big">Sign in</button><p class="err" id="liErr"></p>
+      </form>
+      <div class="tfoot"><button class="link" id="forgot" type="button">Forgot password?</button><a class="link" href="board.html" id="boardLink2" hidden>Live team board</a></div>
+      <p class="linote" id="liNote" hidden>College staff sign in from their own college’s link. Your college admin has it.</p>
+    </div>
+  </div>
+</section>
 
 <section id="g-closed" class="gate" hidden><div class="gcard"><h1>Account not active</h1><p class="mut"><b id="closedWho"></b></p><p id="closedWhy" class="mut"></p><button class="outBtn">Sign out</button></div></section>
 
@@ -98,6 +106,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="js/main.js?v=202612101540"></script>
+<script type="module" src="js/main.js?v=202612101549"></script>
 </body>
 </html>
