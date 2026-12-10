@@ -29,6 +29,12 @@ function setup() {
 }
 function sendTestEmail() { MailApp.sendEmail(Session.getActiveUser().getEmail(), 'Yash ERP mailer is working', 'This is a test from the Yash ERP mailer.'); }
 function sendRemindersNow() { reminders_(true); }
+// Health check: confirms the mailer can reach the database and the login system. Changes nothing, emails no one.
+function checkSetup() {
+  const cs = list_('colleges');
+  const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT_ID + '/accounts:lookup', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ localId: ['health-check'] }), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJECT_ID }, muteHttpExceptions: true });
+  Logger.log('Database: OK, ' + cs.length + ' college(s). Login system: ' + (r.getResponseCode() < 300 ? 'OK' : 'NOT OK ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)) + '. Emails left today: ' + MailApp.getRemainingDailyQuota());
+}
 
 /* ---------- every 5 minutes ---------- */
 function tick() {
