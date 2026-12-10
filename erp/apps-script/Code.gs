@@ -1,5 +1,5 @@
 /**
- * SNBP ERP — free mailer (Google Apps Script, runs on the Gmail account that owns the Firebase project).
+ * Yash ERP — free mailer (Google Apps Script, runs on the Gmail account that owns the Firebase project).
  *
  * What it does
  *   • Every 5 minutes: sends queued emails from Firestore "outbox" (welcome with one-time password,
@@ -24,7 +24,7 @@ function setup() {
   const cs = list_('colleges'), s = settings_(cs.length ? cs[0]._id : '');
   Logger.log('Connected to Firestore. ' + cs.length + ' college(s). First: ' + s.orgName + '. Mailer runs every 5 minutes; reminders at ' + s.reminderHour + ':00.');
 }
-function sendTestEmail() { MailApp.sendEmail(Session.getActiveUser().getEmail(), 'SNBP ERP mailer is working', 'This is a test from the SNBP ERP mailer.'); }
+function sendTestEmail() { MailApp.sendEmail(Session.getActiveUser().getEmail(), 'Yash ERP mailer is working', 'This is a test from the Yash ERP mailer.'); }
 function sendRemindersNow() { reminders_(true); }
 
 /* ---------- every 5 minutes ---------- */
@@ -69,7 +69,7 @@ function shell_(S, title, inner) {
     + '<p style="margin:22px 0 0"><a href="' + esc_(S.appUrl) + '" style="background:#0d7680;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Open ' + esc_(S.orgName) + ' ERP</a></p>'
     + '<p style="color:#6b5d58;font-size:12px;margin-top:22px">This is an automatic message from the ' + esc_(S.orgName) + ' ERP.</p></div></div>';
 }
-function send_(to, subject, html, S) { MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: S.orgName + ' ERP' }); }
+function send_(to, subject, html, S) { MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: S.orgName + ' ERP · Yash Infotech' }); }
 function fmtD_(d) { return Utilities.formatDate(new Date(d + 'T12:00:00+05:30'), TZ, 'EEE d MMM'); }
 function typeName_(S, code) { const t = S.leaveTypes.filter(x => x.code === code)[0]; return t ? t.name : code; }
 
