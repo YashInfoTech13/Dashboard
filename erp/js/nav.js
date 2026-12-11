@@ -1,0 +1,69 @@
+// Switchboard menu: Home and Approvals pinned; every other section is one group row that opens a panel of its pages
+// on hover (mouse), click or keyboard. On phones the groups sit in the bottom bar and open as a sheet.
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const GROUPS = {
+  'Every day': { i: '✎', c: '#6E9BFF', short: 'Daily' }, Academics: { i: '◎', c: '#2FC4B2', short: 'Academics' }, Campus: { i: '⊕', c: '#B98CFF', short: 'Campus' },
+  Finance: { i: '₹', c: '#F59A55', short: 'Finance' }, People: { i: '★', c: '#F2B705', short: 'People' }, Administration: { i: '⚙', c: '#9FB0DA', short: 'Admin' },
+  'Yash main console': { i: '◈', c: '#F2B705', short: 'Console' }
+};
+export const DESC = {
+  home: 'Your day at a glance', approvals: 'Everything waiting on you', daily: 'Log today in two minutes', team: 'Who did what, by date', leave: 'Apply, approve, balances',
+  notices: 'Circulars and announcements', directory: 'Everyone, by department', students: 'Records, parents, CSV import', classes: 'Programs, semesters, faculty',
+  attendance: 'Lecture-wise, in seconds', marks: 'Internal and semester exams', timetable: 'Week grid, clash checks', mentoring: 'Meetings and follow-ups',
+  experts: 'Guest lectures, workshops', reports: 'Parent report cards', admissions: 'Enquiry to enrolment', library: 'Issue, return, fines', recruitment: 'Openings, interviews, offers',
+  fees: 'Receipts, dues, reminders', finance: 'Vouchers, budget, day book', payroll: 'Salaries, PF, PT, payslips', purchase: 'Request to payment', payslips: 'Your salary slips',
+  appraisal: 'Self → HOD → Principal', profile: 'Your personal details', people: 'Accounts and access', settings: 'Holidays, exams, college profile', platform: 'Every college on the network'
+};
+const PINNED = ['home', 'approvals'];
+
+// groups: [{ name, items: [{ k, t, i, badge }] }], view: current page key
+export function navHtml(groups, view) {
+  const pins = groups.flatMap(g => g.items).filter(x => PINNED.includes(x.k));
+  const link = (x, cls = '') => `<a href="#${x.k}" data-v="${x.k}" class="${cls}${view === x.k ? ' on' : ''}" role="menuitem"><i aria-hidden="true">${x.i}</i><span><b>${esc(x.t)}</b><small>${esc(DESC[x.k] || '')}</small></span>${x.badge || ''}</a>`;
+  let html = pins.map(x => `<a href="#${x.k}" data-v="${x.k}" class="pin${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`).join('');
+  for (const g of groups) {
+    const items = g.items.filter(x => !PINNED.includes(x.k)); if (!items.length) continue;
+    if (items.length === 1) { const x = items[0]; html += `<a href="#${x.k}" data-v="${x.k}" class="pin${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`; continue; }
+    const meta = GROUPS[g.name] || { i: '•', c: '#9FB0DA', short: g.name }, here = items.find(x => x.k === view), id = 'fly-' + g.name.toLowerCase().replace(/\W+/g, '-');
+    const dot = items.some(x => x.badge) ? '<b class="nb dot" aria-label="Something needs attention"></b>' : '';
+    html += `<div class="grp${here ? ' here' : ''}" style="--gc:${meta.c}">
+      <button type="button" class="gbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}"><i aria-hidden="true">${meta.i}</i><span><b>${esc(g.name)}</b><small>${here ? esc(here.t) : items.length + ' pages'}</small></span>${dot}<em aria-hidden="true">›</em><span class="gshort" aria-hidden="true">${esc(meta.short)}</span></button>
+      <div class="fly" id="${id}" role="menu" aria-label="${esc(g.name)}"><p class="fh">${esc(g.name)}</p>${items.map(x => link(x)).join('')}</div></div>`;
+  }
+  return html;
+}
+
+/* ---------- behaviour (bound once) ---------- */
+let openG = null, hideT = 0;
+const desk = () => matchMedia('(min-width:901px) and (hover:hover)').matches;
+function place(g) {
+  const f = g.querySelector('.fly'); if (!desk()) { f.style.top = f.style.left = ''; return; }
+  const b = g.querySelector('.gbtn').getBoundingClientRect(), side = document.querySelector('.side').getBoundingClientRect();
+  f.style.left = (side.right + 8) + 'px';
+  const h = f.offsetHeight || 300; f.style.top = Math.max(12, Math.min(b.top - 8, innerHeight - h - 12)) + 'px';
+}
+export function openGroup(g, focus) {
+  if (openG && openG !== g) closeGroup();
+  openG = g; g.classList.add('open'); g.querySelector('.gbtn').setAttribute('aria-expanded', 'true'); place(g);
+  if (focus) g.querySelector('.fly a')?.focus();
+}
+export function closeGroup() { if (!openG) return; openG.classList.remove('open'); openG.querySelector('.gbtn')?.setAttribute('aria-expanded', 'false'); openG = null; }
+export function bindNav(nav) {
+  if (nav.dataset.bound) return; nav.dataset.bound = '1';
+  nav.addEventListener('mouseover', e => { if (!desk()) return; const g = e.target.closest('.grp'); if (!g) return; clearTimeout(hideT); if (openG !== g) openGroup(g); });
+  nav.addEventListener('mouseout', e => { if (!desk() || !openG) return; if (e.relatedTarget && openG.contains(e.relatedTarget)) return; clearTimeout(hideT); hideT = setTimeout(closeGroup, 220); });
+  nav.addEventListener('click', e => {
+    const b = e.target.closest('.gbtn'); if (b) { const g = b.closest('.grp'); openG === g ? closeGroup() : openGroup(g, e.detail === 0); return; }
+    if (e.target.closest('.fly a')) closeGroup();
+  });
+  nav.addEventListener('keydown', e => {
+    if (!openG) { if ((e.key === 'ArrowRight' || e.key === 'ArrowDown') && e.target.closest('.gbtn')) { e.preventDefault(); openGroup(e.target.closest('.grp'), true); } return; }
+    const links = [...openG.querySelectorAll('.fly a')], i = links.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'ArrowLeft') { e.preventDefault(); const b = openG.querySelector('.gbtn'); closeGroup(); b.focus(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); links[(i + 1) % links.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); links[(i - 1 + links.length) % links.length]?.focus(); }
+  });
+  document.addEventListener('click', e => { if (openG && !e.target.closest('#nav')) closeGroup(); });
+  addEventListener('resize', () => openG && place(openG));
+  addEventListener('hashchange', closeGroup);
+}

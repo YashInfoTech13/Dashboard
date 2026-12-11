@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111044';
-import { createCollegeDocs } from '../main.js?v=202612111044';
-import { readLogo, logoImg } from '../logo.js?v=202612111044';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111145';
+import { createCollegeDocs } from '../main.js?v=202612111145';
+import { readLogo, logoImg } from '../logo.js?v=202612111145';
 
 let supers = null, supOpen = false, supMsg = '';
 async function loadSupers() { if (supers) return; supers = []; try { supers = (await getDocs(collection(db, 'supers'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (_) {} window.__erpRender && window.__erpRender(); }

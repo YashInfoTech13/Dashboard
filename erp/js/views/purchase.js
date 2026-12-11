@@ -1,7 +1,7 @@
 // Procurement: purchase request → HOD → Principal → (Admin above a limit) → quotes → purchase order → goods received → invoice paid. Vendors and an asset register.
 import { getDocs, addDoc, updateDoc, arrayUnion, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, toast, errMsg, isApprover, isManager, isHod, lvlOf, fmt, setting } from '../core.js?v=202612111044';
-import { rs, num, words, nextNo, postVoucher, stamp, MODES, tabs, pill, empty, csv, printDoc, confirm2, canBuy, rr, fyOf } from '../money.js?v=202612111044';
+import { C, D, db, S, esc, today, toast, errMsg, isApprover, isManager, isHod, lvlOf, fmt, setting } from '../core.js?v=202612111145';
+import { rs, num, words, nextNo, postVoucher, stamp, MODES, tabs, pill, empty, csv, printDoc, confirm2, canBuy, rr, fyOf } from '../money.js?v=202612111145';
 
 let tab = 'mine', P = null, V = null, A = null, open = '', newOpen = false, vEdit = '';
 const adminAbove = () => +setting('purchaseAdminAbove') || 50000;

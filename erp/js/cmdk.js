@@ -1,6 +1,6 @@
 // Ctrl K / ⌘K command search — jump to any module, person, class or action from anywhere.
-import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111044';
-import { className } from './academics.js?v=202612111044';
+import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111145';
+import { className } from './academics.js?v=202612111145';
 
 const ACTIONS = [
   ['daily', "File today's activity", 'self'], ['leave', 'Apply for leave', 'self'], ['attendance', 'Mark attendance', 'teacher'], ['marks', 'Enter marks', 'teacher'],
@@ -8,7 +8,7 @@ const ACTIONS = [
   ['students', 'Find a student'], ['classes', 'Classes & subjects'], ['team', 'Team activity dashboard'], ['directory', 'Staff directory'], ['profile', 'My profile', 'self'],
   ['people', 'Add a staff account', 'manager'], ['settings', 'College settings, holidays, exams', 'manager'], ['platform', 'All colleges', 'super']
 ];
-const ok = w => !w || (w === 'self' && !virtual()) || (w === 'teacher' && isTeacher(S.me)) || (w === 'manager' && isManager(S.me)) || (w === 'super' && S.isSuper);
+const ok = w => !w || (w === 'self' && !virtual()) || (w === 'teacher' && isTeacher(S.me)) || (w === 'manager' && isManager(S.me)) || (w === 'super' && S.isSuper && !S.cid);
 let dlg, sel = 0, items = [];
 function build(q) {
   q = q.trim().toLowerCase();
@@ -19,7 +19,7 @@ function build(q) {
     for (const s of S.staff.filter(x => x.active && m([x.name, x.role, x.dept, x.empId].join(' '))).slice(0, 8)) out.push({ t: s.name, sub: [s.role, s.dept, lvlName(s)].filter(Boolean).join(' · '), av: av(s.emp, s.name, 28), go: () => { location.hash = '#directory'; } });
     for (const c of S.classes.filter(x => m(className(x) + ' ' + (x.academicYear || ''))).slice(0, 6)) out.push({ t: className(c), sub: 'Class · ' + (c.academicYear || ''), go: () => { sessionStorage.setItem('snbp-class', c.id); location.hash = '#students'; window.__erpRender && window.__erpRender(); } });
   }
-  if (S.isSuper) for (const c of S.colleges.filter(x => m(x.name + ' ' + (x.short || ''))).slice(0, 6)) out.push({ t: c.name, sub: 'College · open', go: () => window.__erpOpenCollege(c.id) });
+  if (S.isSuper && !S.cid) for (const c of S.colleges.filter(x => m(x.name + ' ' + (x.short || ''))).slice(0, 6)) out.push({ t: c.name, sub: 'College · open', go: () => window.__erpOpenCollege(c.id) });
   return out.slice(0, 14);
 }
 function draw() {
