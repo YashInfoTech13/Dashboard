@@ -1,8 +1,8 @@
 // Institute settings — name, departments, leave types, holidays, timings.
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { doc as fdoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { readLogo, logoImg } from '../logo.js?v=202612112336';
-import { C, D, db, S, esc, setting, isManager, toast, errMsg, appUrl } from '../core.js?v=202612112336';
+import { readLogo, logoImg } from '../logo.js?v=202612112342';
+import { C, D, db, S, esc, setting, isManager, toast, errMsg, appUrl } from '../core.js?v=202612112342';
 
 let dirty = false;
 export default {

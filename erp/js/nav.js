@@ -52,7 +52,7 @@ function sheet() {
     addEventListener('hashchange', closeSheet); addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) closeSheet(); }); }
   return el;
 }
-export function openSheet() {
+export function openSheet(focusGroup) {
   const el = sheet(), { view } = last;
   // Sections with a single page are gathered into the first section, so the sheet stays compact.
   const groups = []; let solo = null;
@@ -62,6 +62,7 @@ export function openSheet() {
   el.hidden = false; document.documentElement.classList.add('msopen');
   const b = document.querySelector('#nav .mmenu'); if (b) b.setAttribute('aria-expanded', 'true');
   el.querySelector('.msclose').focus();
+  if (focusGroup) { const sec = [...el.querySelectorAll('section')].find(x => x.querySelector('h3')?.textContent === focusGroup); if (sec) sec.scrollIntoView({ block: 'start' }); }
 }
 export function closeSheet() {
   const el = document.getElementById('msheet'); if (!el || el.hidden) return;
@@ -90,7 +91,10 @@ export function bindNav(nav) {
   nav.addEventListener('mouseout', e => { if (!desk() || !openG) return; if (e.relatedTarget && openG.contains(e.relatedTarget)) return; clearTimeout(hideT); hideT = setTimeout(closeGroup, 220); });
   nav.addEventListener('click', e => {
     if (e.target.closest('.mmenu')) { openSheet(); return; }
-    const b = e.target.closest('.gbtn'); if (b) { const g = b.closest('.grp'); openG === g ? closeGroup() : openGroup(g, e.detail === 0); return; }
+    const b = e.target.closest('.gbtn');
+    // Touch screens wider than a phone (tablets): the sidebar panels can be clipped by Safari, so open the menu sheet at that section.
+    if (b && !desk() && innerWidth > 900) { openSheet(b.querySelector('b')?.textContent || ''); return; }
+    if (b) { const g = b.closest('.grp'); openG === g ? closeGroup() : openGroup(g, e.detail === 0); return; }
     if (e.target.closest('.fly a')) closeGroup();
   });
   nav.addEventListener('keydown', e => {

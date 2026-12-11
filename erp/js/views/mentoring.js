@@ -1,8 +1,8 @@
 // Mentor–mentee: assign mentors class by class, log meetings with concerns and follow-ups, flag at-risk mentees, coverage for HODs, NAAC export.
 import { getDocs, query, where, addDoc, updateDoc, writeBatch, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, addD, toast, errMsg, av, fmt, isLead, isTeacher, activeStaff, setting } from '../core.js?v=202612112336';
-import { className, classById, studentsOf, attendanceOf, sessions, pct } from '../academics.js?v=202612112336';
-import { tabs, pill, empty, csv, rr, confirm2 } from '../money.js?v=202612112336';
+import { C, D, db, S, esc, today, addD, toast, errMsg, av, fmt, isLead, isTeacher, activeStaff, setting } from '../core.js?v=202612112342';
+import { className, classById, studentsOf, attendanceOf, sessions, pct } from '../academics.js?v=202612112342';
+import { tabs, pill, empty, csv, rr, confirm2 } from '../money.js?v=202612112342';
 
 let tab = 'mine', M = null, MT = null, att = {}, logFor = '', aCls = '', aStuds = [], loading = false;
 const TOPICS = ['Academics', 'Attendance', 'Career', 'Personal', 'Health', 'Financial', 'Discipline'];

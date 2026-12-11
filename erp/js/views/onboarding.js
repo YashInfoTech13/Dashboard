@@ -3,12 +3,12 @@
 // Dean approves and assigns a program lead → IT registers the thumb → ID card is made automatically and handed over →
 // the college admin switches on full access → ready. Everyone involved sees the same status and gets an email when it is their turn.
 import { doc, getDoc, getDocs, updateDoc, writeBatch, collection, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612112336';
-import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612112336';
-import { pubOf } from '../data.js?v=202612112336';
-import { myDocs, docSummary } from './documents.js?v=202612112336';
-import { issueStaffCard } from './idcards.js?v=202612112336';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers } from '../cardkit.js?v=202612112336';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612112342';
+import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612112342';
+import { pubOf } from '../data.js?v=202612112342';
+import { myDocs, docSummary } from './documents.js?v=202612112342';
+import { issueStaffCard } from './idcards.js?v=202612112342';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers } from '../cardkit.js?v=202612112342';
 
 export const STAGES = [
   { k: 'entry', n: 'HR entry', d: 'Basic details entered and submitted', who: 'HR' },

@@ -1,7 +1,7 @@
 // Smart ID cards in the ERP: the card face (from cardface.js) plus offers read with the Firebase SDK.
 import { getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db } from './core.js?v=202612112336';
-export * from './cardface.js?v=202612112336';
+import { db } from './core.js?v=202612112342';
+export * from './cardface.js?v=202612112342';
 const ymdNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 // Offers on cards: from Yash Infotech (all colleges or chosen ones) and from the college itself.
 export async function loadOffers(cid, kind) {
