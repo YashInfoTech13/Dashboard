@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612111642';
+import qrcode from './vendor/qrcode.js?v=202612111651';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -31,25 +31,28 @@ export function cardFront(c, col = {}) {
     <div class="idc-top">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}<div><b>${esc(col.name || '')}</b><span>${esc(col.city || '')}</span></div></div>
     <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
     <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
-    <div class="idc-row"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}<div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
-    <div class="idc-foot"><span class="idc-kind">${k.n}</span><span>${esc(c.no || '')}</span><span>${c.valid ? 'Valid ' + esc(c.valid) : ''}</span></div></div></div>`;
+    <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
+    <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }
 export function cardBack(c, col = {}, offers = []) {
   const k = KINDS[c.kind] || KINDS.staff, list = offers.slice(0, 2), em = c.em || {};
+  const digits = x => String(x || '').replace(/\D/g, ''), sameAsPhone = em.name && digits(em.name).length >= 6 && digits(em.name) === digits(em.phone);
+  const who = sameAsPhone ? '' : em.name || '', rel = em.rel && !/^(own|self)$/i.test(em.rel) ? em.rel : '';
   return `<div class="idc idc-b" style="--kc:${k.c}"><div class="idc-in">
     <span class="idc-slot" aria-hidden="true"></span>
     <div class="idc-em"><b class="idc-bh">In an emergency</b>
-      <div class="idc-emg"><span class="idc-bl"><i>Blood group</i><b>${esc(c.blood || '—')}</b></span><span><i>Call</i><b>${esc(em.name || '—')}</b><small>${esc(em.rel || '')}</small><b class="idc-ph2">${esc(em.phone || '')}</b></span></div>
+      <div class="idc-emg"><span class="idc-bl${c.blood ? '' : ' none'}"><i>Blood group</i><b>${esc(c.blood || 'Not given')}</b></span>
+        <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2">${esc(em.phone || 'Not given')}</b></span></div>
       ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</div>
-    <b class="idc-bh sm">Card benefits</b>
-    ${list.length ? `<ul class="idc-off">${list.map(o => `<li><b>${esc(o.partner || '')}</b> ${esc(o.title || '')}${o.code ? ` <i>${esc(o.code)}</i>` : ''}</li>`).join('')}</ul>` : '<p class="idc-none">Scan the QR on the front for the latest offers.</p>'}
+    ${list.length ? `<b class="idc-bh sm">Card benefits</b><ul class="idc-off">${list.map(o => `<li><b>${esc(o.partner || '')}</b> ${esc(o.title || '')}${o.code ? ` <i>${esc(o.code)}</i>` : ''}</li>`).join('')}</ul>` : ''}
+    <ul class="idc-rules"><li>This card is the property of ${esc(col.short || col.name || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
     <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p>
     <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
 }
 
 export const CARD_CSS = `
-.idc{container-type:inline-size;width:100%;max-width:300px;aspect-ratio:54/85.6;border-radius:5cqw;background:#fff;color:#14203F;box-shadow:0 1px 0 #D7DEEF,0 14px 34px -16px rgba(15,30,74,.5);overflow:hidden;position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.idc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12cqw 7cqw 0;text-align:center}
+.idc{container-type:inline-size;width:100%;max-width:300px;aspect-ratio:54/85.6;border-radius:5.5%/3.5%;background:#fff;color:#14203F;box-shadow:0 1px 0 #D7DEEF,0 14px 34px -16px rgba(15,30,74,.5);overflow:hidden;position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.idc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12cqw 7cqw 0;text-align:center}.idc-f .idc-in{padding-bottom:12cqw}
 .idc:before{content:"";position:absolute;left:0;right:0;top:0;height:31%;background:#0F1E4A}
 .idc:after{content:"";position:absolute;left:0;right:0;top:31%;height:1.6cqw;background:var(--kc)}
 .idc-b:before{height:9cqw}.idc-b:after{top:9cqw}
@@ -63,26 +66,26 @@ export const CARD_CSS = `
 .idc-tx{display:flex;flex-direction:column;gap:.6cqw;margin-top:3.4cqw;width:100%}
 .idc-tx span{font-size:4.6cqw;color:#4A5578;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .idc-nm{font-size:8cqw;line-height:1.05;color:#0F1E4A;letter-spacing:-.02em}
-.idc-row{display:flex;align-items:center;gap:3cqw;width:100%;margin-top:auto;padding-bottom:3cqw;text-align:left}
+.idc-row{display:flex;align-items:flex-end;gap:3cqw;width:100%;margin-top:auto;padding-bottom:3.4cqw;text-align:left}.idc-ids{flex:1;min-width:0;display:grid;grid-template-columns:auto auto;gap:1.6cqw 4cqw;align-content:end}.idc-val{grid-column:1/-1;display:flex;flex-direction:column}.idc-val i{font-style:normal;font-size:3.4cqw;color:#7A86A8}.idc-val b{font-size:4.2cqw;color:#14203F}
 .idc-kv,.idc-blood{display:flex;flex-direction:column}.idc-kv i,.idc-blood i,.idc-emg i,.idc-med i{font-style:normal;font-size:3.4cqw;color:#7A86A8}
-.idc-kv b{font:700 5cqw/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
+.idc-kv b{font:700 4.8cqw/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.01em;overflow-wrap:anywhere}
 .idc-blood b{font-size:6.4cqw;color:#C2333B;line-height:1.1}
 .idc-qr{width:27cqw;margin-left:auto;flex:none}.idc-qr svg{width:100%;height:auto;display:block}
-.idc-foot{display:flex;justify-content:space-between;align-items:center;gap:1.6cqw;width:calc(100% + 14cqw);margin:0 -7cqw;padding:2.6cqw 4.5cqw;background:#0F1E4A;color:#C9D4F2;font-size:3.3cqw;white-space:nowrap}.idc-foot span{flex:none}
+.idc-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:2cqw;padding:2.8cqw 7cqw 3.4cqw;background:#0F1E4A;color:#C9D4F2;font-size:3.6cqw;white-space:nowrap}.idc-foot span{flex:none}.idc-no{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 .idc-kind{background:var(--kc);color:#0F1E4A;font-weight:800;border-radius:1.4cqw;padding:.6cqw 2.4cqw;font-size:3.8cqw}
 .idc-b .idc-in{padding-top:15cqw;gap:2.4cqw;align-items:stretch;text-align:left}
 .idc-bh{font-size:5.4cqw;color:#0F1E4A}.idc-bh.sm{font-size:4.4cqw;margin-top:1cqw}
 .idc-em{border:.6cqw solid #F3C7CB;background:#FFF5F5;border-radius:3cqw;padding:3cqw}
 .idc-emg{display:grid;grid-template-columns:auto 1fr;gap:3.5cqw;margin-top:2cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
-.idc-bl b{font-size:11cqw;line-height:1;color:#C2333B;font-weight:800}
+.idc-bl b{font-size:11cqw;line-height:1;color:#C2333B;font-weight:800}.idc-bl.none b{font-size:4.4cqw;color:#7A86A8;font-weight:600;line-height:1.3}
 .idc-emg b{font-size:4.8cqw;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.idc-emg small{font-size:3.6cqw;color:#7A86A8}.idc-emg .idc-ph2{font:700 5.2cqw/1.2 ui-monospace,Menlo,monospace;color:#0F1E4A}
 .idc-med{margin:2cqw 0 0;font-size:3.8cqw;line-height:1.3}
 .idc-off{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.6cqw}
 .idc-off li{font-size:3.8cqw;line-height:1.25;padding:1.8cqw 2.4cqw;border-radius:2cqw;background:#F4F6FB;border-left:1.2cqw solid var(--kc)}
 .idc-off i{font-style:normal;font-weight:700;color:#0F1E4A}
 .idc-none{font-size:3.8cqw;color:#4A5578;margin:0}
-.idc-ret{font-size:3.4cqw;color:#5A6688;margin:auto 0 0;line-height:1.35}
-.idc-sig{display:flex;justify-content:space-between;font-size:3.2cqw;color:#7A86A8;padding:6cqw 0 4cqw}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
+.idc-rules{margin:auto 0 0;padding-left:4cqw;font-size:3.3cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.8cqw}.idc-ret{font-size:3.3cqw;color:#5A6688;margin:0;line-height:1.35}
+.idc-sig{display:flex;justify-content:space-between;font-size:3.2cqw;color:#7A86A8;padding:5cqw 0 6cqw}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
 `;
 // Inject the card styles once into any page that shows cards.
 export function cardStyles() { if (typeof document === 'undefined' || document.getElementById('idcCss')) return; const s = document.createElement('style'); s.id = 'idcCss'; s.textContent = CARD_CSS; document.head.appendChild(s); }

@@ -1,7 +1,7 @@
 // My profile — every basic detail an institute keeps about a staff member.
 import { doc, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { updatePassword, reauthenticateWithCredential, EmailAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { C, D, db, auth, S, esc, PROFILE, ALL_FIELDS, filled, profilePct, missingRequired, lvlName, showId, av, toast, errMsg, realEmail } from '../core.js?v=202612111642';
+import { C, D, db, auth, S, esc, PROFILE, ALL_FIELDS, filled, profilePct, missingRequired, lvlName, showId, av, toast, errMsg, realEmail } from '../core.js?v=202612111651';
 
 export function fieldsHtml(fields, p) {
   return `<div class="fgrid">${fields.map(([k, label, type, req]) => {
