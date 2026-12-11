@@ -1,10 +1,10 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111640';
-import { createCollegeDocs } from '../main.js?v=202612111640';
-import { readLogo, logoImg } from '../logo.js?v=202612111640';
-import { offerForm, readOffer } from './idcards.js?v=202612111640';
-import { DD_DEFAULT } from './examcell.js?v=202612111640';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111642';
+import { createCollegeDocs } from '../main.js?v=202612111642';
+import { readLogo, logoImg } from '../logo.js?v=202612111642';
+import { offerForm, readOffer } from './idcards.js?v=202612111642';
+import { DD_DEFAULT } from './examcell.js?v=202612111642';
 let offs = null, offOpen = false;
 async function loadOffs() { try { offs = (await getDocs(collection(db, 'offers'))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); } catch (_) { offs = []; } window.__erpRender && window.__erpRender(); }
 function offersSection() {
@@ -12,7 +12,7 @@ function offersSection() {
   const cname = id => id === 'all' ? 'All colleges' : (S.colleges.find(c => c.id === id) || {}).short || id;
   return `<section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Offers on ID cards</h2><p class="sm mut">Tie-ups and vendor offers. They appear under every chosen college’s ID cards, on the scan page and in each person’s ERP.</p></div><button class="pri" data-off="new">+ Add offer</button></div>
     ${offOpen ? offerForm('pOffForm', `<div class="wide"><label>Show at</label><select name="cids" multiple size="4" required><option value="all" selected>All colleges</option>${S.colleges.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>`) : ''}
-    ${offs.length ? `<ul class="offl">${offs.map(o => `<li><b>${esc(o.partner)}</b> · ${esc(o.title)}${o.code ? ' · code <code>' + esc(o.code) + '</code>' : ''} <span class="sm mut">${(o.cids || []).map(cname).map(esc).join(', ')} · ${o.aud === 'staff' ? 'staff' : o.aud === 'student' ? 'students' : 'staff and students'}${o.till ? ' · till ' + esc(o.till) : ''}${o.active === false ? ' · paused' : ''}</span>
+    ${offs.length ? `<ul class="offl">${offs.map(o => `<li><b>${esc(o.partner)}</b> · ${esc(o.title)}${o.code ? ' · code <code>' + esc(o.code) + '</code>' : ''} <span class="sm mut">${(o.cids || []).map(cname).map(esc).join(', ')} · ${o.aud === 'staff' ? 'staff' : o.aud === 'student' ? 'students' : 'staff and students'}${o.till ? ' · till ' + esc(new Date(o.till + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })) : ''}${o.active === false ? ' · paused' : ''}</span>
       <button class="sm" data-off="tog:${o.id}">${o.active === false ? 'Resume' : 'Pause'}</button> <button class="sm" data-off="del:${o.id}">Remove</button></li>`).join('')}</ul>` : '<p class="mut">No offers yet.</p>'}</section>
     <section class="card supers"><h2>Exam DivyaDrishti</h2><p class="sm mut">Online proctored exams and Mulyankan paper checking. Each college sets its own links under Exam cell.</p>
       <div class="row"><a class="btn" href="${DD_DEFAULT.site}" target="_blank" rel="noopener">Product website ↗</a><a class="btn" href="https://proctorx-demo.onrender.com/control" target="_blank" rel="noopener">Owner portal ↗</a><a class="btn" href="${DD_DEFAULT.exam}" target="_blank" rel="noopener">Demo exams ↗</a></div></section>`;

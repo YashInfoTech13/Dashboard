@@ -1,11 +1,11 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
 import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName } from '../core.js?v=202612111640';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111640';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612111640';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111640';
-import { thumb } from '../files.js?v=202612111640';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName } from '../core.js?v=202612111642';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111642';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612111642';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111642';
+import { thumb } from '../files.js?v=202612111642';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
@@ -51,7 +51,8 @@ export function myCardHtml(c, offs) {
     <p class="sm mut" style="margin-top:10px">Scan the QR with any phone camera: it opens your card page with emergency details, offers and your login under it. Keep your emergency contact up to date in My profile. Card ${esc(c.no || '')}${c.delivered ? ' · handed over' : ''}.</p>
     ${(offs || []).length ? `<div class="card"><h3>Your card benefits</h3><ul class="offl">${offs.map(o => offerLi(o)).join('')}</ul></div>` : ''}`;
 }
-const offerLi = o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` · code <code>${esc(o.code)}</code>` : ''}${o.till ? ` <span class="sm mut">till ${esc(o.till)}</span>` : ''}${o.detail ? `<span class="sm mut" style="display:block">${esc(o.detail)}</span>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}${o.own ? ' ' + pill('College') : ' ' + pill('Yash network', 'tl')}</li>`;
+const nice = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } };
+const offerLi = o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` · code <code>${esc(o.code)}</code>` : ''}${o.till ? ` <span class="sm mut">till ${esc(nice(o.till))}</span>` : ''}${o.detail ? `<span class="sm mut" style="display:block">${esc(o.detail)}</span>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}${o.own ? ' ' + pill('College') : ' ' + pill('Yash network', 'tl')}</li>`;
 
 export default {
   render(el) {
