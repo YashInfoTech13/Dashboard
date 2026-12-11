@@ -184,6 +184,8 @@ function outbox_() {
           '<p style="margin:0 0 14px">Your student login at <b>' + esc_(d.college || S.collegeName) + '</b> is ready. You will see your ID card, timetable, online tests, exams and hall ticket, results, attendance and fees.</p>'
           + loginBox_(d.idNo, to, d.tempPw, true) + '<p style="margin:14px 0 0">You can also scan the QR on your ID card and sign in under it. At first sign-in you choose your own password.</p>'), S);
         else if (m.kind === 'onboard') onboardMail_(to, d, S);
+        else if (m.kind === 'ticket') send_(to, (d.action === 'resolved' ? 'Resolved: ' : 'Reply on ') + (d.no || 'your ticket') + ' · ' + d.title, shell_(S, d.action === 'resolved' ? 'Your ticket is resolved' : 'New reply on your ticket',
+          '<p><b>' + esc_(d.title) + '</b> (' + esc_(d.no || '') + ')</p>' + (d.note ? '<p style="background:#F4F6FB;padding:10px 12px;border-radius:8px">“' + esc_(d.note) + '”</p>' : '') + '<p>Open <b>Helpdesk</b> in the ERP' + (d.action === 'resolved' ? ' to confirm it is fixed, or reopen it.' : ' to reply.') + '</p>'), S);
         else if (m.kind === 'task') send_(to, d.action === 'done' ? 'Task completed: ' + d.title : 'New task for you: ' + d.title, shell_(S, d.action === 'done' ? 'Task completed ✓' : 'A task has been assigned to you',
           d.action === 'done' ? '<p><b>' + esc_(d.name) + '</b> marked <b>' + esc_(d.title) + '</b> as completed.</p>'
             : '<p><b>' + esc_(d.name) + '</b> assigned you: <b>' + esc_(d.title) + '</b>' + (d.due ? ', due <b>' + fmtD_(d.due) + '</b>' : '') + (d.pri === 'high' ? ' (high priority)' : '') + '.</p><p>Open <b>Tasks</b> in the ERP to start it or mark it done.</p>'), S);

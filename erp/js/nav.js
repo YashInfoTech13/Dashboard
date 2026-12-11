@@ -4,7 +4,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 export const GROUPS = {
   'Every day': { i: '✎', c: '#6E9BFF', short: 'Daily' }, Academics: { i: '◎', c: '#2FC4B2', short: 'Academics' }, Campus: { i: '⊕', c: '#B98CFF', short: 'Campus' },
   Finance: { i: '₹', c: '#F59A55', short: 'Finance' }, People: { i: '★', c: '#F2B705', short: 'People' }, Administration: { i: '⚙', c: '#9FB0DA', short: 'Admin' },
-  'Yash main console': { i: '◈', c: '#F2B705', short: 'Console' }
+  'Yash main console': { i: '◈', c: '#F2B705', short: 'Console' }, More: { i: '⋯', c: '#9FB0DA', short: 'More' }
 };
 export const DESC = {
   home: 'Your day at a glance', approvals: 'Everything waiting on you', daily: 'Log today in two minutes', team: 'Who did what, by date', leave: 'Apply, approve, balances',
@@ -14,6 +14,7 @@ export const DESC = {
   fees: 'Receipts, dues, reminders', finance: 'Vouchers, budget, day book', payroll: 'Salaries, PF, PT, payslips', purchase: 'Request to payment', payslips: 'Your salary slips',
   appraisal: 'Self → HOD → Principal', profile: 'Your personal details', people: 'Accounts and access', settings: 'Holidays, exams, college profile', platform: 'Every college on the network',
   tasks: 'Pending, in progress, completed', onboarding: 'Nine steps to full access', documents: 'Certificates and experience', idcards: 'QR cards, scanner, offers', examcell: 'Schedule, seating, hall tickets', tests: 'Question bank, auto-marking', roles: 'Designations and access',
+  helpdesk: 'Tickets and grievances', feedback: 'Anonymous, by teacher', certs: 'Bonafide, experience, QR verified', mynotices: 'From your college', myfeedback: 'Rate your teaching', mycerts: 'Bonafide and more', myhelp: 'Raise a ticket',
   my: 'Your day', mycard: 'Card and benefits', mytests: 'Tests from your teachers', myexams: 'Timetable, seat, ticket', myresults: 'Marks and attendance', myfees: 'Paid and due'
 };
 const PINNED = ['home', 'approvals'];

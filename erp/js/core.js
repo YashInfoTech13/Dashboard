@@ -84,7 +84,7 @@ export const PROFILE = [
   { sec: 'Employment', f: [['doj', 'Date of joining', 'date', 1], ['empType', 'Employment type', ['Permanent', 'Contract', 'Visiting', 'Probation', 'Ad-hoc'], 1], ['experience', 'Total experience (years)', 'number', 1], ['prevOrg', 'Previous organisation', 'text']] },
   { sec: 'Qualification', f: [['qualification', 'Highest qualification', 'text', 1], ['specialization', 'Specialisation', 'text'], ['university', 'University / Board', 'text'], ['passYear', 'Year of passing', 'number'], ['phd', 'PhD status', ['Not applicable', 'Pursuing', 'Awarded']], ['net', 'NET / SET / GATE', 'text']] },
   { sec: 'Identity & bank', f: [['pan', 'PAN', 'text'], ['aadhaar', 'Aadhaar number', 'text'], ['bank', 'Bank name', 'text'], ['acct', 'Account number', 'text'], ['ifsc', 'IFSC', 'text']] },
-  { sec: 'Emergency contact', f: [['emName', 'Contact name', 'text', 1], ['emRel', 'Relationship', 'text', 1], ['emPhone', 'Contact phone', 'tel', 1]] }
+  { sec: 'Emergency contact', f: [['emName', 'Contact name', 'text', 1], ['emRel', 'Relationship', 'text', 1], ['emPhone', 'Contact phone', 'tel', 1], ['medical', 'Allergies or medical condition (shown on your ID card for emergencies)', 'text']] }
 ];
 export const ALL_FIELDS = PROFILE.flatMap(s => s.f);
 export const REQUIRED = ALL_FIELDS.filter(f => f[3]);

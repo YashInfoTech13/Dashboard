@@ -1,11 +1,11 @@
 // Notices — circulars from the Principal, admins and HODs.
 import { collection, doc, addDoc, deleteDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, fmt, lvlOf, isApprover, isHod, isManager, canNotice, av, toast, errMsg, byUid } from '../core.js?v=202612111526';
+import { C, D, db, S, esc, today, fmt, lvlOf, isApprover, isHod, isManager, canNotice, av, toast, errMsg, byUid } from '../core.js?v=202612111625';
 
-const AUD = a => a === 'all' ? 'Everyone' : a === 'teaching' ? 'Teaching staff' : a === 'nonteaching' ? 'Non-teaching staff' : 'Department: ' + String(a).slice(5);
+const AUD = a => a === 'all' ? 'Everyone' : a === 'students' ? 'All students' : a === 'campus' ? 'Staff and students' : a === 'teaching' ? 'Teaching staff' : a === 'nonteaching' ? 'Non-teaching staff' : 'Department: ' + String(a).slice(5);
 export function visibleNotices() {
   const me = S.me, L = lvlOf(me), T = today();
-  return S.notices.filter(n => (!n.expires || n.expires >= T) && (n.audience === 'all' || isApprover(me) || n.by === S.uid
+  return S.notices.filter(n => (!n.expires || n.expires >= T) && (n.audience === 'all' || n.audience === 'campus' || isApprover(me) || n.by === S.uid
     || (n.audience === 'teaching' && ['faculty', 'hod', 'principal'].includes(L)) || (n.audience === 'nonteaching' && L === 'staff')
     || (String(n.audience).startsWith('dept:') && n.audience.slice(5) === me.dept)))
     .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.at || 0) - (a.at || 0));
@@ -21,7 +21,7 @@ export default {
     ${canNotice(me) ? `<details class="card compose"${list.length ? '' : ' open'}><summary><b>+ Post a notice</b></summary>
       <form id="ntForm" class="fgrid" style="margin-top:12px"><div class="wide"><label for="ntTitle">Title</label><input id="ntTitle" required maxlength="120"></div>
       <div class="wide"><label for="ntBody">Message</label><textarea id="ntBody" rows="4" required maxlength="2000"></textarea></div>
-      <div><label for="ntAud">Who should see it</label><select id="ntAud">${hodOnly ? `<option value="dept:${esc(me.dept || '')}">My department (${esc(me.dept || '')})</option>` : `<option value="all">Everyone</option><option value="teaching">Teaching staff</option><option value="nonteaching">Non-teaching staff</option>${[...new Set(S.staff.map(s => s.dept).filter(Boolean))].map(d => `<option value="dept:${esc(d)}">Department: ${esc(d)}</option>`).join('')}`}</select></div>
+      <div><label for="ntAud">Who should see it</label><select id="ntAud">${hodOnly ? `<option value="dept:${esc(me.dept || '')}">My department (${esc(me.dept || '')})</option>` : `<option value="all">All staff</option><option value="campus">Staff and students</option><option value="students">All students</option><option value="teaching">Teaching staff</option><option value="nonteaching">Non-teaching staff</option>${[...new Set(S.staff.map(s => s.dept).filter(Boolean))].map(d => `<option value="dept:${esc(d)}">Department: ${esc(d)}</option>`).join('')}`}</select></div>
       <div><label for="ntExp">Show until (optional)</label><input id="ntExp" type="date" min="${today()}"></div>
       <div><label class="chk"><input type="checkbox" id="ntPin"> Pin to top</label></div>
       <div class="save wide"><button class="pri">Post notice</button></div></form></details>` : ''}

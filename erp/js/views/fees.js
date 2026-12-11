@@ -1,8 +1,8 @@
 // Fees & accounts: fee plans per class, a ledger per student, collection with numbered receipts, concessions, dues and reminders.
 import { getDocs, query, where, doc, setDoc, updateDoc, writeBatch, runTransaction, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, setting, today, toast, errMsg, av, fmt } from '../core.js?v=202612111526';
-import { className, classById, studentsOf } from '../academics.js?v=202612111526';
-import { rs, num, words, nextNo, postVoucher, MODES, tabs, pill, empty, csv, printDoc, confirm2, canFin, rr, fyOf } from '../money.js?v=202612111526';
+import { C, D, db, S, esc, setting, today, toast, errMsg, av, fmt } from '../core.js?v=202612111625';
+import { className, classById, studentsOf } from '../academics.js?v=202612111625';
+import { rs, num, words, nextNo, postVoucher, MODES, tabs, pill, empty, csv, printDoc, confirm2, canFin, rr, fyOf } from '../money.js?v=202612111625';
 
 let tab = 'collect', ay = '', cls = '', studs = [], ledgers = {}, plans = null, open = '', q = '', loading = false, allDue = null, planEdit = '';
 const key = (sid, y = ay) => `${sid}_${y}`;

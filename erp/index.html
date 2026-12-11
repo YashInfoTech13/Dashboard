@@ -14,8 +14,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231a1817'/%3E%3Crect x='7' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='14' y='8' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='21' y='8' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3Crect x='7' y='15' width='5' height='5' rx='1' fill='%230d7680'/%3E%3Crect x='14' y='15' width='5' height='5' rx='1' fill='%23990f3d'/%3E%3Crect x='7' y='22' width='5' height='5' rx='1' fill='%2386c2c6'/%3E%3C/svg%3E">
 
 
-<link rel="stylesheet" href="css/erp.css?v=202612111526">
-<script src="config.js?v=202612111526"></script>
+<link rel="stylesheet" href="css/erp.css?v=202612111625">
+<script src="config.js?v=202612111625"></script>
 </head>
 <body>
 
@@ -38,32 +38,37 @@
   </form></div></section>
 
 <section id="g-login" class="gate station" hidden>
-  <header class="stbar"><span class="logo"></span><b>Yash ERP</b><span class="stsub">by Yash Infotech</span></header>
+  <canvas id="liNet" aria-hidden="true"></canvas>
+  <header class="stbar"><span class="logo"></span><b>Yash ERP</b><span class="stsub">by Yash Infotech</span>
+    <span class="livepill" id="liLive"><i></i>All systems live</span><span class="flaprow mini" id="fl4" aria-label="Time"></span></header>
   <div class="stgrid">
-    <div class="board">
+    <div class="hero2">
       <p class="bcap" id="liKick">Control centre</p>
-      <div class="flaprow lead" id="fl1"></div>
-      <div class="flaprow" id="fl2"></div>
-      <div class="flaprow" id="fl3"></div>
-      <div class="flaprow" id="fl4"></div>
-      <p class="bfoot" id="liBoardNote">Live from the Yash network</p>
+      <h2 class="huge" id="liHead">One campus.<br>Every system, live.</h2>
+      <p class="lead2" id="liBoardNote">Live from the Yash network</p>
+      <ul class="pulse" id="liPulse"></ul>
     </div>
-    <div class="gcard ticket">
-      <img id="liLogo" class="clogo big" alt="" hidden><h1 id="liTitle">Sign in</h1><p class="mut sm" id="liSub">Use your email or Employee ID.</p>
-      <form id="loginForm" class="fgrid one" style="margin-top:16px">
-        <div><label for="liId">Email or Employee ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+    <div class="lanyard"><span class="strap" aria-hidden="true"></span><span class="clip" aria-hidden="true"></span>
+    <div class="gcard ticket idlogin" id="idCard">
+      <div class="idtop"><img id="liLogo" class="clogo big" alt="" hidden><div><h1 id="liTitle">Sign in</h1><p class="sm" id="liSub">Use your email or Employee ID.</p></div></div>
+      <div class="idtabs" role="tablist"><button type="button" role="tab" aria-selected="true" data-lt="pw">Password</button><button type="button" role="tab" aria-selected="false" data-lt="scan">Scan ID card</button></div>
+      <form id="loginForm" class="fgrid one">
+        <p class="hiCard" id="liHi" hidden></p>
+        <div><label for="liId">Email, Employee ID or Student ID</label><input id="liId" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
         <div><label for="liPw">Password</label><input id="liPw" type="password" required autocomplete="current-password"></div>
         <button class="pri big">Sign in</button><p class="err" id="liErr"></p>
       </form>
+      <div id="liScan" class="liscan" hidden><div class="scanbox"><video id="liVid" playsinline muted></video><span class="sweep" aria-hidden="true"></span></div><p class="sm" id="liScanMsg" role="status">Hold your ID card’s QR in front of the camera.</p></div>
       <form id="fgForm" class="fgbox" hidden>
         <b>Forgot your ID or password?</b>
-        <p class="sm">Type your email or Employee ID. We’ll email a one-time password and your Employee ID to the address on your account.</p>
-        <div class="row"><input id="fgId" required maxlength="100" autocapitalize="none" spellcheck="false" placeholder="Email or Employee ID" aria-label="Email or Employee ID"><button class="pri">Email me</button></div>
+        <p class="sm">Type your email, Employee ID or Student ID. We’ll email a one-time password to the address on your account.</p>
+        <div class="row"><input id="fgId" required maxlength="100" autocapitalize="none" spellcheck="false" placeholder="Email or ID" aria-label="Email or ID"><button class="pri">Email me</button></div>
         <p class="sm" id="fgMsg" role="status"></p>
       </form>
       <div class="tfoot"><button class="link" id="forgot" type="button">Forgot ID or password?</button><a class="link" href="board.html" id="boardLink2" hidden>Live team board</a></div>
-      <p class="linote" id="liNote" hidden>College staff sign in from their own college’s link. Your college admin has it.</p>
-    </div>
+      <p class="linote" id="liNote" hidden>College staff and students sign in from their own college’s link, or by scanning their ID card.</p>
+      <div class="idfoot" aria-hidden="true"><span>YASH ERP · SECURE SIGN-IN</span><span class="bars"></span></div>
+    </div></div>
   </div>
 </section>
 
@@ -116,6 +121,7 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
-<script type="module" src="js/main.js?v=202612111526"></script>
+<script type="module" src="js/loginfx.js?v=202612111625"></script>
+<script type="module" src="js/main.js?v=202612111625"></script>
 </body>
 </html>

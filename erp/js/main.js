@@ -1,67 +1,70 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612111526';
-import { shownAs } from './core.js?v=202612111526';
-import { startData, pubOf } from './data.js?v=202612111526';
-import { okLogo } from './logo.js?v=202612111526';
-import './cmdk.js?v=202612111526';
-import { resetInsights } from './insights.js?v=202612111526';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612111526';
-import home from './views/home.js?v=202612111526';
-import daily, { bindRerender } from './views/daily.js?v=202612111526';
-import team from './views/team.js?v=202612111526';
-import profile from './views/profile.js?v=202612111526';
-import leave from './views/leave.js?v=202612111526';
-import notices from './views/notices.js?v=202612111526';
-import directory from './views/directory.js?v=202612111526';
-import people from './views/people.js?v=202612111526';
-import settings from './views/settings.js?v=202612111526';
-import { navHtml, bindNav } from './nav.js?v=202612111526';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612111526';
-import platform from './views/platform.js?v=202612111526';
-import students from './views/students.js?v=202612111526';
-import classes from './views/classes.js?v=202612111526';
-import attendance from './views/attendance.js?v=202612111526';
-import marks from './views/marks.js?v=202612111526';
-import reports from './views/reports.js?v=202612111526';
-import appraisal from './views/appraisal.js?v=202612111526';
-import fees from './views/fees.js?v=202612111526';
-import finance from './views/finance.js?v=202612111526';
-import payroll, { payslips } from './views/payroll.js?v=202612111526';
-import purchase from './views/purchase.js?v=202612111526';
-import mentoring from './views/mentoring.js?v=202612111526';
-import experts from './views/experts.js?v=202612111526';
-import approvals from './views/approvals.js?v=202612111526';
-import timetable from './views/timetable.js?v=202612111526';
-import admissions from './views/admissions.js?v=202612111526';
-import library from './views/library.js?v=202612111526';
-import recruitment from './views/recruitment.js?v=202612111526';
-import { canFin, canPay, seesMoney, has } from './money.js?v=202612111526';
-import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612111526';
-import documents from './views/documents.js?v=202612111526';
-import idcards from './views/idcards.js?v=202612111526';
-import roles from './views/roles.js?v=202612111526';
-import examcell from './views/examcell.js?v=202612111526';
-import tests from './views/tests.js?v=202612111526';
-import tasks from './views/tasks.js?v=202612111526';
-import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612111526';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612111625';
+import { shownAs } from './core.js?v=202612111625';
+import { startData, pubOf } from './data.js?v=202612111625';
+import { okLogo } from './logo.js?v=202612111625';
+import './cmdk.js?v=202612111625';
+import { resetInsights } from './insights.js?v=202612111625';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612111625';
+import home from './views/home.js?v=202612111625';
+import daily, { bindRerender } from './views/daily.js?v=202612111625';
+import team from './views/team.js?v=202612111625';
+import profile from './views/profile.js?v=202612111625';
+import leave from './views/leave.js?v=202612111625';
+import notices from './views/notices.js?v=202612111625';
+import directory from './views/directory.js?v=202612111625';
+import people from './views/people.js?v=202612111625';
+import settings from './views/settings.js?v=202612111625';
+import { navHtml, bindNav } from './nav.js?v=202612111625';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612111625';
+import platform from './views/platform.js?v=202612111625';
+import students from './views/students.js?v=202612111625';
+import classes from './views/classes.js?v=202612111625';
+import attendance from './views/attendance.js?v=202612111625';
+import marks from './views/marks.js?v=202612111625';
+import reports from './views/reports.js?v=202612111625';
+import appraisal from './views/appraisal.js?v=202612111625';
+import fees from './views/fees.js?v=202612111625';
+import finance from './views/finance.js?v=202612111625';
+import payroll, { payslips } from './views/payroll.js?v=202612111625';
+import purchase from './views/purchase.js?v=202612111625';
+import mentoring from './views/mentoring.js?v=202612111625';
+import experts from './views/experts.js?v=202612111625';
+import approvals from './views/approvals.js?v=202612111625';
+import timetable from './views/timetable.js?v=202612111625';
+import admissions from './views/admissions.js?v=202612111625';
+import library from './views/library.js?v=202612111625';
+import recruitment from './views/recruitment.js?v=202612111625';
+import { canFin, canPay, seesMoney, has } from './money.js?v=202612111625';
+import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612111625';
+import documents from './views/documents.js?v=202612111625';
+import idcards from './views/idcards.js?v=202612111625';
+import roles from './views/roles.js?v=202612111625';
+import examcell from './views/examcell.js?v=202612111625';
+import tests from './views/tests.js?v=202612111625';
+import tasks from './views/tasks.js?v=202612111625';
+import helpdesk from './views/helpdesk.js?v=202612111625';
+import feedback from './views/feedback.js?v=202612111625';
+import certs from './views/certs.js?v=202612111625';
+import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612111625';
 
-const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal };
+const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal, mynotices: portal, myfeedback: portal, myhelp: helpdesk, mycerts: certs, helpdesk, feedback, certs };
 // [key, label, icon, who]
 const NAV = [
-  ['Every day'], ['home', 'Home', '⌂'], ['approvals', 'Approvals', '✔', 'lead'], ['daily', 'Daily activity', '✎', 'self'], ['tasks', 'Tasks', '☑'], ['team', 'Team activity', '▦'], ['leave', 'Leave', '◷', 'self'], ['notices', 'Notices', '✉'], ['directory', 'Directory', '☰'],
-  ['Academics'], ['students', 'Students', '◎'], ['classes', 'Classes & subjects', '▤'], ['attendance', 'Attendance', '✓', 'teacher'], ['marks', 'Marks & exams', '✚', 'teacher'], ['examcell', 'Exam cell', '✍', 'exam'], ['tests', 'Online tests', '⌨', 'teacher'], ['timetable', 'Timetable', '▥'], ['mentoring', 'Mentor–mentee', '☍', 'teacher'], ['experts', 'Visiting experts', '✦'], ['reports', 'Reports', '❏'],
+  ['Every day'], ['home', 'Home', '⌂'], ['approvals', 'Approvals', '✔', 'lead'], ['daily', 'Daily activity', '✎', 'self'], ['tasks', 'Tasks', '☑'], ['helpdesk', 'Helpdesk', '?'], ['team', 'Team activity', '▦'], ['leave', 'Leave', '◷', 'self'], ['notices', 'Notices', '✉'], ['directory', 'Directory', '☰'],
+  ['Academics'], ['students', 'Students', '◎'], ['classes', 'Classes & subjects', '▤'], ['attendance', 'Attendance', '✓', 'teacher'], ['marks', 'Marks & exams', '✚', 'teacher'], ['examcell', 'Exam cell', '✍', 'exam'], ['tests', 'Online tests', '⌨', 'teacher'], ['feedback', 'Student feedback', '☆', 'teacher'], ['timetable', 'Timetable', '▥'], ['mentoring', 'Mentor–mentee', '☍', 'teacher'], ['experts', 'Visiting experts', '✦'], ['reports', 'Reports', '❏'],
   ['Campus'], ['admissions', 'Admissions', '⊕', 'adm'], ['library', 'Library', '❒'], ['idcards', 'ID cards', '▭'], ['recruitment', 'Recruitment', '⚲', 'hr'],
   ['Finance'], ['fees', 'Fees & accounts', '₹', 'fin'], ['finance', 'Finance', '◫', 'money'], ['payroll', 'Payroll', '▣', 'pay'], ['purchase', 'Purchase', '⛁'], ['payslips', 'My payslips', '✉', 'self'],
-  ['People'], ['onboarding', 'New staff joining', '➜', 'join'], ['documents', 'Documents & experience', '❐'], ['appraisal', 'Performance appraisal', '★'], ['profile', 'My profile', '◉', 'self'],
+  ['People'], ['onboarding', 'New staff joining', '➜', 'join'], ['documents', 'Documents & experience', '❐'], ['certs', 'Certificates & letters', '❏'], ['appraisal', 'Performance appraisal', '★'], ['profile', 'My profile', '◉', 'self'],
   ['Administration'], ['people', 'People & accounts', '⚙', 'manager'], ['roles', 'Roles & access', '⚿', 'manager'], ['settings', 'College settings', '⚑', 'manager'],
   ['Yash main console'], ['platform', 'All colleges', '◈', 'super']
 ];
 const allowed = (who) => !who || (who === 'self' && !virtual()) || (who === 'teacher' && isTeacher(S.me)) || (who === 'manager' && isManager(S.me)) || (who === 'super' && S.isSuper)
   || (who === 'lead' && (isApprover(S.me) || isHod(S.me))) || (who === 'fin' && canFin()) || (who === 'money' && seesMoney()) || (who === 'pay' && canPay()) || (who === 'adm' && has('admissions')) || (who === 'hr' && (has('hr') || isTeacher(S.me))) || (who === 'exam' && (has('exams') || isTeacher(S.me))) || (who === 'join' && (obSees() || !!(S.me && S.me.limited)));
 // New joiners see only these until the admin switches on full access.
-const LIMITED = ['home', 'documents', 'profile', 'idcards', 'onboarding', 'notices', 'directory', 'tasks'];
+const LIMITED = ['home', 'documents', 'profile', 'idcards', 'onboarding', 'notices', 'directory', 'tasks', 'helpdesk'];
 const okKey = k => S.me && S.me.student ? SVIEWS.includes(k) : !SVIEWS.includes(k) && (!S.me || !S.me.limited || LIMITED.includes(k));
 const SOON = ['Recruitment', 'Admissions', 'Timetable', 'Fees', 'Library', 'Payroll'];
 
@@ -91,20 +94,22 @@ let clockT = 0;
 async function loadCollegesPublic() {
   loginCid = urlCid();
   const lg = $('#liLogo'), bl = $('#boardLink2');
-  const rows = (a, b, c, d) => { flapRow($('#fl1'), a, 16, 0); flapRow($('#fl2'), b, 16, 250); flapRow($('#fl3'), c, 16, 500); flapRow($('#fl4'), d, 16, 750); };
-  clearInterval(clockT);
+  const pulse = items => { $('#liPulse').innerHTML = items.map(([k, v]) => `<li><b>${esc(v)}</b><span>${esc(k)}</span></li>`).join(''); };
+  const clock = () => flapRow($('#fl4'), new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }), 5);
+  const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  clearInterval(clockT); clock(); clockT = setInterval(clock, 15000);
   const main = () => {
     loginCid = '';
     document.body.classList.add('mainlogin');
     $('#liTitle').textContent = 'Main admin';
-    $('#liSub').textContent = 'Open colleges, watch the network and manage every campus from here.';
+    $('#liSub').textContent = 'Open colleges, watch the network, run every campus.';
     $('#liKick').textContent = 'Yash Infotech control centre';
-    $('#liBoardNote').textContent = 'Every college runs on its own line, with its own login link.';
+    $('#liHead').innerHTML = 'One network.<br>Every campus, live.';
+    $('#liBoardNote').textContent = 'Each college runs on its own line with its own login link: staff, students, exams, fees and cards, in one system.';
     $('#liNote').hidden = false;
     lg.hidden = false; lg.src = '../img/ylogo.jpg';
     if (bl) bl.hidden = true;
-    rows('YASH ERP', 'CONTROL CENTRE', flapDate(), 'TIME ' + flapTime());
-    clockT = setInterval(() => flapRow($('#fl4'), 'TIME ' + flapTime(), 16), 15000);
+    pulse([['modules running', '30+'], ['sign-in', 'ID card or password'], ['today', today()]]);
   };
   if (!loginCid) { main(); return; }
   document.body.classList.remove('mainlogin');
@@ -113,22 +118,21 @@ async function loadCollegesPublic() {
     const sn = await getDoc(doc(db, 'colleges', loginCid));
     const c = sn.exists() ? { id: sn.id, ...sn.data() } : null;
     if (!c || c.active === false) { main(); $('#liErr').textContent = c ? 'This college is paused. Contact Yash Infotech.' : 'This college link is not valid. Check the link you were sent.'; return; }
-    $('#liTitle').textContent = c.name;
-    $('#liSub').textContent = 'Staff sign-in. Use your email or Employee ID.';
-    $('#liKick').textContent = 'Today at ' + (c.short || c.name);
+    $('#liTitle').textContent = c.short || c.name;
+    $('#liSub').textContent = 'Staff and students: sign in with your ID, or scan your ID card.';
+    $('#liKick').textContent = (c.city ? c.city + ' · ' : '') + 'Campus sign-in';
+    $('#liHead').textContent = c.name;
+    $('#liBoardNote').textContent = 'Attendance, exams, fees, tasks, ID cards and every approval: one sign-in.';
     lg.hidden = !okLogo(c.logo); if (!lg.hidden) lg.src = c.logo;
     if (bl) { bl.hidden = false; bl.href = 'board.html?c=' + encodeURIComponent(c.id); }
-    document.title = c.name + ' · Staff login';
-    rows(c.short || c.name, 'STAFF LOG  ...', flapDate(), 'TIME ' + flapTime());
-    // Today's filing count comes from the college's public team board data.
+    document.title = c.name + ' · Sign in';
+    pulse([['today', today()], ['staff log', '…'], ['sign-in', 'ID card or password']]);
     try {
       const [ro, td] = await Promise.all([getDocs(collection(db, 'colleges', c.id, 'roster')), getDoc(doc(db, 'colleges', c.id, 'days', ymdIST()))]);
       const act = ro.docs.map(d => d.data()).filter(r => r.active !== false), fd = td.exists() ? td.data() : {};
       const n = act.filter(r => fd[r.emp]).length;
-      flapRow($('#fl2'), `STAFF LOG ${n}/${act.length}`, 16);
-      $('#liBoardNote').textContent = act.length ? (n === act.length ? 'Everyone has filed today.' : `${act.length - n} still to file today. The log closes at 9 PM.`) : 'Staff accounts appear here once they are added.';
-    } catch (_) { flapRow($('#fl2'), 'STAFF LOG', 16); }
-    clockT = setInterval(() => flapRow($('#fl4'), 'TIME ' + flapTime(), 16), 15000);
+      pulse([['today', today()], ['staff log filed', `${n} / ${act.length}`], ['sign-in', 'ID card or password']]);
+    } catch (_) {}
   } catch (_) { main(); }
 }
 const ymdIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);

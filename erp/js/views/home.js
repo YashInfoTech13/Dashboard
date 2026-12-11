@@ -1,15 +1,16 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { shownAs } from '../core.js?v=202612111526';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111526';
-import { missingDays } from './daily.js?v=202612111526';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111526';
-import { loadInbox, inboxCount } from './approvals.js?v=202612111526';
-import { todaysClasses } from './timetable.js?v=202612111526';
-import { pendingForMe } from './leave.js?v=202612111526';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612111526';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111526';
-import { loadTasks, openCount } from './tasks.js?v=202612111526';
-import { rr } from '../money.js?v=202612111526';
+import { shownAs } from '../core.js?v=202612111625';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111625';
+import { missingDays } from './daily.js?v=202612111625';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111625';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111625';
+import { todaysClasses } from './timetable.js?v=202612111625';
+import { pendingForMe } from './leave.js?v=202612111625';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111625';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111625';
+import { loadTasks, openCount } from './tasks.js?v=202612111625';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612111625';
+import { rr } from '../money.js?v=202612111625';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
@@ -36,6 +37,7 @@ function brief() {
     loadInbox(); const more = inboxCount() - todo; if (more > 0) out.push(`<a href="#approvals">${more} more approval${more > 1 ? 's' : ''} waiting (purchases, expenses, expert sessions).</a>`);
   }
   if (canSeeAll()) { loadOnboard(); const ob = obTodo().length; if (ob) out.push(`<a href="#onboarding">${ob} new-staff joining step${ob > 1 ? 's' : ''} waiting for you.</a>`); }
+  if (myCats().length) { loadHelp(); const hq = queueOpen(); if (hq) out.push(`<a href="#helpdesk">${hq} helpdesk ticket${hq > 1 ? 's' : ''} open in your queue.</a>`); }
   loadTasks(); const tk = openCount(); if (tk && !virt) out.push(`<a href="#tasks">${tk} open task${tk > 1 ? 's' : ''} assigned to you.</a>`);
   const ns = visibleNotices().filter(n => (n.at || 0) > Date.now() - 864e5).length; if (ns) out.push(`<a href="#notices">${ns} new notice${ns > 1 ? 's' : ''} today.</a>`);
   return out.length ? `<p class="brief">${out.join(' ')}</p>` : '';

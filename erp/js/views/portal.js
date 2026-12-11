@@ -1,19 +1,20 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111526';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111526';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111526';
-import { myCard, myCardHtml } from './idcards.js?v=202612111526';
-import { loadOffers } from '../cardkit.js?v=202612111526';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111526';
-import { ticket, dd } from './examcell.js?v=202612111526';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111625';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111625';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111625';
+import { myCard, myCardHtml } from './idcards.js?v=202612111625';
+import { loadOffers } from '../cardkit.js?v=202612111625';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111625';
+import { ticket, dd } from './examcell.js?v=202612111625';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612111625';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
 const loading = '<p class="mut">Loading…</p>';
-export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees'];
-export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['My card'], ['mycard', 'ID card', '▭'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['Fees'], ['myfees', 'Fees', '₹']];
+export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts'];
+export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['More'], ['mycard', 'ID card', '▭'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['myhelp', 'Helpdesk', '?']];
 const cls = () => classById(S.me.classId);
 
 export default {
@@ -26,7 +27,7 @@ export default {
       el.innerHTML = `<div class="vhead"><div><h1>Hello, ${esc(me.name.split(' ')[0])}</h1><p class="mut">${esc(className(cls()))}${me.roll ? ' · Roll ' + esc(me.roll) : ''}</p></div></div>
         ${open.length ? `<div class="card hl"><b>${open.length} online test${open.length > 1 ? 's are' : ' is'} open now.</b> <a class="btn pri" href="#mytests">Take ${open.length > 1 ? 'them' : 'it'}</a></div>` : ''}
         ${next ? `<div class="card"><b>Next exam:</b> ${esc(next.sub)} ${esc(next.subName || '')} on ${fmt(next.date, { weekday: 'long', day: 'numeric', month: 'short' })}, ${esc(next.session)} <a href="#myexams">Hall ticket</a></div>` : ''}
-        <div class="cards2"><div>${card === undefined ? loading : myCardHtml(card, (offs || []))}</div><div class="card"><h3 style="margin-top:0">Quick links</h3><ul class="qlinks"><li><a href="#mytests">Online tests in the ERP</a></li><li><a href="${esc(dd().exam)}" target="_blank" rel="noopener">Proctored exams on Exam DivyaDrishti ↗</a></li><li><a href="#myresults">Results and attendance</a></li><li><a href="#myfees">Fees</a></li></ul></div></div>`;
+        <div class="cards2"><div>${card === undefined ? loading : myCardHtml(card, (offs || []))}</div><div class="card"><h3 style="margin-top:0">Quick links</h3><ul class="qlinks"><li><a href="#mytests">Online tests in the ERP</a></li><li><a href="${esc(dd().exam)}" target="_blank" rel="noopener">Proctored exams on Exam DivyaDrishti ↗</a></li><li><a href="#myresults">Results and attendance</a></li><li><a href="#myfees">Fees</a></li><li><a href="#mycerts">Ask for a bonafide or other certificate</a></li><li><a href="#myhelp">Helpdesk and grievances</a></li></ul></div></div>`;
       return;
     }
     if (v === 'mycard') { const card = once('card', myCard), offs = once('offers', () => loadOffers(S.cid, 'student')); el.innerHTML = `<div class="vhead"><div><h1>My ID card</h1><p class="mut">Show this, or the printed card, at the gate, library and exam hall.</p></div></div>${card === undefined ? loading : myCardHtml(card, offs || [])}`; return; }
@@ -48,6 +49,16 @@ export default {
       el.innerHTML = `<div class="vhead"><div><h1>Results & attendance</h1></div></div>
         <div class="card"><h2 style="margin-top:0">Attendance</h2>${a === undefined ? loading : a && a.total ? `<p><b class="big">${a.p}%</b> present · ${a.present} of ${a.total} lectures ${a.p < (+setting('attendanceTarget') || 75) ? `<span class="bad">· below the ${setting('attendanceTarget') || 75}% needed</span>` : ''}</p>${Object.entries(a.bySub).map(([s, x]) => `<div class="row sm"><span style="width:90px">${esc(s)}</span>${bar(pct(x.p, x.n), pct(x.p, x.n) < 75)}<span>${pct(x.p, x.n)}%</span></div>`).join('')}` : '<p class="mut">No attendance yet.</p>'}</div>
         ${r === undefined ? loading : (r || []).length ? r.map(x => `<div class="card"><h2 style="margin-top:0">Semester ${x.sem} results</h2><table class="mini"><thead><tr><th>Exam</th><th>Subject</th><th class="r">Marks</th></tr></thead><tbody>${x.rows.map(y => `<tr><td>${esc(y.examName)}</td><td>${esc(y.sub)} · ${esc(y.subName)}</td><td class="r">${y.score === 'AB' ? 'Absent' : `${y.score} / ${y.max}`}</td></tr>`).join('')}</tbody></table></div>`).join('') : empty('Results will appear here once the exam cell publishes them.')}`;
+      return;
+    }
+    if (v === 'mynotices') {
+      const n = once('notices', async () => { const sn = await getDocs(query(C('notices'), where('audience', 'in', ['students', 'campus']))); return sn.docs.map(d => d.data()).filter(x => !x.expires || x.expires >= today()).sort((a, b) => (b.pinned - a.pinned) || b.at - a.at); });
+      el.innerHTML = `<div class="vhead"><div><h1>Notices</h1><p class="mut">From your college.</p></div></div>${n === undefined ? loading : (n || []).length ? n.map(x => `<article class="card notice${x.pinned ? ' pin' : ''}"><h3 style="margin-top:0">${esc(x.title)}</h3><p style="white-space:pre-wrap">${esc(x.body)}</p><p class="sm mut">${esc(x.byName || '')} · ${new Date(x.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p></article>`).join('') : empty('No notices right now.')}`;
+      return;
+    }
+    if (v === 'myfeedback') {
+      const fs = once('fb', studentForms);
+      el.innerHTML = `<div class="vhead"><div><h1>Feedback on teaching</h1><p class="mut">Tell your college how each subject is taught. Anonymous: your name is never shown.</p></div></div>${fs === undefined ? loading : (fs || []).length ? fs.map(studentFormHtml).join('') : empty('No feedback form is open for your class right now.')}`;
       return;
     }
     if (v === 'myfees') {
@@ -75,6 +86,10 @@ document.addEventListener('click', async e => {
   } catch (x) { toast(errMsg(x), true); }
 });
 document.addEventListener('change', e => { if (S.me && S.me.student && e.target.closest('#paper') && e.target.type === 'radio') { saveAnswer(+e.target.name.slice(1), +e.target.value); const n = document.querySelectorAll('#paper .pq > li').length, a = new Set([...document.querySelectorAll('#paper input:checked')].map(i => i.name)).size; const m = document.querySelector('#paper .save .mut'); if (m) m.textContent = `${a} of ${n} answered`; } });
+document.addEventListener('submit', async e => {
+  if (!e.target.dataset.fbs || !S.me || !S.me.student) return; e.preventDefault(); const f = (cache.fb || []).find(x => x.id === e.target.dataset.fbs), b = e.target.querySelector('.pri'); b.disabled = true;
+  try { await submitStudent(f, e.target); f.done = true; toast('Thank you. Your feedback is in.'); rr(); } catch (x) { toast(errMsg(x), true); b.disabled = false; }
+});
 document.addEventListener('submit', async e => { if (e.target.id !== 'paper') return; e.preventDefault(); const b = e.target.querySelector('.pri'); b.disabled = true; try { await submitTest(false); delete cache.tests; rr(); } catch (x) { toast(errMsg(x), true); b.disabled = false; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden && inTest()) tabLeft(); });
 window.addEventListener('blur', () => { if (inTest() && !document.hidden) tabLeft(); });

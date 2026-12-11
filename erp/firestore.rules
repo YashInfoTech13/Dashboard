@@ -47,6 +47,8 @@ service cloud.firestore {
         && request.time.toMillis() >= get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.start
         && request.time.toMillis() <= get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.end + 120000;
     }
+    function helpRole(cid) { return isApprover(cid) || isHod(cid) || perm(cid, 'it') || perm(cid, 'purchase') || perm(cid, 'accounts') || perm(cid, 'exams') || perm(cid, 'library') || perm(cid, 'hr'); }
+    function certRole(cid) { return isManager(cid) || perm(cid, 'admissions') || perm(cid, 'hr'); }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function adminSafe(cid) {
       return isSuper() || lvl(cid) == 'admin'
@@ -115,7 +117,7 @@ service cloud.firestore {
         || (isManager(request.resource.data.cid) && request.resource.data.kind in ['welcome', 'reset'])
         || (perm(request.resource.data.cid, 'hr') && request.resource.data.kind == 'welcome')
         || (slPerm(request.resource.data.cid) && request.resource.data.kind == 'swelcome')
-        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal', 'onboard', 'task'])));
+        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal', 'onboard', 'task', 'ticket'])));
       allow read, update, delete: if false;
     }
     // Smart ID cards: anyone holding the QR (an unguessable token) can open that one card; nobody can list them.
@@ -125,6 +127,12 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.cid is string && (isManager(request.resource.data.cid) || cardRole(request.resource.data.cid));
       allow update: if signedIn() && (isManager(resource.data.cid) || cardRole(resource.data.cid)) && request.resource.data.cid == resource.data.cid;
       allow delete: if false;
+    }
+    // Issued certificates: anyone with the code on the paper can check it is genuine.
+    match /certs/{code} {
+      allow get: if true; allow list: if false;
+      allow create: if signedIn() && request.resource.data.cid is string && certRole(request.resource.data.cid);
+      allow update, delete: if false;
     }
     // Offers from Yash Infotech partners, shown on the chosen colleges' cards.
     match /offers/{id} { allow read: if true; allow write: if isSuper(); }
@@ -182,7 +190,7 @@ service cloud.firestore {
         allow delete: if false;
       }
       match /notices/{id} {
-        allow read: if isStaff(cid);
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.audience in ['students', 'campus']);
         allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid
           && (isApprover(cid) || (isHod(cid) && request.resource.data.audience == 'dept:' + me(cid).get('dept', '')));
         allow update, delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
@@ -192,7 +200,7 @@ service cloud.firestore {
       match /classes/{id} { allow read: if isStaff(cid) || (stu(cid) && id == myClass(cid)); allow write: if academicLead(cid); }
 
       // ---------- Finance: fees, vouchers, budget ----------
-      match /counters/{id} { allow read, write: if isStaff(cid); }
+      match /counters/{id} { allow read, write: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*')); }
       match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
       match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
       match /vouchers/{id} {
@@ -313,6 +321,46 @@ service cloud.firestore {
         allow create, update: if slPerm(cid)
           || (signedIn() && request.auth.uid == uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false);
         allow delete: if isManager(cid);
+      }
+      // ---------- Helpdesk; grievances are kept apart so only the Principal / committee can read them ----------
+      match /tickets/{id} {
+        allow read: if signedIn() && (resource.data.by == request.auth.uid || helpRole(cid));
+        allow create: if (member(cid) || stu(cid)) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+        allow update: if helpRole(cid) || (signedIn() && resource.data.by == request.auth.uid && onlyKeys(['replies', 'status', 'updatedAt', 'resolvedAt', 'rating']));
+        allow delete: if isManager(cid);
+      }
+      match /griev/{id} {
+        allow read: if signedIn() && (resource.data.by == request.auth.uid || isApprover(cid));
+        allow create: if (member(cid) || stu(cid)) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
+        allow update: if isApprover(cid) || (signedIn() && resource.data.by == request.auth.uid && onlyKeys(['replies', 'status', 'updatedAt', 'resolvedAt', 'rating']));
+        allow delete: if false;
+      }
+      // ---------- Student feedback (anonymous to everyone; only leads read answers; teachers get their summary) ----------
+      match /fbforms/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid) && resource.data.open == true);
+        allow write: if academicLead(cid);
+      }
+      match /fbresp/{id} {
+        allow read: if academicLead(cid);
+        allow create: if stu(cid) && id == request.resource.data.form + '_' + request.auth.uid
+          && get(/databases/$(database)/documents/colleges/$(cid)/fbforms/$(request.resource.data.form)).data.open == true
+          && get(/databases/$(database)/documents/colleges/$(cid)/fbforms/$(request.resource.data.form)).data.classId == myClass(cid);
+        allow get: if stu(cid) && id.matches('.*_' + request.auth.uid);
+        allow update, delete: if false;
+      }
+      match /fbsum/{id} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      // ---------- Certificates & letters ----------
+      match /certreq/{id} {
+        allow read: if (signedIn() && resource.data.uid == request.auth.uid) || certRole(cid);
+        allow create: if (member(cid) || stu(cid)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update: if certRole(cid);
+        allow delete: if isManager(cid);
+      }
+      // ---------- Gate and attendance log from the scan station ----------
+      match /gatelog/{id} {
+        allow read: if isApprover(cid) || cardRole(cid);
+        allow create: if (isManager(cid) || cardRole(cid)) && request.resource.data.by == request.auth.uid;
+        allow update, delete: if false;
       }
       // ---------- Tasks ----------
       match /tasks/{id} {
