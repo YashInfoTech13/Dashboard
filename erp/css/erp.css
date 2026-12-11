@@ -476,3 +476,65 @@ table.dep tbody tr{cursor:pointer}table.dep tbody tr:hover td{background:#ffffff
 .suplist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
 .suplist li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
 .okmsg{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#0E9F8E1a;color:#0b6f63}
+
+/* ===== Finance, payroll, purchase, mentoring, experts, approvals ===== */
+.kpis.k4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}
+@media(max-width:900px){.kpis.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card .big,.cards3 .big{font-size:clamp(24px,3vw,32px);margin:6px 0}
+b.bad,.bad{color:var(--bad)}b.good{color:var(--teal)}
+.note-warn{border-left:4px solid var(--gold);background:light-dark(#FFF8E1,#2a2510)}
+.emptyc{text-align:center;padding:28px 20px;color:var(--muted)}.emptyc p{margin:0 0 12px}
+.cards3{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.cards3 .card{margin:0}.cards3 h3{margin:0}
+table.mini{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 10px}
+table.mini th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.mini td{padding:7px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+table.mini tr.tot td{font-weight:800;border-top:2px solid var(--fg)}
+.r{text-align:right}
+tr.sel td{background:var(--surface-2)}tr.drawer>td{background:var(--surface-2);padding:14px!important}
+tr.void td{opacity:.5;text-decoration:line-through}
+.ledger h3{margin:0 0 8px}.ledger .two{gap:22px}
+.chips .chk{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--pan)}
+.hrow{gap:8px;margin-bottom:8px;flex-wrap:nowrap}
+.mbars{display:grid;grid-template-columns:repeat(12,1fr);gap:8px;align-items:end;height:180px;margin-top:14px;padding-bottom:22px}
+.mbars div{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.mbars span{width:42%;border-radius:4px 4px 0 0;min-height:2px}.mbars .in,.key.in{background:var(--teal)}.mbars .ex,.key.ex{background:var(--orange)}
+.mbars em{position:absolute;bottom:-20px;font-style:normal;font-size:11px;color:var(--muted)}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 10px;vertical-align:-1px}
+.vrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line)}
+.vrow .in{color:var(--teal);font-weight:800}.vrow .ex{color:var(--fg);font-weight:800}
+.pcard.on{border-color:var(--blue)}.pdet{margin-top:12px}
+.trail{margin:8px 0;padding-left:20px;font-size:13px;color:var(--muted)}.trail b{color:var(--fg)}
+.card.inset{background:var(--surface-2);box-shadow:none;margin:12px 0 0}
+.inbox{list-style:none;margin:10px 0 0;padding:0}.inbox li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.mentee.risk{border-left:4px solid var(--bad)}
+fieldset.perms{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:14px 0}fieldset.perms legend{font-weight:800;padding:0 6px}
+fieldset.perms .chk{display:block;margin:6px 0}
+/* aliases used by the newer modules (map onto the Yash theme tokens) */
+:root{--fg:var(--ink);--muted:var(--mut);--bad:var(--cla);--surface-2:var(--pan2);--blue:light-dark(#2F6FED,#6E9BFF)}
+
+.vhead .row select{width:auto;min-width:120px}.vhead .row label{margin:0}
+
+/* ===== Pipelines (admissions, recruitment), timetable, week ===== */
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(200px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;margin:12px 0}
+.kanban .col{background:var(--surface-2);border-radius:14px;padding:10px;min-height:120px}
+.kanban .col h3{font-size:14px;margin:2px 4px 10px;display:flex;justify-content:space-between}
+.kcard{all:unset;box-sizing:border-box;display:block;width:100%;background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.kcard:hover{border-color:var(--blue)}.kcard.on{border-color:var(--blue);box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 25%,transparent)}
+.kcard:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.kcard b{display:block;font-size:15px}.kcard span{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.kcard em{display:inline-block;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:var(--orange)}
+.kcard.big{padding:16px;margin:0}.kcard.big b{font-size:17px}
+.pipe{display:flex!important;gap:4px;margin:10px 0 6px}.pipe i{flex:1;font-style:normal;text-align:center;font-weight:800;font-size:13px;padding:5px 0;border-radius:6px;background:var(--surface-2);color:var(--fg)}
+.adet{margin-top:14px;border-left:4px solid var(--blue)}
+.fun{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;margin:8px 0}.fun b{text-align:right}
+table.tt{border-collapse:separate;border-spacing:6px;width:100%;min-width:720px}
+table.tt th{font-size:12px;color:var(--muted);font-weight:700;text-align:left;padding:0 4px}table.tt th span{display:block;font-weight:500}
+table.tt tbody th{font-size:14px;color:var(--fg);width:48px}
+.slot{all:unset;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;width:100%;min-height:62px;border-radius:10px;border:1px dashed var(--line);padding:6px 8px;cursor:default;font-size:12px}
+button.slot{cursor:pointer}button.slot:hover{border-color:var(--blue)}button.slot:focus-visible{outline:2px solid var(--blue)}
+.slot.on{border:0;background:color-mix(in srgb,var(--blue) 12%,var(--pan))}.slot.sel{box-shadow:0 0 0 2px var(--blue)}
+.slot b{font-size:14px;color:var(--fg)}.slot span{color:var(--muted)}.slot em{font-style:normal;font-size:11px;color:var(--orange);font-weight:700}
+.slot .add{color:var(--muted);font-size:18px;text-align:center}
+.week{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.week .card{margin:0}.week h3{margin:0 0 8px}.week p{margin:0 0 10px;font-size:14px}
+@media(max-width:900px){.week{grid-template-columns:repeat(2,minmax(0,1fr))}.kanban{grid-auto-columns:78%}}

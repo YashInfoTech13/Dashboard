@@ -1,6 +1,6 @@
 // Leave — apply, track, approve. Chain: employee → HOD (recommend) → Principal (approve); HOD → Principal; Principal / Sub-admin → Admin.
 import { collection, doc, addDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js?v=202612101650';
+import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js?v=202612111026';
 
 let tab = null, busy = false;
 const ST = { pending_hod: ['Waiting for HOD', 'wip'], pending_principal: ['Waiting for Principal', 'wip'], pending_admin: ['Waiting for Admin', 'wip'], approved: ['Approved', 'tl'], rejected: ['Rejected', 'cl'], cancelled: ['Cancelled', ''] };
@@ -23,6 +23,7 @@ async function mail(kind, toUids, data) { for (const u of [...new Set(toUids)].s
 
 export default {
   render(el) {
+    { const w = sessionStorage.getItem('erp-tab'); if (w) { sessionStorage.removeItem('erp-tab'); tab = w; } }
     const me = S.me, types = setting('leaveTypes') || [], mine = S.leaves.filter(l => l.uid === S.uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     const todo = pendingForMe().sort((a, b) => (a.from || '').localeCompare(b.from || ''));
     const approver = isApprover(me) || isHod(me);

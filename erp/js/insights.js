@@ -1,8 +1,8 @@
 // Smart helpers on Home: the college setup checklist and the at-risk students early warning.
 import { getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, esc, setting, today, addD, isManager, isTeacher, isLead } from './core.js?v=202612101650';
-import { className, myClasses, studentsOf, attendanceOf, sessions, pct, bar } from './academics.js?v=202612101650';
-import { okLogo } from './logo.js?v=202612101650';
+import { C, S, esc, setting, today, addD, isManager, isTeacher, isLead } from './core.js?v=202612111026';
+import { className, myClasses, studentsOf, attendanceOf, sessions, pct, bar } from './academics.js?v=202612111026';
+import { okLogo } from './logo.js?v=202612111026';
 
 let studentCount = null, scKey = '';
 async function countStudents() { if (scKey === S.cid) return; scKey = S.cid; try { studentCount = (await getCountFromServer(C('students'))).data().count; } catch (_) { studentCount = 0; } window.__erpRender && window.__erpRender(); }
@@ -54,3 +54,20 @@ export function atRisk() {
 const r0 = n => n > 6 ? `Showing the 6 lowest of ${n}.` : '';
 document.addEventListener('click', e => { const a = e.target.closest('[data-riskst]'); if (a) sessionStorage.setItem('snbp-report-student', JSON.stringify({ id: a.dataset.riskst, classId: a.dataset.riskcls })); });
 export function resetInsights() { risk = null; riskKey = ''; scKey = ''; }
+
+/* ---------- Money at a glance (accounts team, Principal, admins) ---------- */
+import { getDocs as _gd, query as _q, where as _w } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { C as _C, S as _S, today as _today } from './core.js?v=202612111026';
+import { rs, fyOf, seesMoney } from './money.js?v=202612111026';
+let mg = null, mgAt = 0;
+export function moneyGlance() {
+  if (!seesMoney()) return '';
+  if (!mg || Date.now() - mgAt > 300000) { mgAt = Date.now(); _gd(_q(_C('vouchers'), _w('fy', '==', fyOf()))).then(sn => { mg = sn.docs.map(d => d.data()); window.__erpRender && window.__erpRender(); }).catch(() => { mg = []; }); }
+  if (!mg) return '';
+  const ok = mg.filter(v => v.status === 'approved'), m = _today().slice(0, 7);
+  const sum = (arr, t) => arr.filter(v => v.type === t).reduce((a, v) => a + v.amount, 0);
+  const td = ok.filter(v => v.date === _today()), mo = ok.filter(v => (v.date || '').startsWith(m)), pend = mg.filter(v => v.status === 'pending').length;
+  return `<section class="card money"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Money at a glance</h2><a class="btn sm" href="#finance">Open finance</a></div>
+    <div class="kpis k4" style="margin:12px 0 0"><div><b>${rs(sum(td, 'income'))}</b><span>Received today</span></div><div><b>${rs(sum(mo, 'income'))}</b><span>In this month</span></div><div><b>${rs(sum(mo, 'expense'))}</b><span>Out this month</span></div><div><b class="${pend ? 'bad' : ''}">${pend}</b><span>Expenses to approve</span></div></div></section>`;
+}
+export const resetMoney = () => { mg = null; };

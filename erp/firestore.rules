@@ -25,6 +25,11 @@ service cloud.firestore {
     function isHod(cid) { return member(cid) && lvl(cid) == 'hod'; }
     function isTeacher(cid) { return isSuper() || (member(cid) && lvl(cid) in ['admin', 'subadmin', 'principal', 'hod', 'faculty']); }
     function academicLead(cid) { return isApprover(cid) || isHod(cid); }
+    // Extra access switches set in People & accounts (admins always have them).
+    function perm(cid, k) { return isManager(cid) || (member(cid) && me(cid).get('perms', []).hasAny([k])); }
+    function isFin(cid) { return perm(cid, 'accounts'); }
+    function isPay(cid) { return perm(cid, 'payroll'); }
+    function isBuy(cid) { return perm(cid, 'purchase'); }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function adminSafe(cid) {
       return isSuper() || lvl(cid) == 'admin'
@@ -153,7 +158,64 @@ service cloud.firestore {
 
       // Academics
       match /classes/{id} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
-      match /students/{id} { allow read: if isStaff(cid); allow create, update: if academicLead(cid); allow delete: if isManager(cid); }
+
+      // ---------- Finance: fees, vouchers, budget ----------
+      match /counters/{id} { allow read, write: if isStaff(cid); }
+      match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
+      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
+      match /vouchers/{id} {
+        allow read: if isFin(cid) || isApprover(cid);
+        allow create: if (isFin(cid) || isPay(cid) || isBuy(cid) || perm(cid, 'library')) && request.resource.data.by == request.auth.uid;
+        // Money records are never deleted: they are cancelled (void), approved or rejected, with a change log.
+        allow update: if (isFin(cid) && onlyKeys(['status', 'log'])) || (isApprover(cid) && onlyKeys(['status', 'log']));
+        allow delete: if false;
+      }
+      match /budgets/{fy} { allow read: if isFin(cid) || isApprover(cid); allow write: if isFin(cid); }
+      // ---------- Payroll ----------
+      match /salary/{uid} { allow read: if isPay(cid) || (signedIn() && request.auth.uid == uid); allow write: if isPay(cid); }
+      match /payruns/{ym} { allow read: if isPay(cid) || isApprover(cid); allow create, update: if isPay(cid) && (resource == null || resource.data.status != 'locked'); allow delete: if false; }
+      match /payslips/{id} { allow read: if isPay(cid) || (signedIn() && resource.data.uid == request.auth.uid); allow create: if isPay(cid); allow update, delete: if false; }
+      // ---------- Procurement ----------
+      match /purchases/{id} {
+        allow read: if isStaff(cid);
+        allow create: if member(cid) && request.resource.data.by == request.auth.uid;
+        allow update: if isBuy(cid) || isApprover(cid) || isHod(cid) || (member(cid) && resource.data.by == request.auth.uid);
+        allow delete: if false;
+      }
+      match /vendors/{id} { allow read: if isStaff(cid); allow write: if isBuy(cid) || isFin(cid); }
+      match /assets/{id} { allow read: if isStaff(cid); allow create, update: if isBuy(cid); allow delete: if isManager(cid); }
+      // ---------- Mentoring ----------
+      match /mentees/{sid} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      match /meetings/{id} {
+        allow read: if academicLead(cid) || (signedIn() && resource.data.mentor == request.auth.uid);
+        allow create: if isTeacher(cid) && request.resource.data.mentor == request.auth.uid;
+        allow update, delete: if isManager(cid) || (signedIn() && resource.data.mentor == request.auth.uid);
+      }
+      // ---------- Timetable, admissions, library, recruitment ----------
+      match /timetables/{classId} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      match /enquiries/{id} { allow read, create, update: if perm(cid, 'admissions') || isApprover(cid); allow delete: if isManager(cid); }
+      match /books/{id} { allow read: if isStaff(cid); allow write: if perm(cid, 'library'); }
+      match /loans/{id} {
+        allow read: if perm(cid, 'library') || (signedIn() && resource.data.whoId == request.auth.uid);
+        allow create, update: if perm(cid, 'library'); allow delete: if false;
+      }
+      match /openings/{id} { allow read: if isStaff(cid); allow write: if perm(cid, 'hr') || isApprover(cid); }
+      match /applicants/{id} {
+        allow read: if perm(cid, 'hr') || isApprover(cid) || (signedIn() && resource.data.panel.hasAny([request.auth.uid]));
+        allow create: if perm(cid, 'hr') || isApprover(cid);
+        // Panel members can only add their own score.
+        allow update: if perm(cid, 'hr') || isApprover(cid) || (signedIn() && resource.data.panel.hasAny([request.auth.uid]) && onlyKeys(['scores']));
+        allow delete: if false;
+      }
+      // ---------- Visiting professionals ----------
+      match /experts/{id} { allow read: if isStaff(cid); allow create, update: if isTeacher(cid) || isFin(cid); allow delete: if isManager(cid); }
+      match /engagements/{id} {
+        allow read: if isStaff(cid);
+        allow create: if isTeacher(cid) && request.resource.data.by == request.auth.uid;
+        allow update: if isApprover(cid) || isHod(cid) || isFin(cid) || (isTeacher(cid) && resource.data.by == request.auth.uid);
+        allow delete: if false;
+      }
+      match /students/{id} { allow read: if isStaff(cid); allow create, update: if academicLead(cid) || perm(cid, 'admissions'); allow delete: if isManager(cid); }
       match /attendance/{id} { allow read: if isStaff(cid); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
       match /exams/{id} { allow read: if isStaff(cid); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
 

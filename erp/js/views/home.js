@@ -1,17 +1,21 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612101650';
-import { missingDays } from './daily.js?v=202612101650';
-import { setupChecklist, atRisk } from '../insights.js?v=202612101650';
-import { pendingForMe } from './leave.js?v=202612101650';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612101650';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111026';
+import { missingDays } from './daily.js?v=202612111026';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111026';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111026';
+import { todaysClasses } from './timetable.js?v=202612111026';
+import { pendingForMe } from './leave.js?v=202612111026';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111026';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
   ['notices', 'Notices', 'Circulars and announcements', 1], ['directory', 'Directory', 'Everyone, by department', 1], ['profile', 'My profile', 'Personal and service details', 1],
   ['students', 'Students', 'Records, parents, CSV import, promotion', 1], ['classes', 'Classes & subjects', 'Programs, semesters, faculty', 1], ['attendance', 'Attendance', 'Lecture-wise, in seconds', 1],
   ['marks', 'Marks & exams', 'Internal, mid and end-semester, result sheet', 1], ['reports', 'Reports', 'Parent report cards, staff reports', 1], ['appraisal', 'Performance appraisal', 'Self → HOD → Principal', 1],
-  ['', 'Recruitment', 'Openings → interviews → hiring', 0], ['', 'Admissions', 'Enquiries to enrolment', 0], ['', 'Timetable', 'Classes, rooms, faculty load', 0],
-  ['', 'Fees', 'Fee structure, receipts, dues', 0], ['', 'Library', 'Catalogue, issue and return', 0], ['', 'Payroll', 'Salary, deductions, payslips', 0]
+  ['recruitment', 'Recruitment', 'Openings → interviews → hiring', 1], ['admissions', 'Admissions', 'Enquiries to enrolment', 1], ['timetable', 'Timetable', 'Classes, rooms, faculty load', 1],
+  ['fees', 'Fees & accounts', 'Fee plans, receipts, dues, reminders', 1], ['finance', 'Finance', 'Vouchers, budget, approvals, day book', 1], ['payroll', 'Payroll', 'Salary, PF, PT, TDS, payslips', 1],
+  ['purchase', 'Purchase', 'Request → approve → PO → received → paid', 1], ['mentoring', 'Mentor–mentee', 'Meetings, concerns, follow-ups', 1], ['experts', 'Visiting experts', 'Guest lectures, workshops, honorarium', 1],
+  ['library', 'Library', 'Catalogue, issue and return', 1], ['approvals', 'Approvals', 'Everything waiting on you, in one place', 1]
 ];
 // Today's brief: a few plain sentences about what needs attention, built from data already on screen.
 function brief() {
@@ -23,6 +27,7 @@ function brief() {
     const scope = activeStaff().filter(s => virt || isApprover(me) || s.dept === me.dept), left = scope.filter(s => !entry(s.emp, T));
     if (scope.length) out.push(left.length ? `${scope.length - left.length} of ${scope.length} ${isHod(me) && !isApprover(me) ? 'in your department' : 'staff'} have filed today${left.length <= 3 ? `; still to file: ${left.map(s => esc((s.name || '').split(' ')[0])).join(', ')}` : ''}.` : `Everyone ${isHod(me) && !isApprover(me) ? 'in your department ' : ''}has filed today.`);
     const todo = pendingForMe().length; if (todo) out.push(`<a href="#leave">${todo} leave request${todo > 1 ? 's need' : ' needs'} your decision.</a>`);
+    loadInbox(); const more = inboxCount() - todo; if (more > 0) out.push(`<a href="#approvals">${more} more approval${more > 1 ? 's' : ''} waiting (purchases, expenses, expert sessions).</a>`);
   }
   const ns = visibleNotices().filter(n => (n.at || 0) > Date.now() - 864e5).length; if (ns) out.push(`<a href="#notices">${ns} new notice${ns > 1 ? 's' : ''} today.</a>`);
   return out.length ? `<p class="brief">${out.join(' ')}</p>` : '';
@@ -52,7 +57,7 @@ export default {
       ${isTeacher(S.me) && !virt ? `<a class="card act" href="#attendance"><span class="sm mut">My classes</span><b>${myCls.length} class${myCls.length === 1 ? '' : 'es'}</b><span class="sm">Mark attendance · enter marks</span></a>` : ''}
       ${virt ? `<a class="card act" href="#people"><span class="sm mut">Staff</span><b>${S.staff.filter(s => s.active).length} accounts</b><span class="sm">Manage people</span></a><a class="card act" href="#classes"><span class="sm mut">Academics</span><b>${S.classes.length} classes</b><span class="sm">Classes, students, reports</span></a>` : ''}
     </div>
-    ${setupChecklist()}${atRisk()}
+    ${setupChecklist()}${moneyGlance()}${todaysClasses()}${atRisk()}
     ${scope.length ? `<section class="card teamtoday"><div class="row" style="justify-content:space-between"><h2>${isApprover(me) ? 'Institute' : esc(me.dept || 'Department')} today</h2><a href="#team">Open team dashboard →</a></div>
       <div class="ttrow"><div class="ringS" style="--p:${Math.round(filed / scope.length * 100)}"><b>${filed}/${scope.length}</b></div>
       <div class="faces">${scope.slice(0, 40).map(s => `<span class="face ${entry(s.emp, T) ? 'on' : ''}" title="${esc(s.name)} · ${entry(s.emp, T) ? 'filed' : 'not filed yet'}">${av(s.emp, s.name, 36)}</span>`).join('')}</div></div></section>` : ''}

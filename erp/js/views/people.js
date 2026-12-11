@@ -1,8 +1,9 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612101650';
-import { pubOf } from '../data.js?v=202612101650';
+import { PERMS } from '../money.js?v=202612111026';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612111026';
+import { pubOf } from '../data.js?v=202612111026';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
@@ -14,6 +15,8 @@ const deptOpts = (sel) => { const ds = [...new Set([...(setting('departments') |
 export default {
   keep: () => !!document.querySelector('#view form[data-dirty]'),
   render(el) {
+    // Arriving from Recruitment with a new joiner: open the form with their details filled in.
+    const pf = sessionStorage.getItem('erp-prefill'); if (pf) { sessionStorage.removeItem('erp-prefill'); panel = 'add'; setTimeout(() => { try { const v = JSON.parse(pf), g = id => document.getElementById(id); if (g('aName')) g('aName').value = v.name || ''; if (g('aEmail')) g('aEmail').value = v.email || ''; if (g('aRole')) g('aRole').value = v.role || ''; if (v.level && g('aLevel')) g('aLevel').value = v.level; if (v.dept && g('aDept')) g('aDept').value = v.dept; g('addForm')?.scrollIntoView({ block: 'start' }); } catch (_) {} }, 60); }
     if (!isManager(S.me)) { el.innerHTML = '<p>Only admins can manage accounts.</p>'; return; }
     const all = S.staff.filter(s => F.show === 'all' ? true : s.active).filter(s => !F.q || [s.name, showId(s), s.email, s.dept, s.role].join(' ').toLowerCase().includes(F.q.toLowerCase()))
       .sort((a, b) => (b.active - a.active) || LEVELS.findIndex(l => l.k === lvlOf(a)) - LEVELS.findIndex(l => l.k === lvlOf(b)) || (a.name || '').localeCompare(b.name || ''));
@@ -54,6 +57,7 @@ function editForm(s) {
    <div><label>Employee ID</label><input value="${esc(showId(s))}" disabled></div>
    <div><label for="eEmail">${isLegacy(s) ? 'Email (for reminders, and they can log in with it)' : 'Login email'}</label><input id="eEmail" type="email" maxlength="120" value="${esc(realEmail(s))}"${isLegacy(s) ? '' : ' disabled'}></div></div>
    ${isLegacy(s) ? '' : '<p class="sm mut">The login email and Employee ID can\'t be changed here. To change them, close this account and open a new one.</p>'}
+   <fieldset class="perms"><legend>Extra access</legend><p class="sm mut">Admins already have all of these.</p>${PERMS.map(([k, n, d]) => `<label class="chk"><input type="checkbox" name="perm" value="${k}"${(s.perms || []).includes(k) ? ' checked' : ''}> <b>${n}</b> <span class="sm mut">${d}</span></label>`).join('')}</fieldset>
    <div class="save"><button class="pri">Save changes</button><span class="sm" id="eMsg"></span></div></form>`;
 }
 function credsBox(name, id, email, pw) {
@@ -136,6 +140,7 @@ document.addEventListener('submit', async e => {
     e.preventDefault(); const g = x => document.getElementById(x), id = e.target.dataset.id, s = S.staff.find(x => x.id === id), m = g('eMsg');
     const upd = { name: g('eName').value.trim().slice(0, 80), role: g('eRole').value.trim().slice(0, 80), dept: g('eDept').value };
     if (id !== S.uid) upd.level = g('eLevel').value;
+    upd.perms = [...e.target.querySelectorAll('[name=perm]:checked')].map(i => i.value);
     const newEmail = isLegacy(s) ? g('eEmail').value.trim().toLowerCase() : '';
     if (newEmail) { upd.email = newEmail; upd.legacy = true; }
     try {
