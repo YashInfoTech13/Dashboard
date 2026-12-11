@@ -580,3 +580,52 @@ button.slot{cursor:pointer}button.slot:hover{border-color:var(--blue)}button.slo
 }
 @media (min-width:901px){.side{z-index:65}}
 .soonbox{display:none!important}
+
+/* ===== Joining, documents, ID cards, roles, exams, tests, tasks, student portal ===== */
+.ring{--p:0;width:96px;height:96px;border-radius:50%;flex:none;display:grid;place-content:center;text-align:center;background:conic-gradient(#F2B705 calc(var(--p)*1%),var(--line) 0);position:relative}
+.ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--pan)}.ring b,.ring span{position:relative}.ring b{font:800 22px/1 var(--display)}.ring span{font-size:11px;color:var(--mut)}
+.docgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}
+.dsec h3{margin:0 0 8px;font-size:15px;padding-bottom:6px;border-bottom:3px solid var(--t2)}
+.dsec ul{list-style:none;margin:0;padding:0}.dsec li{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dsec li:first-child{border-top:0}
+.dsec li b{display:block;font-size:14px}.dsec .req{font-style:normal;font-weight:600;font-size:11px;color:var(--gold);margin-left:4px}
+.dsec .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dsec .acts button,.dsec .acts .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.dic{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--pan2);color:var(--mut)}
+.dic.tl{background:#14866D;color:#fff}.dic.wip{background:light-dark(#fde7b8,#3c2f17);color:light-dark(#6b4500,#f6d08e)}.dic.cl{background:var(--cla);color:#fff}
+label.btn.up{cursor:pointer;display:inline-flex;align-items:center}label.btn.up.busy{opacity:.5;pointer-events:none}
+.bad{color:var(--cla)}
+.obt td{vertical-align:middle}.obs{display:inline-flex;flex-direction:column;align-items:center;font-weight:800;color:var(--mut);font-size:18px;line-height:1}.obs i{font-style:normal;font-weight:500;font-size:11px;margin-top:3px}
+.obs.ok{color:#14866D}.obs.now{color:var(--gold)}
+.obline{list-style:none;margin:16px 0 8px;padding:0;display:grid;gap:0}
+.obline li{display:flex;gap:12px;position:relative;padding:0 0 14px}.obline li:before{content:"";position:absolute;left:14px;top:30px;bottom:0;width:2px;background:var(--line)}.obline li:last-child:before{display:none}
+.obline .dot{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--pan2);color:var(--mut);position:relative;z-index:1}
+.obline li.ok .dot{background:#14866D;color:#fff}.obline li.ok:before{background:#14866D}.obline li.now .dot{background:#F2B705;color:#0F1E4A;box-shadow:0 0 0 5px light-dark(#fde7b8,#3c2f17)}
+.obline li div{display:flex;flex-direction:column}.obline.compact{display:flex;flex-wrap:wrap;gap:6px}.obline.compact li{padding:0}.obline.compact li:before{display:none}.obline.compact li div{display:none}
+.obself .obchk{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 14px;font-size:14px}
+.obself .obchk li{display:flex;gap:8px;align-items:center;color:var(--mut)}.obself .obchk li.ok{color:var(--ink)}.obself .obchk li.ok span{color:#14866D;font-weight:800}.obself .obchk li.now{color:var(--ink);font-weight:700}.obself .obchk li.now span{color:var(--gold)}
+.obself.small{margin-bottom:16px;border-left:5px solid #F2B705}
+.chip{min-height:34px;padding:4px 12px;border-radius:999px;font-size:13px}.chip.on{background:var(--t1);border-color:var(--teal)}
+.idwrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,430px));gap:16px;align-items:start;margin:10px 0}
+.offl{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.offl li{padding:10px 12px;border-radius:10px;background:var(--pan2);border-left:4px solid #F2B705}
+.offl code{font-family:var(--mono);background:var(--pan);border:1px dashed var(--line);border-radius:6px;padding:1px 6px}
+.scanc{display:flex;gap:20px;align-items:center;flex-wrap:wrap}.scanc svg{border-radius:8px}
+.sthumb{width:34px;height:42px;object-fit:cover;border-radius:5px;vertical-align:middle;margin-right:6px}
+.rolegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:14px 0}
+.rcell{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-top:4px solid var(--teal)}.rcell.none{border-top-color:var(--line)}
+.rform{padding:6px 0}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:10px}
+.room .seats{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin-top:6px}
+.room .seats i{font-style:normal;font-size:11px;text-align:center;border-radius:4px;padding:3px 0;background:hsl(var(--h) 70% 85%);color:#14203F}
+.warnrow td{background:light-dark(#fff1f3,#3a1520)}
+.ddcard{display:grid;gap:14px}.ddlinks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.qlist{padding-left:22px}.qlist>li{margin-bottom:14px}.qlist ol{margin:6px 0}.qlist li.ok{font-weight:700;color:#14866D}
+.paper .ptop{position:sticky;top:0;background:var(--pan);z-index:2;padding:6px 0;border-bottom:1px solid var(--line)}
+.tleft{font:800 28px/1 var(--display);font-variant-numeric:tabular-nums}.warnline{background:light-dark(#fff4e5,#3c2f17);padding:8px 12px;border-radius:8px}
+.pq{padding-left:22px}.pq>li{margin:18px 0}.popt{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;cursor:pointer;min-height:44px}
+.popt:has(input:checked){border-color:var(--teal);background:var(--t1)}
+.tk .tkc{display:flex;flex-direction:column;gap:4px;text-align:left}.tkc.over{border-left:4px solid var(--cla)}.tkc.hi b{color:var(--gold)}
+.tkc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tkc .acts button{min-height:32px;padding:4px 10px;font-size:13px}.tkd{border-top:1px dashed var(--line);margin-top:6px;padding-top:6px;font-size:14px}
+.cards2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}@media(max-width:900px){.cards2{grid-template-columns:1fr}}
+.card.hl{border-left:5px solid #F2B705}.qlinks{padding-left:18px;line-height:2}
+.docsum h2{font-size:18px}
+#exPapers,#exImp+.card{overflow-x:auto}#exPapers input[type=date]{min-width:130px}
+.popt{justify-content:flex-start;text-align:left}.popt input{width:22px!important;min-height:22px;height:22px;flex:none;margin:0}.tkc .link{text-align:left;padding:0}.room b{margin-right:8px}.dsec input[type=file]{display:none}

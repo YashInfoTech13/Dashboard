@@ -1,12 +1,12 @@
 // Ctrl K / ⌘K command search — jump to any module, person, class or action from anywhere.
-import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111255';
-import { className } from './academics.js?v=202612111255';
+import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111526';
+import { className } from './academics.js?v=202612111526';
 
 const ACTIONS = [
   ['daily', "File today's activity", 'self'], ['leave', 'Apply for leave', 'self'], ['attendance', 'Mark attendance', 'teacher'], ['marks', 'Enter marks', 'teacher'],
   ['reports', 'Make a parent report card'], ['reports', 'Make a staff report'], ['appraisal', 'Performance appraisal'], ['notices', 'Read notices'],
   ['students', 'Find a student'], ['classes', 'Classes & subjects'], ['team', 'Team activity dashboard'], ['directory', 'Staff directory'], ['profile', 'My profile', 'self'],
-  ['people', 'Add a staff account', 'manager'], ['settings', 'College settings, holidays, exams', 'manager'], ['platform', 'All colleges', 'super']
+  ['people', 'Add a staff account', 'manager'], ['settings', 'College settings, holidays, exams', 'manager'], ['platform', 'All colleges', 'super'], ['tasks', 'Assign a task'], ['tasks', 'My tasks'], ['onboarding', 'New staff joining'], ['documents', 'My documents'], ['idcards', 'My ID card'], ['examcell', 'Exam cell, hall tickets'], ['tests', 'Online tests'], ['roles', 'Roles & access', 'manager']
 ];
 const ok = w => !w || (w === 'self' && !virtual()) || (w === 'teacher' && isTeacher(S.me)) || (w === 'manager' && isManager(S.me)) || (w === 'super' && S.isSuper && !S.cid);
 let dlg, sel = 0, items = [];
@@ -14,6 +14,7 @@ function build(q) {
   q = q.trim().toLowerCase();
   const m = s => !q || s.toLowerCase().includes(q);
   const out = [];
+  if (S.me && S.me.student) return [['my', 'Home'], ['mycard', 'My ID card'], ['mytests', 'Online tests'], ['myexams', 'Exams and hall ticket'], ['myresults', 'Results and attendance'], ['myfees', 'Fees']].filter(([, t]) => m(t)).map(([k, t]) => ({ t, sub: 'Go to', go: () => { location.hash = '#' + k; } }));
   for (const [k, t, w] of ACTIONS) if (ok(w) && (S.cid || k === 'platform') && m(t)) out.push({ t, sub: 'Go to', go: () => { location.hash = '#' + k; } });
   if (S.cid) {
     for (const s of S.staff.filter(x => x.active && m([x.name, x.role, x.dept, x.empId].join(' '))).slice(0, 8)) out.push({ t: s.name, sub: [s.role, s.dept, lvlName(s)].filter(Boolean).join(' · '), av: av(s.emp, s.name, 28), go: () => { location.hash = '#directory'; } });

@@ -83,10 +83,16 @@ function settings_(cid) {
 const base_ = cid => cid ? 'colleges/' + cid + '/' : '';
 // A person's account: college staff, or (with no college) a main admin.
 function account_(cid, uid) {
-  if (cid) return get_(base_(cid) + 'staff/' + uid);
+  if (cid) {
+    const st = get_(base_(cid) + 'staff/' + uid); if (st) return st;
+    // A student login: name and email come from the student record.
+    const l = get_(base_(cid) + 'slogins/' + uid); if (!l) return null;
+    const r = get_(base_(cid) + 'students/' + l.sid) || {};
+    return { name: l.name || r.name || '', email: r.email || '', active: l.active !== false, empId: l.idNo || '', student: true };
+  }
   const s = get_('supers/' + uid); return s ? { name: s.name || 'Main admin', email: s.email || '', active: true, empId: '' } : null;
 }
-const accountPath_ = (cid, uid) => cid ? base_(cid) + 'staff/' + uid : 'supers/' + uid;
+const accountPath_ = (cid, uid, st) => !cid ? 'supers/' + uid : st && st.student ? base_(cid) + 'slogins/' + uid : base_(cid) + 'staff/' + uid;
 
 /* ---------- passwords (Firebase Auth, as the project owner) ---------- */
 // A fresh one-time password: made here, set on the account, emailed, never stored.
@@ -107,14 +113,14 @@ function access_(cid, uid, S, why) {
   if (Date.now() - last < (why === 'self' ? 10 : 2) * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
   const pw = genPw_();
   setPassword_(uid, pw);
-  patch_(accountPath_(cid, uid), cid ? { mustChange: true, welcomedAt: Date.now() } : { mustChange: true });
+  patch_(accountPath_(cid, uid, st), cid && !st.student ? { mustChange: true, welcomedAt: Date.now() } : { mustChange: true });
   props.setProperty(k, String(Date.now()));
   const first = (st.name || '').split(' ')[0];
   send_(to, why === 'self' ? 'Your ' + S.orgName + ' one-time password' : 'Your ' + S.orgName + ' login details', shell_(S, why === 'self' ? 'Here is your one-time password, ' + first : why === 'first' ? 'Welcome, ' + first : 'Your login details, ' + first,
     (why === 'self' ? '<p style="margin:0 0 14px">Someone asked to reset the password for your account. If that was you, sign in with the details below. If it wasn’t, sign in anyway and choose a new password; your account stays yours.</p>'
                     : why === 'first' ? '<p style="margin:0 0 14px">Your account at <b>' + esc_(S.collegeName) + '</b> is ready. Here are your login details.</p>'
                     : '<p style="margin:0 0 14px">' + (cid ? 'Your college admin' : 'Yash Infotech') + ' sent you a fresh login for <b>' + esc_(S.collegeName) + '</b>. Your old password no longer works.</p>')
-    + loginBox_(st.empId || String(st.emp || '').toUpperCase(), to, pw) + steps_()), S);
+    + loginBox_(st.empId || String(st.emp || '').toUpperCase(), to, pw, st.student) + steps_()), S);
 }
 // "Forgot ID or password" from the login page: id is an email or an Employee ID (with the college from the link).
 // Which college a "forgot" request belongs to (so the right sender answers it).
@@ -137,10 +143,10 @@ function forgot_(m) {
 }
 
 /* ---------- emails ---------- */
-function loginBox_(empId, email, pw) {
+function loginBox_(empId, email, pw, student) {
   const row = (k, v, big) => '<tr><td style="padding:8px 14px;color:#4A5578;font-size:13px;white-space:nowrap">' + k + '</td><td style="padding:8px 14px;' + (big ? 'font-family:Consolas,Menlo,monospace;font-size:20px;letter-spacing:2px;color:#0F1E4A;font-weight:700' : 'font-size:15px') + '">' + v + '</td></tr>';
   return '<table style="border-collapse:collapse;background:#F4F6FB;border:1px dashed #B9C6E8;border-radius:10px;width:100%">'
-    + (empId ? row('Employee ID', '<b>' + esc_(empId) + '</b>') : '') + row('Email', esc_(email)) + (pw ? row('One-time password', esc_(pw), true) : row('Password', 'The Yash ERP password you already use')) + '</table>';
+    + (empId ? row(student ? 'Student ID' : 'Employee ID', '<b>' + esc_(empId) + '</b>') : '') + row('Email', esc_(email)) + (pw ? row('One-time password', esc_(pw), true) : row('Password', 'The Yash ERP password you already use')) + '</table>';
 }
 function steps_(existing) {
   if (existing) return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the password you already use.</li><li>Forgot it? Use <b>Forgot ID or password</b> on the login page.</li></ol>';
@@ -174,6 +180,13 @@ function outbox_() {
           '<p style="margin:0 0 14px">Your ' + (d.role ? '<b>' + esc_(d.role) + '</b> ' : '') + 'account at <b>' + esc_(d.college || S.collegeName) + '</b> is ready.</p>'
           + loginBox_(d.empId, to, d.tempPw) + steps_(!d.tempPw)), S);
           if (m.cid) patch_(base_(m.cid) + 'staff/' + m.toUid, { welcomedAt: Date.now() }); }
+        else if (m.kind === 'swelcome') send_(to, 'Your ' + S.orgName + ' student login', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0],
+          '<p style="margin:0 0 14px">Your student login at <b>' + esc_(d.college || S.collegeName) + '</b> is ready. You will see your ID card, timetable, online tests, exams and hall ticket, results, attendance and fees.</p>'
+          + loginBox_(d.idNo, to, d.tempPw, true) + '<p style="margin:14px 0 0">You can also scan the QR on your ID card and sign in under it. At first sign-in you choose your own password.</p>'), S);
+        else if (m.kind === 'onboard') onboardMail_(to, d, S);
+        else if (m.kind === 'task') send_(to, d.action === 'done' ? 'Task completed: ' + d.title : 'New task for you: ' + d.title, shell_(S, d.action === 'done' ? 'Task completed ✓' : 'A task has been assigned to you',
+          d.action === 'done' ? '<p><b>' + esc_(d.name) + '</b> marked <b>' + esc_(d.title) + '</b> as completed.</p>'
+            : '<p><b>' + esc_(d.name) + '</b> assigned you: <b>' + esc_(d.title) + '</b>' + (d.due ? ', due <b>' + fmtD_(d.due) + '</b>' : '') + (d.pri === 'high' ? ' (high priority)' : '') + '.</p><p>Open <b>Tasks</b> in the ERP to start it or mark it done.</p>'), S);
         else if (m.kind === 'leave_request') send_(to, 'Leave request: ' + d.name + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ')', shell_(S, 'Leave request waiting for you',
           '<p><b>' + esc_(d.name) + '</b> applied for <b>' + esc_(typeName_(S, d.type)) + '</b>: ' + fmtD_(d.from) + (d.to !== d.from ? ' – ' + fmtD_(d.to) : '') + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ').</p>'
           + (d.via ? '<p>Recommended by ' + esc_(d.via) + '.</p>' : '') + '<p style="color:#6b5d58">Reason: ' + esc_(d.reason) + '</p><p>Open <b>Leave → Approvals</b> to approve or reject.</p>'), S);
@@ -188,6 +201,18 @@ function outbox_() {
       del_('outbox/' + m._id);
     } catch (e) { Logger.log('outbox ' + m._id + ': ' + e); }
   });
+}
+
+/* ---------- new staff joining ---------- */
+const OB_ = { details: 'fill in their details and upload documents', hrhead: 'cross-check their details and documents', dean: 'approve them and assign a program lead', it: 'register their thumb (biometric)', idcard: 'print and hand over their ID card', access: 'switch on full ERP access', ready: 'start using the ERP' };
+const OBN_ = { details: 'Details & documents', hrhead: 'Head HR check', dean: 'Dean approval', it: 'IT · thumb registration', idcard: 'ID card', access: 'Full ERP access', ready: 'Ready' };
+function onboardMail_(to, d, S) {
+  const k = d.stage || '', who = esc_(d.name || '');
+  if (d.action === 'todo' || d.action === 'follow') send_(to, (d.action === 'follow' ? 'Reminder: ' : '') + 'New staff joining: ' + d.name + ' needs you', shell_(S, d.action === 'follow' ? 'A joining step is still waiting for you' : 'A joining step is waiting for you',
+    k === 'details' ? '<p>Please finish your joining: ' + OB_.details + ', then press <b>Submit for verification</b>.</p>' : '<p><b>' + who + '</b> is joining. Please ' + esc_(OB_[k] || 'take the next step') + '.</p><p>Open <b>New staff joining</b> in the ERP.</p>'), S);
+  else if (d.action === 'back') send_(to, 'Please update your joining details', shell_(S, 'A change is needed', '<p>' + esc_(d.by || 'HR') + ' sent your joining details back:</p><p style="background:#FFF4E5;padding:10px 12px;border-radius:8px">“' + esc_(d.note) + '”</p><p>Open <b>My documents</b> or <b>My profile</b>, fix it, then submit again.</p>'), S);
+  else if (d.action === 'done') send_(to, k === 'ready' ? 'Welcome aboard: your ERP is fully open' : 'Your joining: next step is ' + (OBN_[k] || k), shell_(S, k === 'ready' ? 'You are all set' : 'Your joining moved forward',
+    k === 'ready' ? '<p>Your joining is complete and every module you need is switched on.</p>' : '<p>One more step is done. Now with: <b>' + esc_(OBN_[k] || k) + '</b>.</p>' + (k === 'idcard' ? '<p>Your ID card is ready in the ERP under <b>ID cards</b>; the printed card follows.</p>' : '')), S);
 }
 
 /* ---------- first-time login details ----------

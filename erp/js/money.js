@@ -1,6 +1,6 @@
 // Shared helpers for the money modules: rupees, financial year, access, numbering, vouchers, CSV, print.
 import { doc, runTransaction, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612111255';
+import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612111526';
 
 /* ---------- rupees ---------- */
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -26,7 +26,12 @@ export const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1)
 
 /* ---------- who can do what (admins always can; others by the switches in People & accounts) ---------- */
 export const PERMS = [['accounts', 'Accounts & finance', 'Fees, receipts, vouchers, budget'], ['payroll', 'Payroll', 'Salaries, payslips, bank sheet'], ['purchase', 'Purchase', 'Vendors, orders, goods received, assets'],
-  ['admissions', 'Admissions', 'Enquiries, applications, admitting students'], ['library', 'Library', 'Catalogue, issue and return'], ['hr', 'Recruitment', 'Openings, applicants, interviews, offers']];
+  ['admissions', 'Admissions', 'Enquiries, applications, admitting students'], ['library', 'Library', 'Catalogue, issue and return'], ['hr', 'HR · recruitment & joining', 'Openings, interviews, new staff entry, logins, documents'],
+  ['hrhead', 'Head HR', 'Cross-checks new staff details and documents'], ['dean', 'Dean / School head', 'Approves new staff and assigns a program lead'], ['it', 'IT & biometric', 'Thumb registration, devices'],
+  ['idcard', 'ID cards', 'Prints and hands over staff and student ID cards'], ['exams', 'Exam cell', 'Exam schedule, seating, hall tickets, online tests, results']];
+// Designation → the access it usually needs. The college admin can still switch each one on or off.
+export const PRESETS = [['HR executive', ['hr']], ['HR head', ['hr', 'hrhead']], ['Dean / School head', ['dean']], ['IT administrator', ['it']], ['Librarian', ['library', 'idcard']],
+  ['Accountant', ['accounts']], ['Payroll officer', ['payroll']], ['Purchase officer', ['purchase']], ['Admission officer', ['admissions']], ['Exam controller', ['exams']], ['Registrar', ['hr', 'hrhead', 'exams', 'idcard']]];
 export const has = (k, s = S.me) => !!s && (isManager(s) || S.isSuper || (s.perms || []).includes(k));
 export const canFin = () => has('accounts');
 export const canPay = () => has('payroll');

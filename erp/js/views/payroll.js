@@ -1,7 +1,7 @@
 // Payroll: salary structure per person, a monthly pay run (draft → locked), payslips, bank sheet. Staff see their own payslips.
 import { getDocs, getDoc, query, where, setDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, toast, errMsg, av, activeStaff, showId, lvlName, parse, ymd } from '../core.js?v=202612111255';
-import { rs, num, words, monthName, postVoucher, tabs, pill, empty, csv, printDoc, confirm2, canPay, rr } from '../money.js?v=202612111255';
+import { C, D, db, S, esc, today, toast, errMsg, av, activeStaff, showId, lvlName, parse, ymd } from '../core.js?v=202612111526';
+import { rs, num, words, monthName, postVoucher, tabs, pill, empty, csv, printDoc, confirm2, canPay, rr } from '../money.js?v=202612111526';
 
 let tab = 'run', sal = null, ym = '', run = null, runFor = '', edit = '', rows = null;
 const DEF = { basic: 0, daPct: 0, hraPct: 10, ta: 0, special: 0, other: 0, pf: true, esi: false, pt: true, gender: '', tds: 0, adv: 0, bank: '', acct: '', ifsc: '', pan: '', uan: '' };

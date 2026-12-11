@@ -1,7 +1,8 @@
 // Students — records per class, CSV import, promotion, quick view.
 import { addDoc, setDoc, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612111255';
-import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612111255';
+import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612111526';
+import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612111526';
+import { loginsPanel, makeLogins, printIds, canStudentLogins } from '../studentlogins.js?v=202612111526';
 
 const FIELDS = [['name', 'Full name', 'text', 1], ['roll', 'Roll no.', 'text', 1], ['prn', 'PRN / enrolment no.', 'text'], ['dob', 'Date of birth', 'date'], ['gender', 'Gender', ['Female', 'Male', 'Other']], ['category', 'Category', ['General', 'OBC', 'SC', 'ST', 'NT', 'EWS', 'Other']], ['blood', 'Blood group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']], ['phone', 'Student mobile', 'tel'], ['email', 'Student email', 'email'], ['address', 'Address', 'text'], ['admYear', 'Admission year', 'number'], ['guardian', 'Parent / guardian name', 'text'], ['relation', 'Relation', ['Father', 'Mother', 'Guardian']], ['gPhone', 'Parent mobile', 'tel'], ['gEmail', 'Parent email', 'email'], ['notes', 'Notes', 'text']];
 let cls = '', list = [], loading = false, panel = '', q = '';
@@ -14,11 +15,11 @@ export default {
     if (!cls && (mine[0] || all[0])) { cls = (mine[0] || all[0]).id; load(); }
     const c = classById(cls), shown = list.filter(s => !q || [s.name, s.roll, s.prn, s.guardian].join(' ').toLowerCase().includes(q.toLowerCase()));
     el.innerHTML = `<div class="vhead"><div><h1>Students</h1><p class="mut">${c ? esc(className(c)) + ' · ' + list.length + ' students' : 'Choose a class'}</p></div>
-      ${lead && c ? '<div class="row"><button class="pri" data-st="new">+ Add student</button><button data-st="csv">Import from Excel / CSV</button>' + (isManager(S.me) || lead ? '<button data-st="promote">Promote class</button>' : '') + '</div>' : ''}</div>
+      ${lead && c ? '<div class="row"><button class="pri" data-st="new">+ Add student</button><button data-st="csv">Import from Excel / CSV</button>' + (isManager(S.me) || lead ? '<button data-st="promote">Promote class</button>' : '') + '</div>' : ''}${c && canStudentLogins() ? '<button data-st="logins">Student logins</button>' : ''}</div>
     ${!all.length ? `<p class="card">No classes yet. ${lead ? '<a href="#classes">Create a class first</a>, then add its students.' : 'Ask your HOD to set up classes.'}</p>` : `
     <div class="ctl card"><div><label for="stCls">Class</label><select id="stCls">${all.map(x => `<option value="${x.id}"${x.id === cls ? ' selected' : ''}>${esc(className(x))} (${esc(x.academicYear || '')})</option>`).join('')}</select></div>
       <div><label for="stQ">Search</label><input id="stQ" type="search" value="${esc(q)}" placeholder="Name, roll, PRN, parent…"></div></div>
-    ${panel === 'new' || panel.startsWith('edit:') ? stForm(panel === 'new' ? null : list.find(s => s.id === panel.slice(5))) : panel === 'csv' ? csvForm() : panel === 'promote' ? promoteForm(c) : panel.startsWith('view:') ? viewCard(list.find(s => s.id === panel.slice(5))) : ''}
+    ${panel === 'new' || panel.startsWith('edit:') ? stForm(panel === 'new' ? null : list.find(s => s.id === panel.slice(5))) : panel === 'csv' ? csvForm() : panel === 'promote' ? promoteForm(c) : panel === 'logins' ? loginsPanel(c, list) : panel.startsWith('view:') ? viewCard(list.find(s => s.id === panel.slice(5))) : ''}
     ${loading ? '<p class="mut">Loading students…</p>' : shown.length ? `<div class="scroll"><table class="staff stack"><thead><tr><th>Roll</th><th>Name</th><th>PRN</th><th>Parent</th><th>Parent mobile</th><th></th></tr></thead><tbody>
       ${shown.map(s => `<tr><td><b>${esc(s.roll)}</b></td><td><span class="ph">${av(s.id, s.name, 30)}<span>${esc(s.name)}</span></span></td><td>${esc(s.prn || '')}</td><td>${esc(s.guardian || '')}</td><td>${esc(s.gPhone || '')}</td>
       <td><div class="acts"><button data-st="view:${s.id}">View</button><a class="btn" href="#reports" data-report="${s.id}">Report</a>${lead ? `<button data-st="edit:${s.id}">Edit</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : `<p class="card mut">${c ? 'No students in this class yet.' + (lead ? ' Add them one by one or import a list.' : '') : ''}</p>`}`}`;
@@ -50,6 +51,8 @@ document.addEventListener('change', e => { if (e.target.id === 'stCls') { cls = 
 document.addEventListener('click', async e => {
   const rp = e.target.closest('[data-report]'); if (rp) { sessionStorage.setItem('snbp-report-student', JSON.stringify({ id: rp.dataset.report, classId: cls })); return; }
   if (S.view !== 'students') return; const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sl === 'make') { await makeLogins(classById(cls), list, b); forget('students', cls); await load(true); return; }
+  if (b.dataset.sl === 'ids') { printIds(classById(cls), list); return; }
   if (b.dataset.st !== undefined) { panel = b.dataset.st; rr(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (b.dataset.left) { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tap again to confirm'; return; } try { await setDoc(D('students', b.dataset.left), { status: 'left', leftAt: Date.now() }, { merge: true }); panel = ''; forget('students', cls); await load(true); toast('Marked as left. Their records are kept.'); } catch (x) { toast(errMsg(x), true); } }
 });
@@ -83,7 +86,7 @@ document.addEventListener('submit', async e => {
   if (e.target.id === 'promForm') {
     e.preventDefault(); const to = document.getElementById('promTo').value, m = document.getElementById('promMsg'), dest = classById(to);
     try {
-      for (let i = 0; i < list.length; i += 400) { const b = writeBatch(db); for (const s of list.slice(i, i + 400)) b.set(D('students', s.id), { classId: to, classes: [...new Set([...(s.classes || [s.classId]), to])], program: dest.program || s.program || '', updatedAt: Date.now() }, { merge: true }); await b.commit(); }
+      for (let i = 0; i < list.length; i += 400) { const b = writeBatch(db); for (const s of list.slice(i, i + 400)) { b.set(D('students', s.id), { classId: to, classes: [...new Set([...(s.classes || [s.classId]), to])], program: dest.program || s.program || '', updatedAt: Date.now() }, { merge: true }); if (s.loginUid) b.update(D('slogins', s.loginUid), { classId: to }); } await b.commit(); }
       forget('students'); toast(`${list.length} students moved to ${className(dest)}.`); cls = to; panel = ''; await load(true);
     } catch (x) { m.textContent = errMsg(x); }
   }

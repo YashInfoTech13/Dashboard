@@ -12,7 +12,9 @@ export const DESC = {
   attendance: 'Lecture-wise, in seconds', marks: 'Internal and semester exams', timetable: 'Week grid, clash checks', mentoring: 'Meetings and follow-ups',
   experts: 'Guest lectures, workshops', reports: 'Parent report cards', admissions: 'Enquiry to enrolment', library: 'Issue, return, fines', recruitment: 'Openings, interviews, offers',
   fees: 'Receipts, dues, reminders', finance: 'Vouchers, budget, day book', payroll: 'Salaries, PF, PT, payslips', purchase: 'Request to payment', payslips: 'Your salary slips',
-  appraisal: 'Self → HOD → Principal', profile: 'Your personal details', people: 'Accounts and access', settings: 'Holidays, exams, college profile', platform: 'Every college on the network'
+  appraisal: 'Self → HOD → Principal', profile: 'Your personal details', people: 'Accounts and access', settings: 'Holidays, exams, college profile', platform: 'Every college on the network',
+  tasks: 'Pending, in progress, completed', onboarding: 'Nine steps to full access', documents: 'Certificates and experience', idcards: 'QR cards, scanner, offers', examcell: 'Schedule, seating, hall tickets', tests: 'Question bank, auto-marking', roles: 'Designations and access',
+  my: 'Your day', mycard: 'Card and benefits', mytests: 'Tests from your teachers', myexams: 'Timetable, seat, ticket', myresults: 'Marks and attendance', myfees: 'Paid and due'
 };
 const PINNED = ['home', 'approvals'];
 

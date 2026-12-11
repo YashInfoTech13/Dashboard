@@ -30,6 +30,23 @@ service cloud.firestore {
     function isFin(cid) { return perm(cid, 'accounts'); }
     function isPay(cid) { return perm(cid, 'payroll'); }
     function isBuy(cid) { return perm(cid, 'purchase'); }
+    // Roles for joining, documents, ID cards, exams (switches in Roles & access).
+    function obRole(cid) { return perm(cid, 'hr') || perm(cid, 'hrhead') || perm(cid, 'dean') || perm(cid, 'it') || perm(cid, 'idcard') || perm(cid, 'library') || isApprover(cid); }
+    function docRole(cid) { return perm(cid, 'hr') || perm(cid, 'hrhead') || isApprover(cid); }
+    function cardRole(cid) { return perm(cid, 'idcard') || perm(cid, 'library') || perm(cid, 'hr') || perm(cid, 'it'); }
+    function examRole(cid) { return perm(cid, 'exams') || isTeacher(cid); }
+    function slPerm(cid) { return academicLead(cid) || perm(cid, 'admissions') || perm(cid, 'exams'); }
+    // Students sign in to their own small portal: colleges/{cid}/slogins/{uid} = { sid, classId, active }.
+    function slp(cid) { return /databases/$(database)/documents/colleges/$(cid)/slogins/$(request.auth.uid); }
+    function stu(cid) { return signedIn() && exists(slp(cid)) && get(slp(cid)).data.active == true; }
+    function mySid(cid) { return get(slp(cid)).data.sid; }
+    function myClass(cid) { return get(slp(cid)).data.classId; }
+    function testOpen(cid, tid) {
+      return get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.status == 'live'
+        && get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.classId == myClass(cid)
+        && request.time.toMillis() >= get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.start
+        && request.time.toMillis() <= get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.end + 120000;
+    }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function adminSafe(cid) {
       return isSuper() || lvl(cid) == 'admin'
@@ -74,7 +91,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper()
         || (resource.data.cid is string && isManager(resource.data.cid)));
-      allow create: if isSuper() || isManager(request.resource.data.cid);
+      allow create: if isSuper() || isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
       allow delete: if isSuper();
     }
@@ -82,7 +100,8 @@ service cloud.firestore {
     match /logins/{key} {
       allow get: if true;
       allow list: if false;
-      allow create: if isSuper() || isManager(request.resource.data.cid);
+      allow create: if isSuper() || isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
       allow delete: if isSuper() || isManager(resource.data.cid);
     }
@@ -94,9 +113,21 @@ service cloud.firestore {
           && request.resource.data.cid is string && request.resource.data.cid.size() <= 60)
         || (signedIn() && request.resource.data.cid is string && (isSuper()
         || (isManager(request.resource.data.cid) && request.resource.data.kind in ['welcome', 'reset'])
-        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal'])));
+        || (perm(request.resource.data.cid, 'hr') && request.resource.data.kind == 'welcome')
+        || (slPerm(request.resource.data.cid) && request.resource.data.kind == 'swelcome')
+        || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal', 'onboard', 'task'])));
       allow read, update, delete: if false;
     }
+    // Smart ID cards: anyone holding the QR (an unguessable token) can open that one card; nobody can list them.
+    match /cards/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && request.resource.data.cid is string && (isManager(request.resource.data.cid) || cardRole(request.resource.data.cid));
+      allow update: if signedIn() && (isManager(resource.data.cid) || cardRole(resource.data.cid)) && request.resource.data.cid == resource.data.cid;
+      allow delete: if false;
+    }
+    // Offers from Yash Infotech partners, shown on the chosen colleges' cards.
+    match /offers/{id} { allow read: if true; allow write: if isSuper(); }
     // Data from the original single-college version: readable by main admins for the one-time move.
     match /staff/{id} { allow read: if isSuper() || (signedIn() && request.auth.uid == id); allow write: if false; }
     match /profiles/{id} { allow read: if isSuper(); allow write: if false; }
@@ -110,18 +141,19 @@ service cloud.firestore {
     /* ---------- one college ---------- */
     match /colleges/{cid} {
       match /settings/{id} { allow read: if true; allow write: if isManager(cid); }
-      match /roster/{uid} { allow read: if true; allow write: if isManager(cid); }
+      match /roster/{uid} { allow read: if true; allow write: if isManager(cid) || perm(cid, 'hr'); }
 
       match /staff/{uid} {
         allow read: if isStaff(cid) || (signedIn() && request.auth.uid == uid);
-        allow create: if isManager(cid) && adminSafe(cid);
+        allow create: if (isManager(cid) && adminSafe(cid))
+          || (perm(cid, 'hr') && request.resource.data.get('level', '') in ['principal', 'hod', 'faculty', 'staff'] && request.resource.data.get('limited', false) == true);
         allow update: if (isManager(cid) && adminSafe(cid))
           || (signedIn() && request.auth.uid == uid && resource.data.active == true
               && onlyKeys(['mustChange', 'profilePct', 'phone', 'profileAt']));
         allow delete: if false;
       }
       match /profiles/{uid} {
-        allow read: if (signedIn() && request.auth.uid == uid) || isApprover(cid)
+        allow read: if (signedIn() && request.auth.uid == uid) || isApprover(cid) || perm(cid, 'hr') || perm(cid, 'hrhead') || cardRole(cid)
           || (isHod(cid) && get(sp(cid, uid)).data.dept == me(cid).dept);
         allow write: if (signedIn() && request.auth.uid == uid && member(cid)) || isManager(cid);
       }
@@ -157,12 +189,12 @@ service cloud.firestore {
       }
 
       // Academics
-      match /classes/{id} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      match /classes/{id} { allow read: if isStaff(cid) || (stu(cid) && id == myClass(cid)); allow write: if academicLead(cid); }
 
       // ---------- Finance: fees, vouchers, budget ----------
       match /counters/{id} { allow read, write: if isStaff(cid); }
       match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
-      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
+      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
       match /vouchers/{id} {
         allow read: if isFin(cid) || isApprover(cid);
         allow create: if (isFin(cid) || isPay(cid) || isBuy(cid) || perm(cid, 'library')) && request.resource.data.by == request.auth.uid;
@@ -192,7 +224,7 @@ service cloud.firestore {
         allow update, delete: if isManager(cid) || (signedIn() && resource.data.mentor == request.auth.uid);
       }
       // ---------- Timetable, admissions, library, recruitment ----------
-      match /timetables/{classId} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      match /timetables/{classId} { allow read: if isStaff(cid) || (stu(cid) && classId == myClass(cid)); allow write: if academicLead(cid); }
       match /enquiries/{id} { allow read, create, update: if perm(cid, 'admissions') || isApprover(cid); allow delete: if isManager(cid); }
       match /books/{id} { allow read: if isStaff(cid); allow write: if perm(cid, 'library'); }
       match /loans/{id} {
@@ -215,9 +247,82 @@ service cloud.firestore {
         allow update: if isApprover(cid) || isHod(cid) || isFin(cid) || (isTeacher(cid) && resource.data.by == request.auth.uid);
         allow delete: if false;
       }
-      match /students/{id} { allow read: if isStaff(cid); allow create, update: if academicLead(cid) || perm(cid, 'admissions'); allow delete: if isManager(cid); }
-      match /attendance/{id} { allow read: if isStaff(cid); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
-      match /exams/{id} { allow read: if isStaff(cid); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
+      match /students/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && id == mySid(cid));
+        allow create, update: if academicLead(cid) || perm(cid, 'admissions');
+        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo']));
+        allow delete: if isManager(cid);
+      }
+      match /attendance/{id} { allow read: if isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
+      match /exams/{id} { allow read: if isStaff(cid); allow create, update: if examRole(cid); allow delete: if isManager(cid); }
+
+      // ---------- New staff joining (nine steps) ----------
+      match /onboard/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || obRole(cid);
+        allow create: if perm(cid, 'hr');
+        allow update: if obRole(cid)
+          || (signedIn() && request.auth.uid == uid && resource.data.stage == 'details' && request.resource.data.stage == 'hrhead'
+              && onlyKeys(['stage', 'st', 'back', 'updatedAt', 'log']));
+        allow delete: if isManager(cid);
+      }
+      // ---------- Documents & experience (checks are kept apart so staff can't verify themselves) ----------
+      match /sdocs/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || docRole(cid) || cardRole(cid);
+        allow create: if docRole(cid) || (member(cid) && request.auth.uid == uid && !('ver' in request.resource.data));
+        allow update: if docRole(cid) || (member(cid) && request.auth.uid == uid && onlyKeys(['uid', 'name', 'items', 'exp', 'photo', 'updatedAt', 'submittedAt']));
+        allow delete: if isManager(cid);
+      }
+      match /sfiles/{id} {
+        allow read: if (signedIn() && resource.data.uid == request.auth.uid) || docRole(cid);
+        allow create: if member(cid) && (request.resource.data.uid == request.auth.uid || perm(cid, 'hr')) && request.resource.data.data.size() < 1000000;
+        allow update: if false;
+        allow delete: if (signedIn() && resource.data.uid == request.auth.uid) || perm(cid, 'hr') || isManager(cid);
+      }
+      // ---------- ID cards and offers ----------
+      match /idcards/{ref} {
+        allow read: if isStaff(cid) || (stu(cid) && ref == 'st_' + mySid(cid));
+        allow write: if isManager(cid) || cardRole(cid);
+      }
+      match /offers/{id} { allow read: if true; allow write: if isManager(cid); }
+      // ---------- Exams: offline schedule, online tests, results ----------
+      match /examsched/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.status == 'published' && resource.data.classIds.hasAny([myClass(cid)]));
+        allow write: if perm(cid, 'exams') || academicLead(cid);
+      }
+      match /qbank/{id} { allow read, write: if examRole(cid); }
+      match /tests/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid) && resource.data.status == 'live');
+        allow write: if examRole(cid);
+      }
+      match /testkeys/{id} { allow read, write: if examRole(cid); }
+      match /attempts/{id} {
+        allow read: if (signedIn() && resource.data.uid == request.auth.uid) || examRole(cid);
+        allow create: if stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && id == request.resource.data.test + '_' + request.auth.uid && request.resource.data.submittedAt == 0 && testOpen(cid, request.resource.data.test);
+        allow update: if (stu(cid) && resource.data.uid == request.auth.uid && resource.data.submittedAt == 0
+              && onlyKeys(['ans', 'submittedAt', 'switches']) && testOpen(cid, resource.data.test))
+          || (examRole(cid) && onlyKeys(['score', 'max', 'graded']));
+        allow delete: if isManager(cid);
+      }
+      match /results/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.sid == mySid(cid));
+        allow write: if perm(cid, 'exams') || academicLead(cid);
+      }
+      match /slogins/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isStaff(cid);
+        allow create, update: if slPerm(cid)
+          || (signedIn() && request.auth.uid == uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false);
+        allow delete: if isManager(cid);
+      }
+      // ---------- Tasks ----------
+      match /tasks/{id} {
+        allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.by == request.auth.uid || isApprover(cid)
+          || (isHod(cid) && resource.data.dept == me(cid).dept));
+        allow create: if (member(cid) || isSuper()) && request.resource.data.by == request.auth.uid;
+        allow update: if signedIn() && (resource.data.to == request.auth.uid || resource.data.by == request.auth.uid || isApprover(cid)
+          || (isHod(cid) && resource.data.dept == me(cid).dept));
+        allow delete: if signedIn() && (resource.data.by == request.auth.uid || isManager(cid));
+      }
 
       // Staff performance appraisal: staff fill their part, HOD reviews, Principal finalises.
       match /appraisals/{id} {

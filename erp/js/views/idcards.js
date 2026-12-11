@@ -1,0 +1,144 @@
+// Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
+// and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
+import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName } from '../core.js?v=202612111526';
+import { has, nextNo, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612111526';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612111526';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111526';
+import { thumb } from '../files.js?v=202612111526';
+
+export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
+let tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
+const col = () => ({ ...(S.college || {}), name: S.college?.name || setting('orgName') });
+async function loadCards() { try { const sn = await getDocs(C('idcards')); cards = {}; sn.docs.forEach(d => { cards[d.id] = d.data(); }); } catch (x) { cards = cards || {}; toast(errMsg(x), true); } rr(); }
+async function loadOff() { offers = await loadOffers(S.cid); rr(); }
+const validStaff = () => { const d = new Date(); return d.toLocaleDateString('en-IN', { month: 'short' }) + ' ' + (d.getFullYear() + 3); };
+const validStudent = () => { const ay = String(setting('academicYear') || ''), y = +ay.slice(0, 4); return y ? 'May ' + (y + 1) : ''; };
+
+// Issue (or reissue) a card. The public part lives at cards/{token}; the old QR stops working on reissue.
+export async function issueCard(ref, data) {
+  let old = null; try { const s = await getDoc(D('idcards', ref)); old = s.exists() ? s.data() : null; } catch (_) {}
+  if (old && old.token) await updateDoc(doc(db, 'cards', old.token), { active: false }).catch(() => {});
+  const token = newToken(), no = (old && old.no) || await nextNo('idc', 'IDC', 'all');
+  const pub = { cid: S.cid, ref, no, active: true, at: Date.now(), ...data };
+  await setDoc(doc(db, 'cards', token), pub);
+  const rec = { ...pub, token, by: S.uid, byName: S.me?.name || '', delivered: false };
+  await setDoc(D('idcards', ref), rec);
+  if (cards) cards[ref] = rec;
+  return rec;
+}
+export async function issueStaffCard(uid) {
+  const s = S.staff.find(x => x.id === uid) || (await getDoc(D('staff', uid))).data() || {};
+  let blood = '', photo = '';
+  try { const p = await getDoc(D('profiles', uid)); blood = p.exists() ? p.data().blood || '' : ''; } catch (_) {}
+  try { const d = await getDoc(D('sdocs', uid)); photo = d.exists() ? d.data().photo || '' : ''; } catch (_) {}
+  return issueCard('s_' + uid, { kind: 'staff', uid, name: s.name || '', role: s.role || lvlName(s), dept: s.dept || '', idNo: showId(s), blood, photo, valid: validStaff() });
+}
+async function issueStudentCard(st) {
+  const c = classById(st.classId);
+  return issueCard('st_' + st.id, { kind: 'student', sid: st.id, name: st.name || '', role: c ? className(c) : 'Student', dept: [st.roll ? 'Roll ' + st.roll : '', c?.academicYear || ''].filter(Boolean).join(' · '), idNo: st.loginId || st.prn || st.roll || '', blood: st.blood || '', photo: st.photo || '', valid: validStudent() });
+}
+// My own card (staff or student): read my idcards record.
+export async function myCard() { try { const s = await getDoc(D('idcards', (S.me.student ? 'st_' + S.me.sid : 's_' + S.uid))); return s.exists() ? s.data() : null; } catch (_) { return null; } }
+
+let mine = undefined;
+export function myCardHtml(c, offs) {
+  cardStyles();
+  if (!c) return empty('Your ID card has not been issued yet. It is made automatically once your joining steps are done.');
+  return `<div class="idwrap"><div>${cardFront(c, col())}</div></div>
+    <p class="sm mut" style="margin-top:10px">Scan the QR with any phone camera: it opens your card page, with your login under it. Card ${esc(c.no || '')}${c.delivered ? ' · handed over' : ''}.</p>
+    ${(offs || []).length ? `<div class="card"><h3>Your card benefits</h3><ul class="offl">${offs.map(o => offerLi(o)).join('')}</ul></div>` : ''}`;
+}
+const offerLi = o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` · code <code>${esc(o.code)}</code>` : ''}${o.till ? ` <span class="sm mut">till ${esc(o.till)}</span>` : ''}${o.detail ? `<span class="sm mut" style="display:block">${esc(o.detail)}</span>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}${o.own ? ' ' + pill('College') : ' ' + pill('Yash network', 'tl')}</li>`;
+
+export default {
+  render(el) {
+    cardStyles();
+    const T = S.me.virtual ? [] : [['mine', 'My ID card']];
+    if (canCards()) T.push(['staff', 'Staff cards'], ['students', 'Student cards']);
+    if (isManager(S.me)) T.push(['offers', 'Offers on cards']);
+    if (canCards()) T.push(['scan', 'Scanner']);
+    if (!T.some(t => t[0] === tab)) tab = T[0][0];
+    if (offers === null) { offers = []; loadOff(); }
+    if (canCards() && cards === null) { cards = {}; loadCards(); }
+    el.innerHTML = `<div class="vhead"><div><h1>ID cards</h1><p class="mut">Smart cards with a QR that opens the holder’s card page and sign-in. Offers and tie-ups show on every card.</p></div>${tabs(T, tab, 'data-ict')}</div>
+      ${tab === 'mine' ? mineView() : tab === 'staff' ? staffView() : tab === 'students' ? studView() : tab === 'offers' ? offersView() : scanView()}`;
+  }
+};
+function mineView() {
+  if (mine === undefined) { mine = null; myCard().then(c => { mine = c || false; rr(); }); return '<p class="mut">Loading your card…</p>'; }
+  return myCardHtml(mine || null, offers.filter(o => !o.aud || o.aud === 'all' || o.aud === 'staff'));
+}
+function staffView() {
+  const st = activeStaff(), none = st.filter(s => !cards['s_' + s.id]);
+  return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut">${st.length - none.length} of ${st.length} staff have a card${none.length ? ` · ${none.length} without one` : ''}.</p>
+    <div class="row">${none.length ? `<button data-ic="bulk">Make cards for ${none.length} without one</button>` : ''}<button class="pri" data-ic="print:s">Print ${sel.size ? sel.size + ' selected' : 'all cards'}</button></div></div>
+    <div class="scroll"><table class="staff stack"><thead><tr><th><input type="checkbox" data-ic="all:s" aria-label="Select all"></th><th>Name</th><th>Card</th><th>Photo</th><th>Status</th><th></th></tr></thead><tbody>
+    ${st.map(s => { const c = cards['s_' + s.id]; return `<tr><td>${c ? `<input type="checkbox" data-sel="s_${s.id}"${sel.has('s_' + s.id) ? ' checked' : ''}>` : ''}</td><td><span class="ph">${av(s.emp, s.name, 30)}<span><b>${esc(s.name)}</b><span class="sm mut" style="display:block">${esc(s.role || '')} · ${esc(s.dept || '')}</span></span></span></td>
+      <td>${c ? esc(c.no) : '—'}</td><td>${c ? (c.photo ? '✓' : '<span class="sm mut">No photo</span>') : ''}</td><td>${c ? (c.delivered ? pill('Handed over', 'tl') : pill('Printed? Hand over', 'wip')) : pill('No card')}</td>
+      <td><div class="acts">${c ? `<button data-ic="view:s_${s.id}">View</button>${c.delivered ? '' : `<button data-ic="given:s_${s.id}">Mark handed over</button>`}` : ''}<button data-ic="issue:${s.id}">${c ? 'Reissue' : 'Make card'}</button></div></td></tr>`; }).join('')}</tbody></table></div>
+    <div id="icPrev"></div>`;
+}
+function studView() {
+  const all = S.classes; if (!cls && all[0]) { cls = all[0].id; studs = []; studentsOf(cls).then(l => { studs = l; rr(); }); }
+  const none = studs.filter(s => !cards['st_' + s.id]);
+  return `<div class="ctl card"><div><label for="icCls">Class</label><select id="icCls">${all.map(x => `<option value="${x.id}"${x.id === cls ? ' selected' : ''}>${esc(className(x))}</option>`).join('')}</select></div></div>
+    ${!all.length ? empty('No classes yet.') : `<div class="row" style="justify-content:space-between;margin:10px 0"><p class="mut">${studs.length - none.length} of ${studs.length} students have a card. Add a photo first (camera or file), then make the card.</p>
+    <div class="row">${none.length ? `<button data-ic="sbulk">Make cards for ${none.length}</button>` : ''}<button class="pri" data-ic="print:st">Print ${sel.size ? sel.size + ' selected' : 'class cards'}</button></div></div>
+    <div class="scroll"><table class="staff stack"><thead><tr><th></th><th>Roll</th><th>Name</th><th>Photo</th><th>Card</th><th></th></tr></thead><tbody>
+    ${studs.map(s => { const c = cards['st_' + s.id]; return `<tr><td>${c ? `<input type="checkbox" data-sel="st_${s.id}"${sel.has('st_' + s.id) ? ' checked' : ''}>` : ''}</td><td><b>${esc(s.roll)}</b></td><td>${esc(s.name)}<span class="sm mut" style="display:block">${esc(s.loginId || s.prn || '')}</span></td>
+      <td>${s.photo ? `<img class="sthumb" src="${s.photo}" alt="">` : ''}<label class="btn up">${s.photo ? 'Change' : 'Add photo'}<input type="file" accept="image/*" capture="user" data-sph="${s.id}" hidden></label></td>
+      <td>${c ? esc(c.no) + (c.delivered ? ' ' + pill('Handed over', 'tl') : '') : '—'}</td><td><div class="acts">${c ? `<button data-ic="view:st_${s.id}">View</button>${c.delivered ? '' : `<button data-ic="given:st_${s.id}">Handed over</button>`}` : ''}<button data-ic="sissue:${s.id}">${c ? 'Reissue' : 'Make card'}</button></div></td></tr>`; }).join('')}</tbody></table></div><div id="icPrev"></div>`}`;
+}
+function offersView() {
+  const own = offers.filter(o => o.own), net = offers.filter(o => !o.own);
+  return `<div class="card"><div class="row" style="justify-content:space-between"><div><h2 style="margin:0">Offers and tie-ups</h2><p class="sm mut">Your college’s own offers (a bank tie-up, a canteen deal, a bookshop discount) show on every card here. Offers from Yash Infotech partners appear automatically.</p></div><button class="pri" data-ic="onew">+ Add offer</button></div>
+    ${oForm ? offerForm() : ''}
+    ${own.length ? `<ul class="offl">${own.map(o => offerLi(o) + `<button data-ic="odel:${o.id}" class="sm">Remove</button>`).join('')}</ul>` : '<p class="mut">No college offers yet.</p>'}</div>
+    <div class="card"><h3>From the Yash network</h3>${net.length ? `<ul class="offl">${net.map(offerLi).join('')}</ul>` : '<p class="mut">None right now.</p>'}</div>`;
+}
+export const offerForm = (id = 'offForm', extra = '') => `<form id="${id}" class="fgrid card inset"><div><label>Partner or vendor</label><input name="partner" required maxlength="60" placeholder="e.g. HDFC Bank"></div><div class="wide"><label>Offer</label><input name="title" required maxlength="90" placeholder="e.g. Zero-balance salary account with free debit card"></div>
+  <div><label>Code (optional)</label><input name="code" maxlength="30"></div><div><label>Valid till</label><input name="till" type="date" min="${today()}"></div><div><label>For</label><select name="aud"><option value="all">Staff and students</option><option value="staff">Staff only</option><option value="student">Students only</option></select></div>
+  <div class="wide"><label>Details (optional)</label><input name="detail" maxlength="200"></div><div class="wide"><label>Link (optional)</label><input name="link" type="url" maxlength="300" placeholder="https://"></div>${extra}<div class="wide"><button class="pri">Save offer</button></div></form>`;
+export const readOffer = f => ({ partner: f.partner.value.trim(), title: f.title.value.trim(), code: f.code.value.trim(), till: f.till.value, aud: f.aud.value, detail: f.detail.value.trim(), link: /^https:\/\//.test(f.link.value.trim()) ? f.link.value.trim() : '', active: true, at: Date.now(), by: S.uid, byName: S.me?.name || '' });
+function scanView() {
+  const url = cardBase() + 'card.html?scan=1&c=' + encodeURIComponent(S.cid);
+  return `<div class="card scanc"><div>${qrSvg(url, 150)}</div><div><h2 style="margin-top:0">Scan station</h2><p>Open this on the gate, library or exam-hall phone or tablet. It reads ID cards with the camera, or with a USB / Bluetooth QR scanner, and shows the holder’s photo and whether the card is valid.</p>
+    <p><a class="btn pri" href="${esc(url)}" target="_blank" rel="noopener">Open scan station</a> <button data-ic="copy">Copy link</button></p>
+    <p class="sm mut">Anyone scanning a card with their own phone camera sees that card’s page with a sign-in box under it. A reissued card’s old QR stops working.</p></div></div>`;
+}
+function preview(ref) {
+  const c = cards[ref], box = document.getElementById('icPrev'); if (!c || !box) return;
+  box.innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${esc(c.name)} · ${esc(c.no)}</h3><button data-ic="close">Close</button></div><div class="idwrap">${cardFront(c, col())}${cardBack(c, col(), offers.filter(o => !o.aud || o.aud === 'all' || o.aud === c.kind))}</div><p class="sm mut">Card page: <a href="${esc(cardUrl(c.token))}" target="_blank" rel="noopener">open</a></p></div>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+document.addEventListener('change', async e => {
+  if (S.view !== 'idcards') return;
+  if (e.target.id === 'icCls') { cls = e.target.value; studs = []; sel.clear(); studs = await studentsOf(cls); rr(); return; }
+  if (e.target.dataset.sel) { e.target.checked ? sel.add(e.target.dataset.sel) : sel.delete(e.target.dataset.sel); rr(); return; }
+  if (e.target.dataset.ic === 'all:s') { activeStaff().forEach(s => { if (cards['s_' + s.id]) e.target.checked ? sel.add('s_' + s.id) : sel.delete('s_' + s.id); }); rr(); return; }
+  const ph = e.target.closest('input[data-sph]');
+  if (ph && ph.files[0]) { try { const p = await thumb(ph.files[0]); await updateDoc(D('students', ph.dataset.sph), { photo: p }); const s = studs.find(x => x.id === ph.dataset.sph); if (s) s.photo = p; forget('students', cls); toast('Photo saved. Make or reissue the card to put it on.'); rr(); } catch (x) { toast(x.message || errMsg(x), true); } }
+});
+document.addEventListener('click', async e => {
+  if (S.view !== 'idcards') return;
+  const t = e.target.closest('[data-ict]'); if (t) { tab = t.dataset.ict; sel.clear(); rr(); return; }
+  const b = e.target.closest('button[data-ic]'); if (!b) return; const [a, x] = b.dataset.ic.split(':');
+  try {
+    if (a === 'issue') { b.disabled = true; await issueStaffCard(x); toast('Card ready.'); rr(); }
+    if (a === 'sissue') { b.disabled = true; await issueStudentCard(studs.find(s => s.id === x)); toast('Card ready.'); rr(); }
+    if (a === 'bulk' || a === 'sbulk') { if (!confirm2(b, 'Tap again to make them')) return; b.disabled = true; const list = a === 'bulk' ? activeStaff().filter(s => !cards['s_' + s.id]) : studs.filter(s => !cards['st_' + s.id]); let n = 0; for (const s of list) { a === 'bulk' ? await issueStaffCard(s.id) : await issueStudentCard(s); n++; b.textContent = `Making… ${n}/${list.length}`; } toast(`${n} cards made.`); rr(); }
+    if (a === 'given') { await updateDoc(D('idcards', x), { delivered: true, deliveredAt: Date.now(), deliveredBy: S.me.name }); cards[x].delivered = true; toast('Marked as handed over.'); rr(); }
+    if (a === 'view') preview(x);
+    if (a === 'close') document.getElementById('icPrev').innerHTML = '';
+    if (a === 'print') { const pre = x === 's' ? 's_' : 'st_', refs = sel.size ? [...sel] : Object.keys(cards).filter(r => r.startsWith(pre) && (pre === 's_' || studs.some(s => 'st_' + s.id === r)) && cards[r].active !== false); const list = refs.filter(r => r.startsWith(pre)).map(r => cards[r]).filter(Boolean); if (!list.length) { toast('No cards to print yet. Make them first.', true); return; } printCards(list, col(), k => offers.filter(o => !o.aud || o.aud === 'all' || o.aud === k)); }
+    if (a === 'onew') { oForm = !oForm; rr(); }
+    if (a === 'odel') { if (!confirm2(b, 'Tap again to remove')) return; await deleteDoc(D('offers', x)); toast('Offer removed.'); loadOff(); }
+    if (a === 'copy') { const u = cardBase() + 'card.html?scan=1&c=' + encodeURIComponent(S.cid); try { await navigator.clipboard.writeText(u); toast('Link copied.'); } catch (_) { prompt('Copy this link:', u); } }
+  } catch (x2) { toast(errMsg(x2), true); b.disabled = false; }
+});
+document.addEventListener('submit', async e => {
+  if (S.view !== 'idcards' || e.target.id !== 'offForm') return; e.preventDefault();
+  try { await addDoc(C('offers'), readOffer(e.target)); oForm = false; toast('Offer added. It shows on every card now.'); loadOff(); } catch (x) { toast(errMsg(x), true); }
+});

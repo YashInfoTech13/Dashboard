@@ -21,6 +21,7 @@ export const D = (...p) => doc(db, 'colleges', S.cid, ...p);
 export const loginKey = (cid, emp) => `${cid}~${emp}`;
 export const slug = s => String(s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 export const virtual = () => !!(S.me && S.me.virtual);
+export const isStudent = () => !!(S.me && S.me.student);
 
 /* ---------- hierarchy ---------- */
 export const LEVELS = [
@@ -64,7 +65,16 @@ export const DEFAULT_SETTINGS = {
   ],
   programs: ['BBA', 'BCA', 'B.Com', 'MBA', 'MCA'],
   academicYear: (() => { const d = new Date(), y = d.getMonth() >= 5 ? d.getFullYear() : d.getFullYear() - 1; return `${y}-${String(y + 1).slice(2)}`; })(),
-  attendanceTarget: 75
+  attendanceTarget: 75,
+  // Documents every new staff member uploads (also kept ready for NAAC / AICTE / university visits).
+  docList: [
+    { k: 'photo', n: 'Photograph', sec: 'Personal', req: 1 }, { k: 'idproof', n: 'ID proof (Aadhaar)', sec: 'Personal', req: 1 }, { k: 'pan', n: 'PAN card', sec: 'Personal', req: 1 },
+    { k: 'addr', n: 'Address proof', sec: 'Personal', req: 1 }, { k: 'bank', n: 'Bank details (cancelled cheque or passbook)', sec: 'Personal', req: 1 },
+    { k: 'ssc', n: '10th certificate', sec: 'Academic', req: 1 }, { k: 'hsc', n: '12th certificate', sec: 'Academic', req: 1 }, { k: 'grad', n: 'Graduation', sec: 'Academic', req: 1 },
+    { k: 'pg', n: 'Post graduation', sec: 'Academic' }, { k: 'phd', n: 'Ph.D. (if any)', sec: 'Academic' }, { k: 'netset', n: 'NET / SET / GATE', sec: 'Academic' },
+    { k: 'explet', n: 'Experience letters', sec: 'Professional' }, { k: 'relieve', n: 'Relieving letter', sec: 'Professional' }, { k: 'appoint', n: 'Appointment letter', sec: 'Professional' },
+    { k: 'slip', n: 'Last salary slip', sec: 'Professional' }, { k: 'medical', n: 'Medical certificate', sec: 'Other', req: 1 }, { k: 'sign', n: 'Signature', sec: 'Other', req: 1 }, { k: 'other', n: 'Other documents', sec: 'Other' }
+  ]
 };
 export const setting = k => (S.settings && S.settings[k] !== undefined ? S.settings[k] : DEFAULT_SETTINGS[k]);
 
@@ -150,6 +160,7 @@ export async function loginFor(email, pw) {
 // (records they create still carry their real name).
 export function shownAs() {
   const me = S.me; if (!me) return { name: '', role: '', key: '' };
+  if (me.student) return { name: me.name, role: 'Student' + (me.className ? ' · ' + me.className : ''), key: me.sid || me.id };
   if (me.virtual && S.cid) {
     const a = S.staff.filter(s => s.active && lvlOf(s) === 'admin').sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))[0];
     const n = a ? a.name : (S.college && S.college.contactName) || 'College admin';
