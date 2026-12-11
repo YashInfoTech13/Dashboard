@@ -1,6 +1,6 @@
 // Daily activity — the evening log. Built for speed: missed days one tap away, yesterday's tasks reusable.
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, addD, fmt, days, hrs, entry, workdaysBack, isHoliday, toast, errMsg } from '../core.js?v=202612111026';
+import { C, D, db, S, esc, today, addD, fmt, days, hrs, entry, workdaysBack, isHoliday, toast, errMsg } from '../core.js?v=202612111044';
 
 const CATS = ['Teaching / lectures', 'Lab / practicals', 'Student mentoring', 'Admissions & outreach', 'Exams & evaluation', 'Admin & documentation', 'Meetings', 'Research & publications', 'Events & activities', 'Training / learning', 'Field / site work', 'Other'];
 const STAT = ['Done', 'In progress', 'Blocked'];

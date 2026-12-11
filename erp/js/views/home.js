@@ -1,11 +1,11 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111026';
-import { missingDays } from './daily.js?v=202612111026';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111026';
-import { loadInbox, inboxCount } from './approvals.js?v=202612111026';
-import { todaysClasses } from './timetable.js?v=202612111026';
-import { pendingForMe } from './leave.js?v=202612111026';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612111026';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111044';
+import { missingDays } from './daily.js?v=202612111044';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111044';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111044';
+import { todaysClasses } from './timetable.js?v=202612111044';
+import { pendingForMe } from './leave.js?v=202612111044';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111044';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],

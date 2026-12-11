@@ -1,41 +1,41 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612111026';
-import { startData, pubOf } from './data.js?v=202612111026';
-import { okLogo } from './logo.js?v=202612111026';
-import './cmdk.js?v=202612111026';
-import { resetInsights } from './insights.js?v=202612111026';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612111026';
-import home from './views/home.js?v=202612111026';
-import daily, { bindRerender } from './views/daily.js?v=202612111026';
-import team from './views/team.js?v=202612111026';
-import profile from './views/profile.js?v=202612111026';
-import leave from './views/leave.js?v=202612111026';
-import notices from './views/notices.js?v=202612111026';
-import directory from './views/directory.js?v=202612111026';
-import people from './views/people.js?v=202612111026';
-import settings from './views/settings.js?v=202612111026';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612111026';
-import platform from './views/platform.js?v=202612111026';
-import students from './views/students.js?v=202612111026';
-import classes from './views/classes.js?v=202612111026';
-import attendance from './views/attendance.js?v=202612111026';
-import marks from './views/marks.js?v=202612111026';
-import reports from './views/reports.js?v=202612111026';
-import appraisal from './views/appraisal.js?v=202612111026';
-import fees from './views/fees.js?v=202612111026';
-import finance from './views/finance.js?v=202612111026';
-import payroll, { payslips } from './views/payroll.js?v=202612111026';
-import purchase from './views/purchase.js?v=202612111026';
-import mentoring from './views/mentoring.js?v=202612111026';
-import experts from './views/experts.js?v=202612111026';
-import approvals from './views/approvals.js?v=202612111026';
-import timetable from './views/timetable.js?v=202612111026';
-import admissions from './views/admissions.js?v=202612111026';
-import library from './views/library.js?v=202612111026';
-import recruitment from './views/recruitment.js?v=202612111026';
-import { canFin, canPay, seesMoney, has } from './money.js?v=202612111026';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612111044';
+import { startData, pubOf } from './data.js?v=202612111044';
+import { okLogo } from './logo.js?v=202612111044';
+import './cmdk.js?v=202612111044';
+import { resetInsights } from './insights.js?v=202612111044';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612111044';
+import home from './views/home.js?v=202612111044';
+import daily, { bindRerender } from './views/daily.js?v=202612111044';
+import team from './views/team.js?v=202612111044';
+import profile from './views/profile.js?v=202612111044';
+import leave from './views/leave.js?v=202612111044';
+import notices from './views/notices.js?v=202612111044';
+import directory from './views/directory.js?v=202612111044';
+import people from './views/people.js?v=202612111044';
+import settings from './views/settings.js?v=202612111044';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612111044';
+import platform from './views/platform.js?v=202612111044';
+import students from './views/students.js?v=202612111044';
+import classes from './views/classes.js?v=202612111044';
+import attendance from './views/attendance.js?v=202612111044';
+import marks from './views/marks.js?v=202612111044';
+import reports from './views/reports.js?v=202612111044';
+import appraisal from './views/appraisal.js?v=202612111044';
+import fees from './views/fees.js?v=202612111044';
+import finance from './views/finance.js?v=202612111044';
+import payroll, { payslips } from './views/payroll.js?v=202612111044';
+import purchase from './views/purchase.js?v=202612111044';
+import mentoring from './views/mentoring.js?v=202612111044';
+import experts from './views/experts.js?v=202612111044';
+import approvals from './views/approvals.js?v=202612111044';
+import timetable from './views/timetable.js?v=202612111044';
+import admissions from './views/admissions.js?v=202612111044';
+import library from './views/library.js?v=202612111044';
+import recruitment from './views/recruitment.js?v=202612111044';
+import { canFin, canPay, seesMoney, has } from './money.js?v=202612111044';
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment };
 // [key, label, icon, who]
@@ -46,7 +46,7 @@ const NAV = [
   ['Finance'], ['fees', 'Fees & accounts', '₹', 'fin'], ['finance', 'Finance', '◫', 'money'], ['payroll', 'Payroll', '▣', 'pay'], ['purchase', 'Purchase', '⛁'], ['payslips', 'My payslips', '✉', 'self'],
   ['People'], ['appraisal', 'Performance appraisal', '★'], ['profile', 'My profile', '◉', 'self'],
   ['Administration'], ['people', 'People & accounts', '⚙', 'manager'], ['settings', 'College settings', '⚑', 'manager'],
-  ['Platform'], ['platform', 'All colleges', '◈', 'super']
+  ['Yash main console'], ['platform', 'All colleges', '◈', 'super']
 ];
 const allowed = (who) => !who || (who === 'self' && !virtual()) || (who === 'teacher' && isTeacher(S.me)) || (who === 'manager' && isManager(S.me)) || (who === 'super' && S.isSuper)
   || (who === 'lead' && (isApprover(S.me) || isHod(S.me))) || (who === 'fin' && canFin()) || (who === 'money' && seesMoney()) || (who === 'pay' && canPay()) || (who === 'adm' && has('admissions')) || (who === 'hr' && (has('hr') || isTeacher(S.me)));
@@ -148,7 +148,8 @@ async function onUser(u) {
   S.isSuper = sup;
   if (sup) unsubUser.push(onSnapshot(collection(db, 'colleges'), sn => { S.colleges = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '')); shellIfOpen(); bus.render(); }, () => {}));
   let cid = usr && usr.cid;
-  if (sup) cid = urlCid() || (sessionStorage.getItem('yerp-cid')) || null;
+  // A main admin on the main link gets the Yash main console; on a college's own link, that college.
+  if (sup) cid = urlCid() || null;
   if (sup && cid) { try { if (!(await getDoc(doc(db, 'colleges', cid))).exists()) cid = null; } catch (_) { cid = null; } }
   if (!cid) {
     let sd = {}; try { const x = await getDoc(doc(db, 'supers', u.uid)); sd = x.exists() ? x.data() : {}; } catch (_) {}
@@ -186,7 +187,7 @@ function decide() {
   }
   gate(null);
   if (!started) { started = true; startData(); }
-  if (S.view === 'platform' && !S.isSuper) S.view = 'home';
+  if (S.view === 'platform' && (!S.isSuper || S.cid)) S.view = 'home';
   shell(); route();
 }
 
@@ -331,8 +332,7 @@ function shell() {
   $('#meName').textContent = me.name; $('#meRole').textContent = (me.virtual ? 'Main admin' : lvlName(me)) + (me.dept ? ' · ' + me.dept : '');
   $('#meAv').innerHTML = av(me.emp || me.id, me.name, 40);
   const sw = $('#collegeSw');
-  sw.hidden = !S.isSuper;
-  if (S.isSuper) sw.innerHTML = `<option value="">◈ All colleges</option>` + S.colleges.map(c => `<option value="${esc(c.id)}"${c.id === S.cid ? ' selected' : ''}>${esc(c.short || c.name)}</option>`).join('');
+  sw.hidden = true; // each college lives on its own link; the main console is separate
   const pend = S.leaves.filter(l => l.uid !== S.uid && ((isManager(me) && l.status.startsWith('pending')) || (lvlOf(me) === 'principal' && ['pending_hod', 'pending_principal'].includes(l.status)) || (isHod(me) && l.status === 'pending_hod' && l.dept === me.dept))).length;
   const notFiled = S.cid && !virtual() && !entry(me.emp, today());
   let html = '', section = '', buf = [];
@@ -342,6 +342,7 @@ function shell() {
     const [k, t, i, who] = n;
     if (!allowed(who)) continue;
     if (!S.cid && k !== 'platform') continue;
+    if (S.cid && k === 'platform') continue; // the main console never appears inside a college
     const badge = k === 'leave' && pend ? `<b class="nb">${pend}</b>` : k === 'daily' && notFiled ? '<b class="nb dot" title="Today not filed"></b>' : '';
     buf.push(`<a href="#${k}" data-v="${k}" class="${S.view === k ? 'on' : ''}"><i aria-hidden="true">${i}</i><span>${t}</span>${badge}</a>`);
   }
@@ -353,13 +354,14 @@ function shell() {
   $('#boardLink').href = 'board.html' + (S.cid ? '?c=' + encodeURIComponent(S.cid) : '');
 }
 $('#collegeSw').addEventListener('change', e => { const v = e.target.value; if (!v) { try { sessionStorage.removeItem('yerp-cid'); } catch (_) {} location.href = './#platform'; location.reload(); return; } openCollege(v); });
-export function openCollege(cid) { location.hash = '#home'; S.view = 'home'; enterCollege(cid); }
+// From the main console, a college opens on its own link in a new tab; the console stays where it is.
+export function openCollege(cid) { window.open(new URL('./', location.href).href.replace(/[?#].*$/, '') + '?c=' + encodeURIComponent(cid) + '#home', '_blank', 'noopener'); }
 function route() {
   if (!S.me) return;
   let v = (location.hash || '').slice(1);
   if (!VIEWS[v]) v = S.cid ? 'home' : 'platform';
   const n = NAV.find(x => x[0] === v);
-  if ((n && !allowed(n[3])) || (!S.cid && v !== 'platform')) v = S.cid ? 'home' : 'platform';
+  if ((n && !allowed(n[3])) || (!S.cid && v !== 'platform') || (S.cid && v === 'platform')) v = S.cid ? 'home' : 'platform';
   if (S.view !== v) { S.view = v; window.scrollTo(0, 0); }
   shell(); render(true);
 }

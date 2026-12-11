@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111026';
-import { createCollegeDocs } from '../main.js?v=202612111026';
-import { readLogo, logoImg } from '../logo.js?v=202612111026';
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111044';
+import { createCollegeDocs } from '../main.js?v=202612111044';
+import { readLogo, logoImg } from '../logo.js?v=202612111044';
 
 let supers = null, supOpen = false, supMsg = '';
 async function loadSupers() { if (supers) return; supers = []; try { supers = (await getDocs(collection(db, 'supers'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (_) {} window.__erpRender && window.__erpRender(); }
@@ -53,7 +53,7 @@ export default {
       <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
-      <div class="row"><button class="pri" data-open="${esc(c.id)}">Manage college →</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
     <section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Main admins</h2><p class="sm mut">They see every college and can open new ones. Yash Infotech's own team.</p></div>
       <button type="button" data-supnew="1">${supOpen ? 'Cancel' : 'Add a main admin'}</button></div>
       ${supOpen ? `<form id="supForm" class="fgrid" style="margin-top:12px"><div><label for="spName">Full name</label><input id="spName" required maxlength="80" placeholder="e.g. Yash Infotech"></div>
@@ -61,7 +61,7 @@ export default {
         <div style="grid-column:1/-1"><button class="pri">Create login and email it</button> <span class="sm" id="spMsg"></span></div></form>` : ''}
       ${supMsg ? `<p class="okmsg">${supMsg}</p>` : ''}
       <ul class="suplist">${(supers || []).map(x => `<li><span class="ph">${av(x.id, x.name || 'Main admin')}<span><b>${esc(x.name || (x.id === S.uid ? S.me.name : 'Main admin'))}</b><span class="sm mut" style="display:block">${esc(x.email || 'Signs in with an Employee ID')}${x.id === S.uid ? ' · you' : ''}</span></span></span>
-        ${x.email && x.id !== S.uid ? `<button type="button" data-supmail="${esc(x.id)}">Email login details</button>` : ''}</li>`).join('') || '<li class="mut">Loading…</li>'}</ul></section>
+        <span class="row">${x.email && x.id !== S.uid ? `<button type="button" data-supmail="${esc(x.id)}">Email login details</button>` : ''}${x.id !== S.uid ? `<button type="button" data-supdel="${esc(x.id)}" title="They keep any college account they have; they just stop seeing the main console">Remove main admin</button>` : ''}</span></li>`).join('') || '<li class="mut">Loading…</li>'}</ul></section>
     <dialog id="qrDlg" class="qrdlg"><div id="qrBody"></div></dialog>`;
     loadSupers();
   }
@@ -118,6 +118,11 @@ document.addEventListener('click', async e => {
   if (b.dataset.new !== undefined) { open = b.dataset.new === '1'; creds = ''; logoData = ''; rr(); if (open) setTimeout(() => document.getElementById('cgForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); return; }
   if (b.dataset.done) { creds = ''; rr(); return; }
   if (b.dataset.open) { window.__erpOpenCollege(b.dataset.open); return; }
+  if (b.dataset.supdel) {
+    if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to remove'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
+    try { await deleteDoc(doc(db, 'supers', b.dataset.supdel)); supers = null; toast('Removed from main admins. Their college account, if any, is unchanged.'); rr(); } catch (x) { toast(errMsg(x), true); }
+    return;
+  }
   if (b.dataset.supnew) { supOpen = !supOpen; supMsg = ''; rr(); return; }
   if (b.dataset.supmail) {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to send'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
