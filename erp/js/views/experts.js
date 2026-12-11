@@ -1,8 +1,8 @@
 // Visiting professionals: expert directory, engagements (guest lectures, workshops, industry visits…), approval, feedback, honorarium with TDS, thank-you letter, NAAC export.
 import { getDocs, addDoc, updateDoc, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, isApprover, isHod, isTeacher, setting } from '../core.js?v=202612111736';
-import { className } from '../academics.js?v=202612111736';
-import { rs, num, nextNo, postVoucher, stamp, MODES, tabs, pill, empty, csv, printDoc, confirm2, canFin, rr } from '../money.js?v=202612111736';
+import { C, D, S, esc, today, toast, errMsg, fmt, isApprover, isHod, isTeacher, setting } from '../core.js?v=202612112336';
+import { className } from '../academics.js?v=202612112336';
+import { rs, num, nextNo, postVoucher, stamp, MODES, tabs, pill, empty, csv, printDoc, confirm2, canFin, rr } from '../money.js?v=202612112336';
 
 let tab = 'upcoming', X = null, E = null, form = '', xEdit = '', open = '';
 const KINDS = ['Guest lecture', 'Workshop', 'Seminar / webinar', 'Industry visit', 'Jury / examiner', 'Adjunct course', 'Placement talk', 'Board of studies'];

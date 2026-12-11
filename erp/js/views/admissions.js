@@ -1,8 +1,8 @@
 // Admissions: enquiry → counselled → applied → documents → admitted (becomes a student record, fee billed) or lost. Follow-ups, WhatsApp, source funnel.
 import { getDocs, getDoc, addDoc, updateDoc, setDoc, arrayUnion, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612111736';
-import { className, classById, forget } from '../academics.js?v=202612111736';
-import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612111736';
+import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612112336';
+import { className, classById, forget } from '../academics.js?v=202612112336';
+import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612112336';
 
 let E = null, tab = 'board', form = '', open = '', prog = '', q = '';
 export const STAGES = [['enquiry', 'Enquiry'], ['counselled', 'Counselled'], ['applied', 'Applied'], ['docs', 'Documents'], ['admitted', 'Admitted'], ['lost', 'Not joining']];

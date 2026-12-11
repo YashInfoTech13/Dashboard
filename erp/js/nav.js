@@ -33,7 +33,40 @@ export function navHtml(groups, view) {
       <button type="button" class="gbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="${id}"><i aria-hidden="true">${meta.i}</i><span><b>${esc(g.name)}</b><small>${here ? esc(here.t) : items.length + ' pages'}</small></span>${dot}<em aria-hidden="true">›</em><span class="gshort" aria-hidden="true">${esc(meta.short)}</span></button>
       <div class="fly" id="${id}" role="menu" aria-label="${esc(g.name)}"><p class="fh">${esc(g.name)}</p>${items.map(x => link(x)).join('')}</div></div>`;
   }
+  // Phones: a few quick links and a Menu button. The menu opens as a sheet attached to the page (not inside the
+  // scrolling bar), because iPhone Safari hides panels that sit inside a scrolling bar.
+  const all = groups.flatMap(g => g.items);
+  for (const k of ['daily', 'tasks']) { const x = all.find(y => y.k === k); if (x && !pins.includes(x)) html += `<a href="#${x.k}" data-v="${x.k}" class="pin mq${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.k === 'daily' ? 'Daily log' : x.t)}</span>${x.badge || ''}</a>`; }
+  const dotAll = groups.some(g => g.items.length > 1 && g.items.some(x => x.badge && !PINNED.includes(x.k))) ? '<b class="nb dot" aria-hidden="true"></b>' : '';
+  html += `<button type="button" class="mmenu" aria-haspopup="dialog" aria-controls="msheet"><i aria-hidden="true">☰</i><span>Menu</span>${dotAll}</button>`;
+  last = { groups, view };
   return html;
+}
+let last = { groups: [], view: '' };
+
+/* ---------- phone menu sheet ---------- */
+function sheet() {
+  let el = document.getElementById('msheet');
+  if (!el) { el = document.createElement('div'); el.id = 'msheet'; el.hidden = true; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Menu'); document.body.appendChild(el);
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('.msclose') || e.target.closest('a')) closeSheet(); });
+    addEventListener('hashchange', closeSheet); addEventListener('keydown', e => { if (e.key === 'Escape' && !el.hidden) closeSheet(); }); }
+  return el;
+}
+export function openSheet() {
+  const el = sheet(), { view } = last;
+  // Sections with a single page are gathered into the first section, so the sheet stays compact.
+  const groups = []; let solo = null;
+  for (const g of last.groups) { if (!g.items.length) continue; if (g.items.length === 1) { if (!solo) { solo = { name: g.name, items: [] }; groups.push(solo); } solo.items.push(...g.items); } else groups.push(g); }
+  el.innerHTML = `<div class="mspanel"><div class="mshead"><b>All pages</b><button type="button" class="msclose" aria-label="Close menu">✕</button></div>
+    ${groups.filter(g => g.items.length).map(g => { const meta = GROUPS[g.name] || { c: '#9FB0DA' }; return `<section style="--gc:${meta.c}"><h3>${esc(g.name)}</h3><div class="msgrid">${g.items.map(x => `<a href="#${x.k}" class="${view === x.k ? 'on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`).join('')}</div></section>`; }).join('')}</div>`;
+  el.hidden = false; document.documentElement.classList.add('msopen');
+  const b = document.querySelector('#nav .mmenu'); if (b) b.setAttribute('aria-expanded', 'true');
+  el.querySelector('.msclose').focus();
+}
+export function closeSheet() {
+  const el = document.getElementById('msheet'); if (!el || el.hidden) return;
+  el.hidden = true; document.documentElement.classList.remove('msopen');
+  const b = document.querySelector('#nav .mmenu'); if (b) b.setAttribute('aria-expanded', 'false');
 }
 
 /* ---------- behaviour (bound once) ---------- */
@@ -56,6 +89,7 @@ export function bindNav(nav) {
   nav.addEventListener('mouseover', e => { if (!desk()) return; const g = e.target.closest('.grp'); if (!g) return; clearTimeout(hideT); if (openG !== g) openGroup(g); });
   nav.addEventListener('mouseout', e => { if (!desk() || !openG) return; if (e.relatedTarget && openG.contains(e.relatedTarget)) return; clearTimeout(hideT); hideT = setTimeout(closeGroup, 220); });
   nav.addEventListener('click', e => {
+    if (e.target.closest('.mmenu')) { openSheet(); return; }
     const b = e.target.closest('.gbtn'); if (b) { const g = b.closest('.grp'); openG === g ? closeGroup() : openGroup(g, e.detail === 0); return; }
     if (e.target.closest('.fly a')) closeGroup();
   });

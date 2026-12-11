@@ -2,8 +2,8 @@
 // exams, library, HR, facilities, academics). Grievances go to the Principal / committee only, with the name hidden.
 // Days open are counted, overdue tickets flagged, and the NAAC grievance report is one click.
 import { getDocs, addDoc, updateDoc, query, where, arrayUnion, doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, isApprover, isLead, isManager, activeStaff, virtual } from '../core.js?v=202612111736';
-import { has, nextNo, tabs, pill, empty, csv, rr } from '../money.js?v=202612111736';
+import { C, D, S, db, esc, toast, errMsg, isApprover, isLead, isManager, activeStaff, virtual } from '../core.js?v=202612112336';
+import { has, nextNo, tabs, pill, empty, csv, rr } from '../money.js?v=202612112336';
 
 export const CATS = [['it', 'IT, Wi-Fi & ERP', 'it'], ['fac', 'Facilities & maintenance', 'purchase'], ['fees', 'Fees & accounts', 'accounts'], ['exam', 'Exams & results', 'exams'],
   ['lib', 'Library', 'library'], ['hr', 'HR & salary', 'hr'], ['acad', 'Classes & academics', 'lead'], ['griev', 'Grievance (confidential)', 'approver'], ['other', 'Something else', 'manager']];

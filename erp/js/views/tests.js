@@ -2,9 +2,9 @@
 // different random paper, a timer and a tab-switch guard, automatic marking, and marks straight into the result sheet.
 // Answers never reach students: the key lives in testkeys/, readable only by teachers.
 import { getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, isTeacher, today, fmt } from '../core.js?v=202612111736';
-import { has, tabs, pill, empty, csv, rr, confirm2 } from '../money.js?v=202612111736';
-import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName } from '../academics.js?v=202612111736';
+import { C, D, S, db, esc, toast, errMsg, isTeacher, today, fmt } from '../core.js?v=202612112336';
+import { has, tabs, pill, empty, csv, rr, confirm2 } from '../money.js?v=202612112336';
+import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName } from '../academics.js?v=202612112336';
 
 export const BLOOM = ['Remember', 'Understand', 'Apply', 'Analyse', 'Evaluate', 'Create'];
 let tab = 'tests', bank = null, tests = null, F = { cls: '', sub: '' }, qForm = false, tForm = false, open = '', att = null;
