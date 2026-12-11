@@ -1,24 +1,8 @@
-// Smart ID cards: card face (screen and print), QR codes and card offers. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612111625';
+// Smart ID cards in the ERP: the card face (from cardface.js) plus offers read with the Firebase SDK.
 import { getDocs, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, esc } from './core.js?v=202612111625';
-
+import { db } from './core.js?v=202612111640';
+export * from './cardface.js?v=202612111640';
 const ymdNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const newToken = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; return Array.from(crypto.getRandomValues(new Uint32Array(22)), x => a[x % a.length]).join(''); };
-export const cardBase = () => new URL('./', location.href).href.replace(/[?#].*$/, '');
-export const cardUrl = token => cardBase() + 'card.html?k=' + encodeURIComponent(token);
-export const KINDS = { staff: { n: 'Staff', c: '#F2B705' }, student: { n: 'Student', c: '#2FC4B2' } };
-
-// QR as crisp inline SVG (prints sharp at any size, no network needed).
-export function qrSvg(text, px = 96, dark = '#0F1E4A') {
-  try {
-    const q = qrcode(0, 'M'); q.addData(text); q.make();
-    const n = q.getModuleCount(), m = 2, size = n + m * 2; let d = '';
-    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + m} ${r + m}h1v1h-1z`;
-    return `<svg class="qr" viewBox="0 0 ${size} ${size}" width="${px}" height="${px}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="${dark}"/></svg>`;
-  } catch (_) { return ''; }
-}
-
 // Offers on cards: from Yash Infotech (all colleges or chosen ones) and from the college itself.
 export async function loadOffers(cid, kind) {
   const out = [];
@@ -28,83 +12,3 @@ export async function loadOffers(cid, kind) {
   return out.filter(o => o.active !== false && (!o.till || o.till >= T) && (!kind || !o.aud || o.aud === 'all' || o.aud === kind)).sort((a, b) => (b.at || 0) - (a.at || 0));
 }
 
-const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-const okImg = u => typeof u === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(u);
-
-// c: { kind, no, name, role, dept, idNo, blood, photo, valid, token, em: { name, rel, phone }, med }   col: college { name, short, city, logo, phone, address }
-// Portrait card (54 × 85.6 mm), the way it hangs on a lanyard.
-export function cardFront(c, col = {}) {
-  const k = KINDS[c.kind] || KINDS.staff;
-  return `<div class="idc idc-f" style="--kc:${k.c}"><div class="idc-in">
-    <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-top">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}<div><b>${esc(col.name || '')}</b><span>${esc(col.city || '')}</span></div></div>
-    <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
-    <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
-    <div class="idc-row"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}<div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
-    <div class="idc-foot"><span class="idc-kind">${k.n}</span><span>${esc(c.no || '')}</span><span>${c.valid ? 'Till ' + esc(c.valid) : ''}</span></div></div></div>`;
-}
-export function cardBack(c, col = {}, offers = []) {
-  const k = KINDS[c.kind] || KINDS.staff, list = offers.slice(0, 2), em = c.em || {};
-  return `<div class="idc idc-b" style="--kc:${k.c}"><div class="idc-in">
-    <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-em"><b class="idc-bh">In an emergency</b>
-      <div class="idc-emg"><span class="idc-bl"><i>Blood group</i><b>${esc(c.blood || '—')}</b></span><span><i>Call</i><b>${esc(em.name || '—')}</b><small>${esc(em.rel || '')}</small><b class="idc-ph2">${esc(em.phone || '')}</b></span></div>
-      ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</div>
-    <b class="idc-bh sm">Card benefits</b>
-    ${list.length ? `<ul class="idc-off">${list.map(o => `<li><b>${esc(o.partner || '')}</b> ${esc(o.title || '')}${o.code ? ` <i>${esc(o.code)}</i>` : ''}</li>`).join('')}</ul>` : '<p class="idc-none">Scan the QR on the front for the latest offers.</p>'}
-    <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p>
-    <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
-}
-
-export const CARD_CSS = `
-.idc{container-type:inline-size;width:100%;max-width:300px;aspect-ratio:54/85.6;border-radius:5cqw;background:#fff;color:#14203F;box-shadow:0 1px 0 #D7DEEF,0 14px 34px -16px rgba(15,30,74,.5);overflow:hidden;position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
-.idc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12cqw 7cqw 0;text-align:center}
-.idc:before{content:"";position:absolute;left:0;right:0;top:0;height:31%;background:#0F1E4A}
-.idc:after{content:"";position:absolute;left:0;right:0;top:31%;height:1.6cqw;background:var(--kc)}
-.idc-b:before{height:9cqw}.idc-b:after{top:9cqw}
-.idc-slot{position:absolute;top:3.4cqw;left:50%;width:20cqw;height:3.6cqw;margin-left:-10cqw;border-radius:9cqw;background:#fff;opacity:.92;z-index:2}
-.idc-top{position:relative;z-index:1;display:flex;align-items:center;gap:3cqw;color:#fff;text-align:left;width:100%}
-.idc-top img,.idc-mono{width:13cqw;height:13cqw;object-fit:contain;border-radius:2.6cqw;flex:none;background:#fff}
-.idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:5cqw}
-.idc-top b{display:block;font-size:6.2cqw;line-height:1.08;letter-spacing:-.01em}.idc-top span{font-size:4cqw;color:#B9C6E8}
-.idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:6cqw}
-.idc-ph img{width:100%;height:100%;object-fit:cover}.idc-ph span{font-size:13cqw;font-weight:800;color:#0F1E4A}
-.idc-tx{display:flex;flex-direction:column;gap:.6cqw;margin-top:3.4cqw;width:100%}
-.idc-tx span{font-size:4.6cqw;color:#4A5578;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.idc-nm{font-size:8cqw;line-height:1.05;color:#0F1E4A;letter-spacing:-.02em}
-.idc-row{display:flex;align-items:center;gap:3cqw;width:100%;margin-top:auto;padding-bottom:3cqw;text-align:left}
-.idc-kv,.idc-blood{display:flex;flex-direction:column}.idc-kv i,.idc-blood i,.idc-emg i,.idc-med i{font-style:normal;font-size:3.4cqw;color:#7A86A8}
-.idc-kv b{font:700 5cqw/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em}
-.idc-blood b{font-size:6.4cqw;color:#C2333B;line-height:1.1}
-.idc-qr{width:27cqw;margin-left:auto;flex:none}.idc-qr svg{width:100%;height:auto;display:block}
-.idc-foot{display:flex;justify-content:space-between;align-items:center;gap:2cqw;width:calc(100% + 14cqw);margin:0 -7cqw;padding:2.6cqw 5cqw;background:#0F1E4A;color:#C9D4F2;font-size:3.6cqw}
-.idc-kind{background:var(--kc);color:#0F1E4A;font-weight:800;border-radius:1.4cqw;padding:.6cqw 2.4cqw;font-size:3.8cqw}
-.idc-b .idc-in{padding-top:15cqw;gap:2.4cqw;align-items:stretch;text-align:left}
-.idc-bh{font-size:5.4cqw;color:#0F1E4A}.idc-bh.sm{font-size:4.4cqw;margin-top:1cqw}
-.idc-em{border:.6cqw solid #F3C7CB;background:#FFF5F5;border-radius:3cqw;padding:3cqw}
-.idc-emg{display:grid;grid-template-columns:auto 1fr;gap:3.5cqw;margin-top:2cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
-.idc-bl b{font-size:11cqw;line-height:1;color:#C2333B;font-weight:800}
-.idc-emg b{font-size:4.8cqw;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.idc-emg small{font-size:3.6cqw;color:#7A86A8}.idc-emg .idc-ph2{font:700 5.2cqw/1.2 ui-monospace,Menlo,monospace;color:#0F1E4A}
-.idc-med{margin:2cqw 0 0;font-size:3.8cqw;line-height:1.3}
-.idc-off{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.6cqw}
-.idc-off li{font-size:3.8cqw;line-height:1.25;padding:1.8cqw 2.4cqw;border-radius:2cqw;background:#F4F6FB;border-left:1.2cqw solid var(--kc)}
-.idc-off i{font-style:normal;font-weight:700;color:#0F1E4A}
-.idc-none{font-size:3.8cqw;color:#4A5578;margin:0}
-.idc-ret{font-size:3.4cqw;color:#5A6688;margin:auto 0 0;line-height:1.35}
-.idc-sig{display:flex;justify-content:space-between;font-size:3.2cqw;color:#7A86A8;padding:6cqw 0 4cqw}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
-`;
-// Inject the card styles once into any page that shows cards.
-export function cardStyles() { if (typeof document === 'undefined' || document.getElementById('idcCss')) return; const s = document.createElement('style'); s.id = 'idcCss'; s.textContent = CARD_CSS; document.head.appendChild(s); }
-
-// Print a sheet: each card's front and back side by side, at the real size (54 × 85.6 mm), three pairs per A4 page.
-export function printCards(list, col, offersFor) {
-  const w = window.open('', '_blank', 'width=1000,height=1100'); if (!w) return;
-  const rows = list.map(c => `<div class="pr"><div class="pc">${cardFront(c, col)}</div><div class="pc">${cardBack(c, col, offersFor ? offersFor(c.kind) : [])}</div></div>`);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>ID cards · ${esc(col.short || col.name || '')}</title><style>${CARD_CSS}
-    body{margin:10mm;font-family:system-ui,sans-serif}main{display:grid;gap:6mm}.pr{display:flex;gap:6mm;break-inside:avoid}.pr:nth-child(3n){break-after:page}
-    .pc{width:54mm;height:85.6mm}.pc .idc{max-width:none;width:54mm;height:85.6mm;box-shadow:0 0 0 .2mm #C9D2E6;border-radius:3mm}
-    .note{font-size:12px;color:#4A5578;margin:0 0 6mm}@media print{.note{display:none}}</style></head><body>
-    <p class="note">${list.length} card${list.length === 1 ? '' : 's'} · front and back at real size (54 × 85.6 mm, portrait). Print on A4 at 100% scale, cut, and laminate or use a PVC card printer.</p>
-    <main>${rows.join('')}</main><script>setTimeout(()=>print(),400)<\/script></body></html>`);
-  w.document.close();
-}

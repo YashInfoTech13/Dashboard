@@ -1,7 +1,7 @@
 // Classes & subjects — programs, years, semesters, divisions, class teachers and subject faculty.
 import { addDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, isLead, isManager, activeStaff, byUid, toast, errMsg, av } from '../core.js?v=202612111625';
-import { className } from '../academics.js?v=202612111625';
+import { C, D, S, esc, setting, isLead, isManager, activeStaff, byUid, toast, errMsg, av } from '../core.js?v=202612111640';
+import { className } from '../academics.js?v=202612111640';
 
 let editing = null, F = { q: '', ay: '' };
 export default {

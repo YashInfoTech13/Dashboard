@@ -1,16 +1,16 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { shownAs } from '../core.js?v=202612111625';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111625';
-import { missingDays } from './daily.js?v=202612111625';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111625';
-import { loadInbox, inboxCount } from './approvals.js?v=202612111625';
-import { todaysClasses } from './timetable.js?v=202612111625';
-import { pendingForMe } from './leave.js?v=202612111625';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612111625';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111625';
-import { loadTasks, openCount } from './tasks.js?v=202612111625';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612111625';
-import { rr } from '../money.js?v=202612111625';
+import { shownAs } from '../core.js?v=202612111640';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111640';
+import { missingDays } from './daily.js?v=202612111640';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111640';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111640';
+import { todaysClasses } from './timetable.js?v=202612111640';
+import { pendingForMe } from './leave.js?v=202612111640';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111640';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111640';
+import { loadTasks, openCount } from './tasks.js?v=202612111640';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612111640';
+import { rr } from '../money.js?v=202612111640';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],

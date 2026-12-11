@@ -1,14 +1,14 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111625';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111625';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111625';
-import { myCard, myCardHtml } from './idcards.js?v=202612111625';
-import { loadOffers } from '../cardkit.js?v=202612111625';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111625';
-import { ticket, dd } from './examcell.js?v=202612111625';
-import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612111625';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111640';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111640';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111640';
+import { myCard, myCardHtml } from './idcards.js?v=202612111640';
+import { loadOffers } from '../cardkit.js?v=202612111640';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111640';
+import { ticket, dd } from './examcell.js?v=202612111640';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612111640';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
