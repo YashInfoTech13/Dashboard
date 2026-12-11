@@ -1,8 +1,8 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, createLogin, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111145';
-import { createCollegeDocs } from '../main.js?v=202612111145';
-import { readLogo, logoImg } from '../logo.js?v=202612111145';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111251';
+import { createCollegeDocs } from '../main.js?v=202612111251';
+import { readLogo, logoImg } from '../logo.js?v=202612111251';
 
 let supers = null, supOpen = false, supMsg = '';
 async function loadSupers() { if (supers) return; supers = []; try { supers = (await getDocs(collection(db, 'supers'))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (_) {} window.__erpRender && window.__erpRender(); }
@@ -52,6 +52,7 @@ export default {
       <div class="cstats"><div><b>${s.staff ?? '…'}</b><span>staff</span></div><div><b>${s.students ?? '…'}</b><span>students</span></div><div><b>${s.filed ?? '…'}</b><span>filed today</span></div></div>
       <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
+      <div class="clink"><label class="sm mut" for="mf_${esc(c.id)}">Emails sent from</label><div class="row"><input id="mf_${esc(c.id)}" class="mfIn" data-cid="${esc(c.id)}" type="email" value="${esc(c.mailFrom || '')}" placeholder="yashinfotech13@gmail.com (default)" aria-label="Gmail that sends this college's emails"></div><p class="sm mut" style="margin:6px 0 0">That Gmail must run the Yash ERP mailer. Leave empty to send from Yash Infotech.</p></div>
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
       <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
     <section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Main admins</h2><p class="sm mut">They see every college and can open new ones. Yash Infotech's own team.</p></div>
@@ -157,12 +158,12 @@ document.addEventListener('submit', async e => {
   if (!emp || emp.includes('@')) { m.textContent = 'Employee ID: letters and numbers only.'; return; }
   btn.disabled = true; m.textContent = 'Creating…';
   try {
-    const uid = await createLogin(email, pw);
+    const { uid, existing } = await loginFor(email, pw);
     await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), email },
-      { uid, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: true });
+      { uid, existing, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: !existing });
     const url = loginUrl(cid);
-    const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: pw, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();
-    const text = `Hi ${g('caName')},\n\n"${g('cgName')}" is now live on Yash ERP and you are its admin.\nLogin: ${url}\nEmployee ID: ${empId}  (or use ${email})\nOne-time password: ${pw}\n\nAt first login you'll set your own password. Then add your departments, staff, classes and students.\n\n— Yash Infotech`;
+    const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: existing ? '' : pw, existing, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();
+    const text = `Hi ${g('caName')},\n\n"${g('cgName')}" is now live on Yash ERP and you are its admin.\nLogin: ${url}\nEmployee ID: ${empId}  (or use ${email})\n${existing ? 'Password: your existing Yash ERP password' : 'One-time password: ' + pw}\n\n${existing ? 'You already have a Yash ERP login, so the same password works here.' : "At first login you'll set your own password."} Then add your departments, staff, classes and students.\n\n— Yash Infotech`;
     creds = `<div class="creds"><b>${esc(g('cgName'))} is live.</b> A welcome email with the login is on its way to ${esc(email)}. You can also send this yourself:<pre>${esc(text)}</pre><div class="row"><button type="button" data-copytxt="${esc(text)}">Copy message</button>${g('ccPhone') ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(g('ccPhone').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1'))}?text=${encodeURIComponent(text)}">Send on WhatsApp</a>` : ''}</div></div>`;
     open = false; logoData = ''; delete e.target.dataset.dirty; rr();
   } catch (x) { m.textContent = x?.code === 'auth/email-already-in-use' ? 'That email already has a login. Use a different email for this college admin.' : errMsg(x); btn.disabled = false; }
@@ -176,12 +177,19 @@ document.addEventListener('submit', async e => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { m.textContent = 'Enter a valid email.'; return; }
   btn.disabled = true; m.textContent = 'Creating…';
   try {
-    const pw = genPw(), uid = await createLogin(email, pw);
+    const pw = genPw(), { uid, existing } = await loginFor(email, pw);
     const bt = writeBatch(db);
-    bt.set(doc(db, 'supers', uid), { name, email, mustChange: true, at: Date.now(), by: S.uid });
-    bt.set(doc(db, 'logins', email), { email, uid, cid: '' });
-    bt.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid: '', data: { tempPw: pw, name, email, empId: '', role: 'Main admin', college: 'the Yash ERP network' }, at: Date.now() });
+    bt.set(doc(db, 'supers', uid), { name, email, mustChange: !existing, at: Date.now(), by: S.uid });
+    if (!existing) bt.set(doc(db, 'logins', email), { email, uid, cid: '' });
+    bt.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid: '', data: { tempPw: existing ? '' : pw, existing, name, email, empId: '', role: 'Main admin', college: 'the Yash ERP network' }, at: Date.now() });
     await bt.commit();
-    supers = null; supOpen = false; supMsg = `${esc(name)} is now a main admin. A one-time password is on its way to ${esc(email)}; it arrives within 5 minutes.`; rr();
+    supers = null; supOpen = false; supMsg = existing ? `${esc(name)} is now a main admin too. They sign in with the password they already have; a note is on its way to ${esc(email)}.` : `${esc(name)} is now a main admin. A one-time password is on its way to ${esc(email)}; it arrives within 5 minutes.`; rr();
   } catch (x) { m.textContent = x?.code === 'auth/email-already-in-use' ? 'This email already has a login. Use "Email login details" on it instead.' : errMsg(x); btn.disabled = false; }
+});
+// Which Gmail sends a college's emails (its own mailer must run under that Gmail).
+document.addEventListener('change', async e => {
+  if (!e.target.classList.contains('mfIn') || S.view !== 'platform') return;
+  const v = e.target.value.trim().toLowerCase();
+  if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('Enter a full email address, or leave it empty.', true); return; }
+  try { await updateDoc(doc(db, 'colleges', e.target.dataset.cid), { mailFrom: v }); toast(v ? `${e.target.dataset.cid} emails will go from ${v}.` : 'Back to the default sender (Yash Infotech).'); } catch (x) { toast(errMsg(x), true); }
 });

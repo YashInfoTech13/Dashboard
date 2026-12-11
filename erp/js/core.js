@@ -1,7 +1,7 @@
 // SNBP ERP — shared core: Firebase, state, roles, helpers.
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const CFG = window.SNBP_CONFIG || {};
 export const configured = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId);
@@ -132,6 +132,18 @@ export async function createLogin(email, pw) {
   const tmp = initializeApp(CFG.firebase, 'creator-' + Date.now());
   try { const c = await createUserWithEmailAndPassword(getAuth(tmp), email, pw); await signOut(getAuth(tmp)); return c.user.uid; }
   finally { deleteApp(tmp).catch(() => {}); }
+}
+
+// A login for this email: a new one with a one-time password, or, when the email already has a Yash ERP login
+// (another college, or a main admin), that same person, who keeps their own password. One person, several colleges.
+export async function loginFor(email, pw) {
+  try { return { uid: await createLogin(email, pw), existing: false }; }
+  catch (x) {
+    if (x?.code !== 'auth/email-already-in-use') throw x;
+    const l = await getDoc(doc(db, 'logins', email));
+    if (l.exists() && l.data().uid) return { uid: l.data().uid, existing: true };
+    throw x;
+  }
 }
 
 // Re-render hook set by main.js

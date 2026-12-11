@@ -1,9 +1,9 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { PERMS } from '../money.js?v=202612111145';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612111145';
-import { pubOf } from '../data.js?v=202612111145';
+import { PERMS } from '../money.js?v=202612111251';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612111251';
+import { pubOf } from '../data.js?v=202612111251';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
@@ -61,7 +61,7 @@ function editForm(s) {
    <div class="save"><button class="pri">Save changes</button><span class="sm" id="eMsg"></span></div></form>`;
 }
 function credsBox(name, id, email, pw) {
-  const text = `Hi ${name},\n\nYour ${setting('orgName')} ERP account is ready.\nLogin: ${appUrl()}\nEmployee ID: ${id}  (or use ${email})\nOne-time password: ${pw}\n\nYou'll be asked to set your own password and complete your profile when you first log in.`;
+  const text = `Hi ${name},\n\nYour ${setting('orgName')} ERP account is ready.\nLogin: ${appUrl()}\nEmployee ID: ${id}  (or use ${email})\n${pw ? 'One-time password: ' + pw : 'Password: the Yash ERP password you already use'}\n\n${pw ? "You'll be asked to set your own password and complete your profile when you first log in." : 'You already have a Yash ERP login, so the same password works here.'}`;
   return `<div class="creds"><b>Account created.</b> A welcome email is on its way to ${esc(email)}. You can also send this yourself:<pre>${esc(text)}</pre><button type="button" id="copyCreds">Copy message</button></div>`;
 }
 
@@ -125,14 +125,17 @@ document.addEventListener('submit', async e => {
     if (S.staff.some(s => s.active && (s.email || '').toLowerCase() === email)) { m.textContent = 'That email is already in use.'; return; }
     m.textContent = 'Creating…'; const btn = e.target.querySelector('.pri'); btn.disabled = true;
     try {
-      const uid = await createLogin(email, pw);
-      const rec = { name: name.slice(0, 80), emp, empId: empId.slice(0, 40), email, authEmail: email, level: g('aLevel').value, role: g('aRole').value.trim().slice(0, 80), dept: g('aDept').value, active: true, mustChange: true, createdAt: Date.now(), createdBy: S.uid };
+      const { uid, existing } = await loginFor(email, pw);
+      if (S.staff.some(s => s.id === uid)) { m.textContent = 'This person already has an account in this college. Find them in the list and reactivate it.'; btn.disabled = false; return; }
+      const rec = { name: name.slice(0, 80), emp, empId: empId.slice(0, 40), email, authEmail: email, level: g('aLevel').value, role: g('aRole').value.trim().slice(0, 80), dept: g('aDept').value, active: true, mustChange: !existing, createdAt: Date.now(), createdBy: S.uid };
       const bt = writeBatch(db);
       bt.set(D('staff', uid), rec); bt.set(D('roster', uid), pubOf(rec));
-      bt.set(doc(db, 'logins', loginKey(S.cid, emp)), { email, uid, cid: S.cid }); bt.set(doc(db, 'logins', email), { email, uid, cid: S.cid }); bt.set(doc(db, 'users', uid), { cid: S.cid });
-      bt.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid: S.cid, data: { tempPw: pw, loginUrl: appUrl(), empId: rec.empId, email, name: rec.name, college: setting('orgName') }, at: Date.now() });
+      bt.set(doc(db, 'logins', loginKey(S.cid, emp)), { email, uid, cid: S.cid });
+      // Someone who already has a Yash ERP login (another college) keeps their main record and password.
+      if (!existing) { bt.set(doc(db, 'logins', email), { email, uid, cid: S.cid }); bt.set(doc(db, 'users', uid), { cid: S.cid }); }
+      bt.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid: S.cid, data: { tempPw: existing ? '' : pw, existing, loginUrl: appUrl(), empId: rec.empId, email, name: rec.name, college: setting('orgName') }, at: Date.now() });
       await bt.commit();
-      credsHtml = credsBox(rec.name, rec.empId, email, pw); e.target.reset(); delete e.target.dataset.dirty; m.textContent = ''; panel = 'creds'; rr(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      credsHtml = credsBox(rec.name, rec.empId, email, existing ? '' : pw); e.target.reset(); delete e.target.dataset.dirty; m.textContent = ''; panel = 'creds'; rr(); window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (x) { m.textContent = x?.code === 'auth/email-already-in-use' ? 'That email already has a login. Use a different email, or reactivate their old account.' : errMsg(x); }
     btn.disabled = false;
   }

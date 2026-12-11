@@ -11,6 +11,8 @@
  *   • Login details: on request from an admin, or from "Forgot ID or password" on the login page, sets a fresh
  *     one-time password on the account (Firebase Auth, as the project owner) and emails it with the login link.
  *
+ * Sender per college: a college with mailFrom set is handled only by the mailer running under that Gmail; the rest by DEFAULT_SENDER.
+ *
  * Setup (once): paste this file and appsscript.json into a new Apps Script project, set PROJECT_ID,
  * then run "setup" and allow the permissions. Consumer Gmail can send about 100 emails a day.
  */
@@ -33,13 +35,13 @@ function sendRemindersNow() { reminders_(true); }
 function checkSetup() {
   const cs = list_('colleges');
   const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT_ID + '/accounts:lookup', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ localId: ['health-check'] }), headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJECT_ID }, muteHttpExceptions: true });
-  Logger.log('Database: OK, ' + cs.length + ' college(s). Login system: ' + (r.getResponseCode() < 300 ? 'OK' : 'NOT OK ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)) + '. Emails left today: ' + MailApp.getRemainingDailyQuota());
+  Logger.log('Running as ' + me_() + '; sends for: ' + (cs.filter(c => String(c.mailFrom || DEFAULT_SENDER).toLowerCase() === me_()).map(c => c._id).join(', ') || 'main admins only') + '. Database: OK, ' + cs.length + ' college(s). Login system: ' + (r.getResponseCode() < 300 ? 'OK' : 'NOT OK ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)) + '. Emails left today: ' + MailApp.getRemainingDailyQuota());
 }
 
 /* ---------- every 5 minutes ---------- */
 function tick() {
   const lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
-  try { outbox_(); reminders_(false); } finally { lock.releaseLock(); }
+  try { outbox_(); firstLogins_(); reminders_(false); } finally { lock.releaseLock(); }
 }
 
 /* ---------- Firestore REST ---------- */
@@ -61,6 +63,17 @@ function list_(col) { const out = []; let tok = ''; do { const r = api_('get', '
 function get_(path) { const r = api_('get', '/' + path); return r ? obj_(r.fields || {}) : null; }
 function del_(path) { api_('delete', '/' + path); }
 const APP_URL = 'https://yashinfotech13.github.io/Dashboard/erp/';
+// Each college can send from its own Gmail (colleges/{cid}.mailFrom). Every other email goes from the default sender.
+// The same code runs in each sender's Apps Script project; each one only handles its own college's emails.
+const DEFAULT_SENDER = 'yashinfotech13@gmail.com';
+let ME_ = null; const me_ = () => ME_ || (ME_ = String(Session.getEffectiveUser().getEmail() || '').toLowerCase());
+const senderCache_ = {};
+function senderOf_(cid) {
+  if (!cid) return DEFAULT_SENDER;
+  if (!(cid in senderCache_)) { const c = get_('colleges/' + cid) || {}; senderCache_[cid] = String(c.mailFrom || DEFAULT_SENDER).toLowerCase().trim(); }
+  return senderCache_[cid];
+}
+const mine_ = cid => senderOf_(cid) === me_();
 // Settings of one college (multi-college) — or of the original single-college layout when cid is empty.
 function settings_(cid) {
   if (!cid) return { cid: '', orgName: 'Yash', collegeName: 'the Yash ERP network', appUrl: APP_URL, reminderHour: 19, holidays: [], leaveTypes: [], active: true };
@@ -94,15 +107,23 @@ function access_(cid, uid, S, why) {
   if (Date.now() - last < (why === 'self' ? 10 : 2) * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
   const pw = genPw_();
   setPassword_(uid, pw);
-  patch_(accountPath_(cid, uid), { mustChange: true });
+  patch_(accountPath_(cid, uid), cid ? { mustChange: true, welcomedAt: Date.now() } : { mustChange: true });
   props.setProperty(k, String(Date.now()));
   const first = (st.name || '').split(' ')[0];
-  send_(to, why === 'self' ? 'Your ' + S.orgName + ' one-time password' : 'Your ' + S.orgName + ' login details', shell_(S, why === 'self' ? 'Here is your one-time password, ' + first : 'Your login details, ' + first,
+  send_(to, why === 'self' ? 'Your ' + S.orgName + ' one-time password' : 'Your ' + S.orgName + ' login details', shell_(S, why === 'self' ? 'Here is your one-time password, ' + first : why === 'first' ? 'Welcome, ' + first : 'Your login details, ' + first,
     (why === 'self' ? '<p style="margin:0 0 14px">Someone asked to reset the password for your account. If that was you, sign in with the details below. If it wasn’t, sign in anyway and choose a new password; your account stays yours.</p>'
+                    : why === 'first' ? '<p style="margin:0 0 14px">Your account at <b>' + esc_(S.collegeName) + '</b> is ready. Here are your login details.</p>'
                     : '<p style="margin:0 0 14px">' + (cid ? 'Your college admin' : 'Yash Infotech') + ' sent you a fresh login for <b>' + esc_(S.collegeName) + '</b>. Your old password no longer works.</p>')
     + loginBox_(st.empId || String(st.emp || '').toUpperCase(), to, pw) + steps_()), S);
 }
 // "Forgot ID or password" from the login page: id is an email or an Employee ID (with the college from the link).
+// Which college a "forgot" request belongs to (so the right sender answers it).
+function forgotCid_(m) {
+  const id = String(m.id || '').trim().toLowerCase().slice(0, 100), cid = String(m.cid || '').slice(0, 60);
+  const key = id.indexOf('@') > 0 ? id : (cid ? cid + '~' + id.replace(/[^a-z0-9._-]/g, '') : '');
+  const lg = key ? get_('logins/' + encodeURIComponent(key)) : null;
+  return lg && typeof lg.cid === 'string' ? lg.cid : cid;
+}
 function forgot_(m) {
   const props = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), dk = 'forgot_' + day, n = Number(props.getProperty(dk) || 0);
   if (n >= 40) { Logger.log('forgot: daily limit reached'); return; }
@@ -119,9 +140,10 @@ function forgot_(m) {
 function loginBox_(empId, email, pw) {
   const row = (k, v, big) => '<tr><td style="padding:8px 14px;color:#4A5578;font-size:13px;white-space:nowrap">' + k + '</td><td style="padding:8px 14px;' + (big ? 'font-family:Consolas,Menlo,monospace;font-size:20px;letter-spacing:2px;color:#0F1E4A;font-weight:700' : 'font-size:15px') + '">' + v + '</td></tr>';
   return '<table style="border-collapse:collapse;background:#F4F6FB;border:1px dashed #B9C6E8;border-radius:10px;width:100%">'
-    + (empId ? row('Employee ID', '<b>' + esc_(empId) + '</b>') : '') + row('Email', esc_(email)) + row('One-time password', esc_(pw), true) + '</table>';
+    + (empId ? row('Employee ID', '<b>' + esc_(empId) + '</b>') : '') + row('Email', esc_(email)) + (pw ? row('One-time password', esc_(pw), true) : row('Password', 'The Yash ERP password you already use')) + '</table>';
 }
-function steps_() {
+function steps_(existing) {
+  if (existing) return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the password you already use.</li><li>Forgot it? Use <b>Forgot ID or password</b> on the login page.</li></ol>';
   return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the one-time password.</li><li>Choose your own password. The one-time password stops working after that.</li></ol>';
 }
 function realEmail_(st) { const e = (st && (st.email || st.authEmail)) || ''; return e && e.indexOf('@' + LOGIN_DOMAIN) < 0 ? e : ''; }
@@ -142,14 +164,16 @@ function outbox_() {
   const cache = {};
   items.slice(0, 40).forEach(m => {
     try {
+      if (!mine_(m.kind === 'forgot' ? forgotCid_(m) : (m.cid || ''))) return; // another college's mailer sends this one
       if (m.kind === 'forgot') { forgot_(m); del_('outbox/' + m._id); return; }
       const S = cache[m.cid || ''] || (cache[m.cid || ''] = settings_(m.cid || ''));
       if (m.kind === 'reset') { access_(m.cid, m.toUid, S, 'admin'); del_('outbox/' + m._id); return; }
       const st = account_(m.cid, m.toUid), to = realEmail_(st), d = m.data || {};
       if (to && MailApp.getRemainingDailyQuota() > 0) {
-        if (m.kind === 'welcome') send_(to, 'Your ' + S.orgName + ' login is ready', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0],
+        if (m.kind === 'welcome') { send_(to, 'Your ' + S.orgName + ' login is ready', shell_(S, 'Welcome, ' + (d.name || st.name).split(' ')[0],
           '<p style="margin:0 0 14px">Your ' + (d.role ? '<b>' + esc_(d.role) + '</b> ' : '') + 'account at <b>' + esc_(d.college || S.collegeName) + '</b> is ready.</p>'
-          + loginBox_(d.empId, to, d.tempPw) + steps_()), S);
+          + loginBox_(d.empId, to, d.tempPw) + steps_(!d.tempPw)), S);
+          if (m.cid) patch_(base_(m.cid) + 'staff/' + m.toUid, { welcomedAt: Date.now() }); }
         else if (m.kind === 'leave_request') send_(to, 'Leave request: ' + d.name + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ')', shell_(S, 'Leave request waiting for you',
           '<p><b>' + esc_(d.name) + '</b> applied for <b>' + esc_(typeName_(S, d.type)) + '</b>: ' + fmtD_(d.from) + (d.to !== d.from ? ' – ' + fmtD_(d.to) : '') + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ').</p>'
           + (d.via ? '<p>Recommended by ' + esc_(d.via) + '.</p>' : '') + '<p style="color:#6b5d58">Reason: ' + esc_(d.reason) + '</p><p>Open <b>Leave → Approvals</b> to approve or reject.</p>'), S);
@@ -166,11 +190,29 @@ function outbox_() {
   });
 }
 
+/* ---------- first-time login details ----------
+   Anyone who has an account but never received their login details and has not set up their account yet
+   (still on a one-time password, or profile never filled) gets one email with the link, their ID and a
+   one-time password. People already using the ERP with their own password are left alone. */
+function firstLogins_() {
+  let n = 0;
+  const cids = list_('colleges').filter(c => c.active !== false && String(c.mailFrom || DEFAULT_SENDER).toLowerCase().trim() === me_()).map(c => c._id);
+  for (const cid of cids) {
+    const S = settings_(cid), B = base_(cid);
+    for (const s of list_(B + 'staff')) {
+      if (n >= 15 || MailApp.getRemainingDailyQuota() < 10) return;
+      if (!s.active || s.welcomedAt || !realEmail_(s)) continue;
+      const prof = get_(B + 'profiles/' + s._id) || {}, setUp = !s.mustChange && REQUIRED.every(f => prof[f[0]] && String(prof[f[0]]).trim() !== '');
+      if (setUp) { patch_(B + 'staff/' + s._id, { welcomedAt: Date.now() }); continue; } // already using the ERP
+      try { access_(cid, s._id, S, 'first'); n++; } catch (e) { Logger.log('first login ' + s._id + ': ' + e); }
+    }
+  }
+}
+
 /* ---------- evening reminders ---------- */
 function reminders_(force) {
   let cids = [];
-  try { cids = list_('colleges').filter(c => c.active !== false).map(c => c._id); } catch (e) {}
-  if (!cids.length) cids = [''];
+  try { cids = list_('colleges').filter(c => c.active !== false && String(c.mailFrom || DEFAULT_SENDER).toLowerCase().trim() === me_()).map(c => c._id); } catch (e) {}
   cids.forEach(cid => { try { remindCollege_(cid, force); } catch (e) { Logger.log('reminders ' + cid + ': ' + e); } });
 }
 function remindCollege_(cid, force) {
@@ -186,7 +228,7 @@ function remindCollege_(cid, force) {
   const work = []; let t = new Date(today + 'T12:00:00+05:30');
   while (work.length < 7) { const d = Utilities.formatDate(t, TZ, 'yyyy-MM-dd'); if (!isOff(d)) work.push(d); t = new Date(t.getTime() - 864e5); }
   const days = {}; work.forEach(d => { days[d] = get_(B + 'days/' + d) || {}; });
-  const staff = list_(B + 'staff').filter(s => s.active && realEmail_(s));
+  const staff = list_(B + 'staff').filter(s => s.active && realEmail_(s) && s.welcomedAt);
   let sent = 0;
   staff.forEach(s => {
     if (MailApp.getRemainingDailyQuota() < 5) return;
