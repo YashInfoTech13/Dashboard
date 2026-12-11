@@ -1,11 +1,12 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111251';
-import { missingDays } from './daily.js?v=202612111251';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111251';
-import { loadInbox, inboxCount } from './approvals.js?v=202612111251';
-import { todaysClasses } from './timetable.js?v=202612111251';
-import { pendingForMe } from './leave.js?v=202612111251';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612111251';
+import { shownAs } from '../core.js?v=202612111255';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111255';
+import { missingDays } from './daily.js?v=202612111255';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111255';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111255';
+import { todaysClasses } from './timetable.js?v=202612111255';
+import { pendingForMe } from './leave.js?v=202612111255';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111255';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
@@ -44,8 +45,8 @@ export default {
     const virt = virtual(), myCls = S.classes.filter(c => c.classTeacher === S.uid || (c.subjects || []).some(x => x.faculty === S.uid));
     el.innerHTML = `
     <section class="hero card">
-      <div><p class="kick">${fmt(T, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${hello}, ${esc((me.name || '').split(' ')[0])}</h1>
-        <p class="mut">${esc(lvlName(me))}${me.dept ? ' · ' + esc(me.dept) : ''} · ${esc(setting('orgName'))}</p>${brief()}</div>
+      <div><p class="kick">${fmt(T, { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1>${hello}, ${esc((shownAs().name || '').split(' ')[0])}</h1>
+        <p class="mut">${esc(virt ? 'College admin' : lvlName(me))}${me.dept ? ' · ' + esc(me.dept) : ''} · ${esc(setting('orgName'))}</p>${brief()}</div>
       ${virt ? `<a class="todaybtn done" href="#approvals"><b>✔ Approvals</b><span>Everything waiting at this college</span></a>` : `<a class="todaybtn ${mine ? 'done' : ''}" href="#daily">${mine ? `<b>✓ Today filed</b><span>${+hrs(mine).toFixed(1)} h · ${(mine.tasks || []).length} tasks · tap to edit</span>` : `<b>File today's activity →</b><span>Takes two minutes</span>`}</a>`}
     </section>
     <div class="acts4">${virt ? '' : `

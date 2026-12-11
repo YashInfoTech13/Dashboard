@@ -146,6 +146,18 @@ export async function loginFor(email, pw) {
   }
 }
 
+// Who a page shows as "me". Inside a college, a Yash main admin is shown as that college's own admin
+// (records they create still carry their real name).
+export function shownAs() {
+  const me = S.me; if (!me) return { name: '', role: '', key: '' };
+  if (me.virtual && S.cid) {
+    const a = S.staff.filter(s => s.active && lvlOf(s) === 'admin').sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))[0];
+    const n = a ? a.name : (S.college && S.college.contactName) || 'College admin';
+    return { name: n, role: 'College admin', key: a ? (a.emp || a.id) : S.cid };
+  }
+  return { name: me.name, role: me.virtual ? 'Main admin' : lvlName(me) + (me.dept ? ' · ' + me.dept : ''), key: me.emp || me.id };
+}
+
 // Re-render hook set by main.js
 export const bus = { render: () => {} };
 let rT; export const soon = () => { clearTimeout(rT); rT = setTimeout(() => bus.render(), 50); };

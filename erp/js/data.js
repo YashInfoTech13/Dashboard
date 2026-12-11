@@ -1,6 +1,6 @@
 // SNBP ERP — live data subscriptions shared by modules.
 import { collection, query, where, onSnapshot, documentId, doc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, soon, isManager, isApprover, isHod, addD, today, lvlShort } from './core.js?v=202612111251';
+import { C, D, db, S, soon, isManager, isApprover, isHod, addD, today, lvlShort } from './core.js?v=202612111255';
 
 // Daily activity lives in one document per day: days/2026-12-10 = { emp001: {...}, emp002: {...} }.
 const watchers = {};
