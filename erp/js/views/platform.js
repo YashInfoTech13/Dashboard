@@ -1,10 +1,10 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111653';
-import { createCollegeDocs } from '../main.js?v=202612111653';
-import { readLogo, logoImg } from '../logo.js?v=202612111653';
-import { offerForm, readOffer } from './idcards.js?v=202612111653';
-import { DD_DEFAULT } from './examcell.js?v=202612111653';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612111705';
+import { createCollegeDocs } from '../main.js?v=202612111705';
+import { readLogo, logoImg } from '../logo.js?v=202612111705';
+import { offerForm, readOffer } from './idcards.js?v=202612111705';
+import { DD_DEFAULT } from './examcell.js?v=202612111705';
 let offs = null, offOpen = false;
 async function loadOffs() { try { offs = (await getDocs(collection(db, 'offers'))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); } catch (_) { offs = []; } window.__erpRender && window.__erpRender(); }
 function offersSection() {

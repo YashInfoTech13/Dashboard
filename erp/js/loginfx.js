@@ -1,7 +1,7 @@
 // Login page: the ERP's modules orbit the sign-in card and send pulses into it (the card is the key to all of them),
 // the card tilts toward the pointer, and the "Scan ID card" tab reads the card's QR to fill in the ID.
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db } from './core.js?v=202612111653';
+import { db } from './core.js?v=202612111705';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);

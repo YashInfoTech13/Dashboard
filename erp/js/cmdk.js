@@ -1,6 +1,6 @@
 // Ctrl K / ⌘K command search — jump to any module, person, class or action from anywhere.
-import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111653';
-import { className } from './academics.js?v=202612111653';
+import { S, esc, lvlName, isTeacher, isManager, isLead, virtual, av } from './core.js?v=202612111705';
+import { className } from './academics.js?v=202612111705';
 
 const ACTIONS = [
   ['daily', "File today's activity", 'self'], ['leave', 'Apply for leave', 'self'], ['attendance', 'Mark attendance', 'teacher'], ['marks', 'Enter marks', 'teacher'],

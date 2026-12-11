@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612111653';
+import qrcode from './vendor/qrcode.js?v=202612111705';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -35,7 +35,7 @@ export function cardFront(c, col = {}) {
     <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }
 export function cardBack(c, col = {}, offers = []) {
-  const k = KINDS[c.kind] || KINDS.staff, list = offers.slice(0, 2), em = c.em || {};
+  const k = KINDS[c.kind] || KINDS.staff, em = c.em || {}; // offers are not printed on the card; they open from the scan page
   const digits = x => String(x || '').replace(/\D/g, ''), sameAsPhone = em.name && digits(em.name).length >= 6 && digits(em.name) === digits(em.phone);
   const who = sameAsPhone ? '' : em.name || '', rel = em.rel && !/^(own|self)$/i.test(em.rel) ? em.rel : '';
   return `<div class="idc idc-b" style="--kc:${k.c}"><div class="idc-in">
@@ -44,7 +44,6 @@ export function cardBack(c, col = {}, offers = []) {
       <div class="idc-emg"><span class="idc-bl${c.blood ? '' : ' none'}"><i>Blood group</i><b>${esc(c.blood || 'Not given')}</b></span>
         <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2">${esc(em.phone || 'Not given')}</b></span></div>
       ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</div>
-    ${list.length ? `<b class="idc-bh sm">Card benefits</b><ul class="idc-off">${list.map(o => `<li><b>${esc(o.partner || '')}</b> ${esc(o.title || '')}${o.code ? ` <i>${esc(o.code)}</i>` : ''}</li>`).join('')}</ul>` : ''}
     <ul class="idc-rules"><li>This card is the property of ${esc(col.short || col.name || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
     <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p>
     <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;

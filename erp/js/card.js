@@ -1,7 +1,7 @@
 // Public card page: what a phone shows after scanning an ID card's QR — the card, emergency details, offers,
 // and a button to that college's ERP sign-in. It reads with plain web requests (no Firebase library), so it opens
 // quickly on any phone browser. ?scan=1&c=<college> is the scan station; ?v=<code> checks a certificate.
-import { cardFront, cardStyles, KINDS, esc } from './cardface.js?v=202612111653';
+import { cardFront, cardStyles, KINDS, esc } from './cardface.js?v=202612111705';
 
 const P = new URLSearchParams(location.search), app = document.getElementById('app');
 const F = (window.SNBP_CONFIG || {}).firebase || {}, BASE = `https://firestore.googleapis.com/v1/projects/${F.projectId}/databases/(default)/documents`;
@@ -23,7 +23,9 @@ async function offersFor(cid, kind) {
 }
 const nice = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } };
 const kinds = k => k === 'student' ? 'student' : 'staff';
-const offersHtml = (list, kc) => list.length ? `<div class="panel" style="--kc:${kc}"><h2>Card benefits</h2><ul class="offl">${list.map(o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` <code>${esc(o.code)}</code>` : ''}${o.detail || o.till ? `<small>${esc(o.detail || '')}${o.till ? (o.detail ? ' · ' : '') + 'Valid till ' + esc(nice(o.till)) : ''}</small>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}</li>`).join('')}</ul></div>` : '';
+// Offers stay off the card: one button on the scan page opens them.
+const offersHtml = (list, kc) => list.length ? `<div class="panel offp" style="--kc:${kc}"><button type="button" class="btn wide offbtn" aria-expanded="false" onclick="var l=this.nextElementSibling,o=l.hidden;l.hidden=!o;this.setAttribute('aria-expanded',String(o));this.firstChild.textContent=o?'Hide offers ':'Offers on card ';">Offers on card <b>${list.length}</b></button>
+  <ul class="offl" hidden>${list.map(o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` <code>${esc(o.code)}</code>` : ''}${o.detail || o.till ? `<small>${esc(o.detail || '')}${o.till ? (o.detail ? ' · ' : '') + 'Valid till ' + esc(nice(o.till)) : ''}</small>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}</li>`).join('')}</ul></div>` : '';
 const emHtml = c => { const em = c.em || {}; if (!c.blood && !em.phone && !c.med) return '';
   return `<div class="panel emp"><h2>In an emergency</h2><div class="emrow"><div class="embl"><small>Blood group</small><b>${esc(c.blood || '—')}</b></div><div><small>Contact</small><b>${esc(em.name || '—')}</b>${em.rel ? `<span>${esc(em.rel)}</span>` : ''}</div></div>
     ${c.med ? `<p class="emmed"><small>Allergies / medical</small>${esc(c.med)}</p>` : ''}${em.phone ? `<a class="btn call wide" href="tel:${esc(String(em.phone).replace(/[^0-9+]/g, ''))}">Call ${esc((em.name || 'contact').split(' ')[0])} · ${esc(em.phone)}</a>` : ''}</div>`; };
@@ -59,7 +61,7 @@ async function station(cid) {
   const hist = [], res = document.getElementById('res'); let dir = 'in', rec = null;
   document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => { dir = b.dataset.dir; document.querySelectorAll('[data-dir]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
   // The gate log needs a signed-in account, so the Firebase library loads here only.
-  import('./core.js?v=202612111653').then(async core => {
+  import('./core.js?v=202612111705').then(async core => {
     const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'), fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     onAuthStateChanged(core.auth, u => {
       rec = u ? (x => fs.addDoc(fs.collection(core.db, 'colleges', cid, 'gatelog'), { ...x, by: u.uid })) : null;

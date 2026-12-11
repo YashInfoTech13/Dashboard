@@ -1,6 +1,6 @@
 // Shared helpers for the money modules: rupees, financial year, access, numbering, vouchers, CSV, print.
 import { doc, runTransaction, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612111653';
+import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612111705';
 
 /* ---------- rupees ---------- */
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });

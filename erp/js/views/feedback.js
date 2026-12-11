@@ -2,9 +2,9 @@
 // teacher from their own login (names are never shown); results show per teacher and question, and teachers see
 // their own summary once it is shared. Ready for NAAC (student satisfaction, criterion 2).
 import { getDocs, getDoc, addDoc, setDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isLead, setting, virtual } from '../core.js?v=202612111653';
-import { tabs, pill, empty, csv, rr } from '../money.js?v=202612111653';
-import { className, classById, studentsOf } from '../academics.js?v=202612111653';
+import { C, D, S, esc, toast, errMsg, isLead, setting, virtual } from '../core.js?v=202612111705';
+import { tabs, pill, empty, csv, rr } from '../money.js?v=202612111705';
+import { className, classById, studentsOf } from '../academics.js?v=202612111705';
 
 export const QS = ['Explains concepts clearly', 'Completes the syllabus on time', 'Encourages questions and discussion', 'Uses examples, ICT and real cases', 'Is fair in internal assessment', 'Is available for help outside class'];
 let tab = '', forms = null, sel = '', resp = {}, sums = null, mk = false;

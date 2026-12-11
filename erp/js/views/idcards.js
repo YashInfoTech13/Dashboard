@@ -1,11 +1,11 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
 import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612111653';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111653';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612111653';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111653';
-import { thumb } from '../files.js?v=202612111653';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612111705';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111705';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612111705';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111705';
+import { thumb } from '../files.js?v=202612111705';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
@@ -48,8 +48,8 @@ export function myCardHtml(c, offs) {
   cardStyles();
   if (!c) return empty('Your ID card has not been issued yet. It is made automatically once your joining steps are done.');
   return `<div class="idwrap"><div>${cardFront(c, col())}</div><div>${cardBack(c, col(), offs || [])}</div></div>
-    <p class="sm mut" style="margin-top:10px">Scan the QR with any phone camera: it opens your card page with emergency details, offers and your login under it. Keep your emergency contact up to date in My profile. Card ${esc(c.no || '')}${c.delivered ? ' · handed over' : ''}.</p>
-    ${(offs || []).length ? `<div class="card"><h3>Your card benefits</h3><ul class="offl">${offs.map(o => offerLi(o)).join('')}</ul></div>` : ''}`;
+    <p class="sm mut" style="margin-top:10px">Scan the QR with any phone camera: it opens your card page with emergency details, an Offers on card button and your login. Keep your emergency contact up to date in My profile. Card ${esc(c.no || '')}${c.delivered ? ' · handed over' : ''}.</p>
+    ${(offs || []).length ? `<details class="card offd"><summary class="btn">Offers on card <b>${offs.length}</b></summary><ul class="offl">${offs.map(o => offerLi(o)).join('')}</ul></details>` : ''}`;
 }
 const nice = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (_) { return d; } };
 const offerLi = o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')}${o.code ? ` · code <code>${esc(o.code)}</code>` : ''}${o.till ? ` <span class="sm mut">till ${esc(nice(o.till))}</span>` : ''}${o.detail ? `<span class="sm mut" style="display:block">${esc(o.detail)}</span>` : ''}${o.link ? ` <a href="${esc(o.link)}" target="_blank" rel="noopener">Details</a>` : ''}${o.own ? ' ' + pill('College') : ' ' + pill('Yash network', 'tl')}</li>`;

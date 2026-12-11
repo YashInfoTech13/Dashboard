@@ -1,9 +1,9 @@
 // Documents & experience — each staff member keeps their own file (certificates, IDs, experience) ready for
 // joining checks and academic visits (NAAC, AICTE, university LIC). HR and Head HR verify; everyone sees the status.
 import { getDoc, getDocs, setDoc, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, isApprover, isManager, activeStaff, lvlName, av, showId, fmt, today } from '../core.js?v=202612111653';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612111653';
-import { prepare, thumb, openData } from '../files.js?v=202612111653';
+import { C, D, S, esc, setting, toast, errMsg, isApprover, isManager, activeStaff, lvlName, av, showId, fmt, today } from '../core.js?v=202612111705';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612111705';
+import { prepare, thumb, openData } from '../files.js?v=202612111705';
 
 export const canCheck = () => has('hr') || has('hrhead') || isApprover(S.me);
 export const docList = () => setting('docList') || [];
