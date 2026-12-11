@@ -1,8 +1,8 @@
 // Students — records per class, CSV import, promotion, quick view.
 import { addDoc, setDoc, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612111651';
-import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612111651';
-import { loginsPanel, makeLogins, printIds, canStudentLogins } from '../studentlogins.js?v=202612111651';
+import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612111653';
+import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612111653';
+import { loginsPanel, makeLogins, printIds, canStudentLogins } from '../studentlogins.js?v=202612111653';
 
 const FIELDS = [['name', 'Full name', 'text', 1], ['roll', 'Roll no.', 'text', 1], ['prn', 'PRN / enrolment no.', 'text'], ['dob', 'Date of birth', 'date'], ['gender', 'Gender', ['Female', 'Male', 'Other']], ['category', 'Category', ['General', 'OBC', 'SC', 'ST', 'NT', 'EWS', 'Other']], ['blood', 'Blood group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']], ['phone', 'Student mobile', 'tel'], ['email', 'Student email', 'email'], ['address', 'Address', 'text'], ['admYear', 'Admission year', 'number'], ['guardian', 'Parent / guardian name', 'text'], ['relation', 'Relation', ['Father', 'Mother', 'Guardian']], ['gPhone', 'Parent mobile', 'tel'], ['gEmail', 'Parent email', 'email'], ['medical', 'Allergies / medical condition', 'text'], ['notes', 'Notes', 'text']];
 let cls = '', list = [], loading = false, panel = '', q = '';

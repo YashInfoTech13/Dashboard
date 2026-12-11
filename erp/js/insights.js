@@ -1,8 +1,8 @@
 // Smart helpers on Home: the college setup checklist and the at-risk students early warning.
 import { getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, esc, setting, today, addD, isManager, isTeacher, isLead } from './core.js?v=202612111651';
-import { className, myClasses, studentsOf, attendanceOf, sessions, pct, bar } from './academics.js?v=202612111651';
-import { okLogo } from './logo.js?v=202612111651';
+import { C, S, esc, setting, today, addD, isManager, isTeacher, isLead } from './core.js?v=202612111653';
+import { className, myClasses, studentsOf, attendanceOf, sessions, pct, bar } from './academics.js?v=202612111653';
+import { okLogo } from './logo.js?v=202612111653';
 
 let studentCount = null, scKey = '';
 async function countStudents() { if (scKey === S.cid) return; scKey = S.cid; try { studentCount = (await getCountFromServer(C('students'))).data().count; } catch (_) { studentCount = 0; } window.__erpRender && window.__erpRender(); }
@@ -57,8 +57,8 @@ export function resetInsights() { risk = null; riskKey = ''; scKey = ''; }
 
 /* ---------- Money at a glance (accounts team, Principal, admins) ---------- */
 import { getDocs as _gd, query as _q, where as _w } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C as _C, S as _S, today as _today } from './core.js?v=202612111651';
-import { rs, fyOf, seesMoney } from './money.js?v=202612111651';
+import { C as _C, S as _S, today as _today } from './core.js?v=202612111653';
+import { rs, fyOf, seesMoney } from './money.js?v=202612111653';
 let mg = null, mgAt = 0;
 export function moneyGlance() {
   if (!seesMoney()) return '';

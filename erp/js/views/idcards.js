@@ -1,14 +1,14 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
-import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName } from '../core.js?v=202612111651';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111651';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612111651';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111651';
-import { thumb } from '../files.js?v=202612111651';
+import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612111653';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612111653';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612111653';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612111653';
+import { thumb } from '../files.js?v=202612111653';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
-let gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
+let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
 const col = () => ({ ...(S.college || {}), name: S.college?.name || setting('orgName') });
 async function loadCards() { try { const sn = await getDocs(C('idcards')); cards = {}; sn.docs.forEach(d => { cards[d.id] = d.data(); }); } catch (x) { cards = cards || {}; toast(errMsg(x), true); } rr(); }
 async function loadOff() { offers = await loadOffers(S.cid); rr(); }
@@ -74,8 +74,10 @@ function mineView() {
 }
 function staffView() {
   const st = activeStaff(), none = st.filter(s => !cards['s_' + s.id]);
+  if (photos === null) { photos = {}; getDocs(C('sdocs')).then(sn => { sn.docs.forEach(d => { if (d.data().photo) photos[d.id] = 1; }); rr(); }).catch(() => {}); }
+  const noPhoto = st.filter(s => !photos[s.id] && !(cards['s_' + s.id] || {}).photo && realEmail(s));
   return `<div class="row" style="justify-content:space-between;margin-bottom:10px"><p class="mut">${st.length - none.length} of ${st.length} staff have a card${none.length ? ` · ${none.length} without one` : ''}.</p>
-    <div class="row">${st.length - none.length ? '<button data-ic="refresh:s" title="Same cards and QR codes; brings photo, designation, blood group and emergency contact up to date">Update details on all cards</button>' : ''}${none.length ? `<button data-ic="bulk">Make cards for ${none.length} without one</button>` : ''}<button class="pri" data-ic="print:s">Print ${sel.size ? sel.size + ' selected' : 'all cards'}</button></div></div>
+    <div class="row">${noPhoto.length ? `<button data-ic="askphoto:s" title="Emails each of them a link to add their photo from their own login">Email ${noPhoto.length} without a photo</button>` : ''}${st.length - none.length ? '<button data-ic="refresh:s" title="Same cards and QR codes; brings photo, designation, blood group and emergency contact up to date">Update details on all cards</button>' : ''}${none.length ? `<button data-ic="bulk">Make cards for ${none.length} without one</button>` : ''}<button class="pri" data-ic="print:s">Print ${sel.size ? sel.size + ' selected' : 'all cards'}</button></div></div>
     <div class="scroll"><table class="staff stack"><thead><tr><th><input type="checkbox" data-ic="all:s" aria-label="Select all"></th><th>Name</th><th>Card</th><th>Photo</th><th>Status</th><th></th></tr></thead><tbody>
     ${st.map(s => { const c = cards['s_' + s.id]; return `<tr><td>${c ? `<input type="checkbox" data-sel="s_${s.id}"${sel.has('s_' + s.id) ? ' checked' : ''}>` : ''}</td><td><span class="ph">${av(s.emp, s.name, 30)}<span><b>${esc(s.name)}</b><span class="sm mut" style="display:block">${esc(s.role || '')} · ${esc(s.dept || '')}</span></span></span></td>
       <td>${c ? esc(c.no) : '—'}</td><td>${c ? (c.photo ? '✓' : '<span class="sm mut">No photo</span>') : ''}</td><td>${c ? (c.delivered ? pill('Handed over', 'tl') : pill('Printed? Hand over', 'wip')) : pill('No card')}</td>
@@ -87,7 +89,7 @@ function studView() {
   const none = studs.filter(s => !cards['st_' + s.id]);
   return `<div class="ctl card"><div><label for="icCls">Class</label><select id="icCls">${all.map(x => `<option value="${x.id}"${x.id === cls ? ' selected' : ''}>${esc(className(x))}</option>`).join('')}</select></div></div>
     ${!all.length ? empty('No classes yet.') : `<div class="row" style="justify-content:space-between;margin:10px 0"><p class="mut">${studs.length - none.length} of ${studs.length} students have a card. Add a photo first (camera or file), then make the card.</p>
-    <div class="row">${studs.length - none.length ? '<button data-ic="refresh:st">Update details on all cards</button>' : ''}${none.length ? `<button data-ic="sbulk">Make cards for ${none.length}</button>` : ''}<button class="pri" data-ic="print:st">Print ${sel.size ? sel.size + ' selected' : 'class cards'}</button></div></div>
+    <div class="row">${studs.filter(s => !s.photo && s.loginUid && s.email).length ? `<button data-ic="askphoto:st">Email ${studs.filter(s => !s.photo && s.loginUid && s.email).length} without a photo</button>` : ''}${studs.length - none.length ? '<button data-ic="refresh:st">Update details on all cards</button>' : ''}${none.length ? `<button data-ic="sbulk">Make cards for ${none.length}</button>` : ''}<button class="pri" data-ic="print:st">Print ${sel.size ? sel.size + ' selected' : 'class cards'}</button></div></div>
     <div class="scroll"><table class="staff stack"><thead><tr><th></th><th>Roll</th><th>Name</th><th>Photo</th><th>Card</th><th></th></tr></thead><tbody>
     ${studs.map(s => { const c = cards['st_' + s.id]; return `<tr><td>${c ? `<input type="checkbox" data-sel="st_${s.id}"${sel.has('st_' + s.id) ? ' checked' : ''}>` : ''}</td><td><b>${esc(s.roll)}</b></td><td>${esc(s.name)}<span class="sm mut" style="display:block">${esc(s.loginId || s.prn || '')}</span></td>
       <td>${s.photo ? `<img class="sthumb" src="${s.photo}" alt="">` : ''}<label class="btn up">${s.photo ? 'Change' : 'Add photo'}<input type="file" accept="image/*" capture="user" data-sph="${s.id}" hidden></label></td>
@@ -143,6 +145,12 @@ document.addEventListener('click', async e => {
     if (a === 'issue') { b.disabled = true; await issueStaffCard(x); toast('Card ready.'); rr(); }
     if (a === 'sissue') { b.disabled = true; await issueStudentCard(studs.find(s => s.id === x)); toast('Card ready.'); rr(); }
     if (a === 'bulk' || a === 'sbulk') { if (!confirm2(b, 'Tap again to make them')) return; b.disabled = true; const list = a === 'bulk' ? activeStaff().filter(s => !cards['s_' + s.id]) : studs.filter(s => !cards['st_' + s.id]); let n = 0; for (const s of list) { a === 'bulk' ? await issueStaffCard(s.id) : await issueStudentCard(s); n++; b.textContent = `Making… ${n}/${list.length}`; } toast(`${n} cards made.`); rr(); }
+    if (a === 'askphoto') {
+      if (!confirm2(b, 'Tap again to send')) return;
+      const who = x === 's' ? activeStaff().filter(s => !photos[s.id] && !(cards['s_' + s.id] || {}).photo && realEmail(s)).map(s => s.id) : studs.filter(s => !s.photo && s.loginUid && s.email).map(s => s.loginUid);
+      for (let i = 0; i < who.length; i += 400) { const bt = writeBatch(db); for (const u of who.slice(i, i + 400)) bt.set(doc(collection(db, 'outbox')), { kind: 'photo', toUid: u, cid: S.cid, data: { loginUrl: appUrl() }, at: Date.now() }); await bt.commit(); }
+      b.textContent = 'Sent ✓'; b.disabled = true; toast(`Emailed ${who.length} ${who.length === 1 ? 'person' : 'people'}. They add their photo from Home in their login; it goes onto their card by itself.`);
+    }
     if (a === 'gcsv') csv(`gate-log-${gday}.csv`, [['Time', 'Direction', 'Name', 'Type', 'ID', 'Card'], ...glog.map(g => [new Date(g.at).toLocaleTimeString('en-IN'), g.dir === 'out' ? 'Exit' : 'Entry', g.name, g.kind, g.idNo, g.no])]);
     if (a === 'refresh') { b.disabled = true; let n = 0; if (x === 's') { for (const s of activeStaff().filter(s => cards['s_' + s.id])) { await issueStaffCard(s.id, true); n++; b.textContent = `Updating… ${n}`; } } else { for (const s of studs.filter(s => cards['st_' + s.id])) { await issueStudentCard(s, true); n++; b.textContent = `Updating… ${n}`; } } toast(`${n} cards updated. Their QR codes stay the same, so printed cards keep working.`); rr(); }
     if (a === 'given') { await updateDoc(D('idcards', x), { delivered: true, deliveredAt: Date.now(), deliveredBy: S.me.name }); cards[x].delivered = true; toast('Marked as handed over.'); rr(); }

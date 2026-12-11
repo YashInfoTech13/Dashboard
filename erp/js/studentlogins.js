@@ -1,9 +1,9 @@
 // Student logins: one per student, signed in with their Student ID (PRN, or an ID the ERP gives them) from the
 // college link or by scanning their ID card. A one-time password is emailed (if they have an email) and printed on a slip.
 import { doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612111651';
-import { nextNo, printDoc } from './money.js?v=202612111651';
-import { className, classById } from './academics.js?v=202612111651';
+import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612111653';
+import { nextNo, printDoc } from './money.js?v=202612111653';
+import { className, classById } from './academics.js?v=202612111653';
 
 export const canStudentLogins = () => { const me = S.me; return !!me && (S.isSuper || ['admin', 'subadmin', 'principal', 'hod'].includes(me.level) || (me.perms || []).some(p => p === 'admissions' || p === 'exams')); };
 export function loginsPanel(c, list) {

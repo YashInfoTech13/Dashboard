@@ -1,16 +1,17 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { shownAs } from '../core.js?v=202612111651';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111651';
-import { missingDays } from './daily.js?v=202612111651';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111651';
-import { loadInbox, inboxCount } from './approvals.js?v=202612111651';
-import { todaysClasses } from './timetable.js?v=202612111651';
-import { pendingForMe } from './leave.js?v=202612111651';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612111651';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111651';
-import { loadTasks, openCount } from './tasks.js?v=202612111651';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612111651';
-import { rr } from '../money.js?v=202612111651';
+import { shownAs } from '../core.js?v=202612111653';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612111653';
+import { missingDays } from './daily.js?v=202612111653';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612111653';
+import { loadInbox, inboxCount } from './approvals.js?v=202612111653';
+import { todaysClasses } from './timetable.js?v=202612111653';
+import { pendingForMe } from './leave.js?v=202612111653';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612111653';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612111653';
+import { loadTasks, openCount } from './tasks.js?v=202612111653';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612111653';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612111653';
+import { rr } from '../money.js?v=202612111653';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
@@ -46,6 +47,7 @@ function brief() {
 export default {
   render(el) {
     const me = S.me, T = today(), mine = entry(me.emp, T), miss = missingDays(), pct = profilePct(S.profile || {}), emptyF = ALL_FIELDS.filter(f => !filled(S.profile, f[0])).length;
+    if (!virtual() && !photoKnown()) hasPhoto().then(h => { if (!h) rr(); });
     if (obCached() === null && !virtual()) myOnboard().then(o => { if (o) rr(); });
     const obMine = obCached() && obCached().stage !== 'ready' ? obCached() : null;
     const todo = pendingForMe(), myPend = S.leaves.filter(l => l.uid === S.uid && l.status.startsWith('pending')).length;
@@ -69,7 +71,7 @@ export default {
       ${isTeacher(S.me) && !virt ? `<a class="card act" href="#attendance"><span class="sm mut">My classes</span><b>${myCls.length} class${myCls.length === 1 ? '' : 'es'}</b><span class="sm">Mark attendance · enter marks</span></a>` : ''}
       ${virt ? `<a class="card act" href="#people"><span class="sm mut">Staff</span><b>${S.staff.filter(s => s.active).length} accounts</b><span class="sm">Manage people</span></a><a class="card act" href="#classes"><span class="sm mut">Academics</span><b>${S.classes.length} classes</b><span class="sm">Classes, students, reports</span></a>` : ''}
     </div>
-    ${obMine ? selfView(obMine, true) : ''}${setupChecklist()}${moneyGlance()}${todaysClasses()}${atRisk()}
+    ${photoPrompt()}${obMine ? selfView(obMine, true) : ''}${setupChecklist()}${moneyGlance()}${todaysClasses()}${atRisk()}
     ${scope.length ? `<section class="card teamtoday"><div class="row" style="justify-content:space-between"><h2>${isApprover(me) ? 'Institute' : esc(me.dept || 'Department')} today</h2><a href="#team">Open team dashboard →</a></div>
       <div class="ttrow"><div class="ringS" style="--p:${Math.round(filed / scope.length * 100)}"><b>${filed}/${scope.length}</b></div>
       <div class="faces">${scope.slice(0, 40).map(s => `<span class="face ${entry(s.emp, T) ? 'on' : ''}" title="${esc(s.name)} · ${entry(s.emp, T) ? 'filed' : 'not filed yet'}">${av(s.emp, s.name, 36)}</span>`).join('')}</div></div></section>` : ''}

@@ -1,9 +1,9 @@
 // Roles & access — the college admin gives each person a designation, a level and the roles they work in.
 // A role switches on its modules (HR gets recruitment, joining, logins and documents end to end).
 import { writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, db, esc, LEVELS, lvlOf, isManager, activeStaff, av, showId, toast, errMsg } from '../core.js?v=202612111651';
-import { PERMS, PRESETS, pill, rr } from '../money.js?v=202612111651';
-import { pubOf } from '../data.js?v=202612111651';
+import { D, S, db, esc, LEVELS, lvlOf, isManager, activeStaff, av, showId, toast, errMsg } from '../core.js?v=202612111653';
+import { PERMS, PRESETS, pill, rr } from '../money.js?v=202612111653';
+import { pubOf } from '../data.js?v=202612111653';
 
 const DO = { hr: 'Recruitment, New staff joining, logins, documents', hrhead: 'Checks documents, approves joining step', dean: 'Approves new staff, assigns program lead', it: 'Thumb registration step', idcard: 'ID cards for staff and students, scanner',
   exams: 'Exam cell: schedule, seating, hall tickets, online tests, results', accounts: 'Fees, finance', payroll: 'Payroll', purchase: 'Purchase, vendors, assets', admissions: 'Admissions, student logins', library: 'Library, ID cards' };

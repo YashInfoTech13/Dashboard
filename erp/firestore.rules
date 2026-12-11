@@ -117,6 +117,7 @@ service cloud.firestore {
         || (isManager(request.resource.data.cid) && request.resource.data.kind in ['welcome', 'reset'])
         || (perm(request.resource.data.cid, 'hr') && request.resource.data.kind == 'welcome')
         || (slPerm(request.resource.data.cid) && request.resource.data.kind == 'swelcome')
+        || ((isManager(request.resource.data.cid) || cardRole(request.resource.data.cid)) && request.resource.data.kind == 'photo')
         || (member(request.resource.data.cid) && request.resource.data.kind in ['leave_request', 'leave_decision', 'appraisal', 'onboard', 'task', 'ticket'])));
       allow read, update, delete: if false;
     }
@@ -125,7 +126,10 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow create: if signedIn() && request.resource.data.cid is string && (isManager(request.resource.data.cid) || cardRole(request.resource.data.cid));
-      allow update: if signedIn() && (isManager(resource.data.cid) || cardRole(resource.data.cid)) && request.resource.data.cid == resource.data.cid;
+      allow update: if (signedIn() && (isManager(resource.data.cid) || cardRole(resource.data.cid)) && request.resource.data.cid == resource.data.cid)
+        // the holder can put their own new photo on their card
+        || (signedIn() && onlyKeys(['photo', 'at']) && (resource.data.get('uid', '') == request.auth.uid
+            || (resource.data.kind == 'student' && stu(resource.data.cid) && resource.data.get('sid', '') == mySid(resource.data.cid))));
       allow delete: if false;
     }
     // Issued certificates: anyone with the code on the paper can check it is genuine.
@@ -258,7 +262,8 @@ service cloud.firestore {
       match /students/{id} {
         allow read: if isStaff(cid) || (stu(cid) && id == mySid(cid));
         allow create, update: if academicLead(cid) || perm(cid, 'admissions');
-        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo']));
+        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo']))
+          || (stu(cid) && id == mySid(cid) && onlyKeys(['photo']));
         allow delete: if isManager(cid);
       }
       match /attendance/{id} { allow read: if isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
@@ -290,6 +295,7 @@ service cloud.firestore {
       match /idcards/{ref} {
         allow read: if isStaff(cid) || (stu(cid) && ref == 'st_' + mySid(cid));
         allow write: if isManager(cid) || cardRole(cid);
+        allow update: if signedIn() && onlyKeys(['photo', 'at']) && (ref == 's_' + request.auth.uid || (stu(cid) && ref == 'st_' + mySid(cid)));
       }
       match /offers/{id} { allow read: if true; allow write: if isManager(cid); }
       // ---------- Exams: offline schedule, online tests, results ----------

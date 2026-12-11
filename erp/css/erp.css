@@ -677,3 +677,5 @@ label.btn.up{cursor:pointer;display:inline-flex;align-items:center}label.btn.up.
 .idlogin .idtop h1{margin:0}.idlogin .idtop .clogo.big{width:52px;height:52px}
 .idlogin .idtop p.sm{color:#B9C6E8}
 @media(max-width:860px){#g-login .gcard.ticket.idlogin{max-width:460px;padding:0}.lanyard .strap{display:none}.lanyard{padding-top:34px}.lanyard .clip{top:22px}}
+
+.photoask{display:flex;gap:16px;align-items:flex-start;border-left:5px solid #2F6FED;margin-bottom:16px}.pa-ic{font-size:30px;line-height:1}

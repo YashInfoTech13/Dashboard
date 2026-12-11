@@ -1,14 +1,15 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111651';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111651';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111651';
-import { myCard, myCardHtml } from './idcards.js?v=202612111651';
-import { loadOffers } from '../cardkit.js?v=202612111651';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111651';
-import { ticket, dd } from './examcell.js?v=202612111651';
-import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612111651';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612111653';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612111653';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612111653';
+import { myCard, myCardHtml } from './idcards.js?v=202612111653';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612111653';
+import { loadOffers } from '../cardkit.js?v=202612111653';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612111653';
+import { ticket, dd } from './examcell.js?v=202612111653';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612111653';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
@@ -21,11 +22,12 @@ export default {
   render(el) {
     const v = S.view, me = S.me;
     if (v === 'my') {
+      if (!photoKnown()) hasPhoto().then(h => { if (!h) rr(); });
       const card = once('card', myCard), offs = once('offers', () => loadOffers(S.cid, 'student')), t = once('tests', studentTests), ex = once('exams', loadExams);
       const open = t ? t.ts.filter(x => Date.now() >= x.start && Date.now() <= x.end && !(t.mine[x.id] || {}).submittedAt) : [];
       const next = ex ? ex.flatMap(e => (e.papers || []).filter(p => p.classId === me.classId && p.date >= today()).map(p => ({ ...p, e: e.name }))).sort((a, b) => a.date.localeCompare(b.date))[0] : null;
       el.innerHTML = `<div class="vhead"><div><h1>Hello, ${esc(me.name.split(' ')[0])}</h1><p class="mut">${esc(className(cls()))}${me.roll ? ' · Roll ' + esc(me.roll) : ''}</p></div></div>
-        ${open.length ? `<div class="card hl"><b>${open.length} online test${open.length > 1 ? 's are' : ' is'} open now.</b> <a class="btn pri" href="#mytests">Take ${open.length > 1 ? 'them' : 'it'}</a></div>` : ''}
+        ${photoPrompt()}${open.length ? `<div class="card hl"><b>${open.length} online test${open.length > 1 ? 's are' : ' is'} open now.</b> <a class="btn pri" href="#mytests">Take ${open.length > 1 ? 'them' : 'it'}</a></div>` : ''}
         ${next ? `<div class="card"><b>Next exam:</b> ${esc(next.sub)} ${esc(next.subName || '')} on ${fmt(next.date, { weekday: 'long', day: 'numeric', month: 'short' })}, ${esc(next.session)} <a href="#myexams">Hall ticket</a></div>` : ''}
         <div class="cards2"><div>${card === undefined ? loading : myCardHtml(card, (offs || []))}</div><div class="card"><h3 style="margin-top:0">Quick links</h3><ul class="qlinks"><li><a href="#mytests">Online tests in the ERP</a></li><li><a href="${esc(dd().exam)}" target="_blank" rel="noopener">Proctored exams on Exam DivyaDrishti ↗</a></li><li><a href="#myresults">Results and attendance</a></li><li><a href="#myfees">Fees</a></li><li><a href="#mycerts">Ask for a bonafide or other certificate</a></li><li><a href="#myhelp">Helpdesk and grievances</a></li></ul></div></div>`;
       return;
@@ -75,6 +77,7 @@ async function loadAtt() {
   let present = 0; for (const s of ss) { const p = !s.absent.has(S.me.sid); present += p; bySub[s.sub] = bySub[s.sub] || { p: 0, n: 0 }; bySub[s.sub].n++; bySub[s.sub].p += p; }
   return { total: ss.length, present, p: pct(present, ss.length), bySub };
 }
+document.addEventListener('erp-photo', () => { delete cache.card; delete cache.stu; });
 export const resetPortal = () => { for (const k in cache) delete cache[k]; };
 
 document.addEventListener('click', async e => {

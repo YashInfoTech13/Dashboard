@@ -150,7 +150,7 @@ function loginBox_(empId, email, pw, student) {
 }
 function steps_(existing) {
   if (existing) return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the password you already use.</li><li>Forgot it? Use <b>Forgot ID or password</b> on the login page.</li></ol>';
-  return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the one-time password.</li><li>Choose your own password. The one-time password stops working after that.</li></ol>';
+  return '<ol style="padding-left:20px;margin:18px 0 0;line-height:1.7"><li>Open your login page with the button below.</li><li>Sign in with your Employee ID or email and the one-time password.</li><li>Choose your own password. The one-time password stops working after that.</li><li>On <b>Home</b>, add your photo for your ID card.</li></ol>';
 }
 function realEmail_(st) { const e = (st && (st.email || st.authEmail)) || ''; return e && e.indexOf('@' + LOGIN_DOMAIN) < 0 ? e : ''; }
 function esc_(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -184,6 +184,10 @@ function outbox_() {
           '<p style="margin:0 0 14px">Your student login at <b>' + esc_(d.college || S.collegeName) + '</b> is ready. You will see your ID card, timetable, online tests, exams and hall ticket, results, attendance and fees.</p>'
           + loginBox_(d.idNo, to, d.tempPw, true) + '<p style="margin:14px 0 0">You can also scan the QR on your ID card and sign in under it. At first sign-in you choose your own password.</p>'), S);
         else if (m.kind === 'onboard') onboardMail_(to, d, S);
+        else if (m.kind === 'photo') send_(to, 'Add your photo for your ' + S.orgName + ' ID card', shell_(S, 'Your ID card needs your photo',
+          '<p>Hi ' + esc_(String(st.name || '').split(' ')[0]) + ', your new smart ID card is ready except for one thing: your photo.</p>'
+          + '<ol style="padding-left:20px;line-height:1.7"><li>Sign in with the button below (on your phone is easiest).</li><li>On <b>Home</b>, tap <b>Take or choose a photo</b>.</li><li>Use a clear face photo, like a passport photo: plain background, no cap or sunglasses.</li></ol>'
+          + '<p>It goes straight onto your ID card. Your card’s QR stays the same.</p>'), S);
         else if (m.kind === 'ticket') send_(to, (d.action === 'resolved' ? 'Resolved: ' : 'Reply on ') + (d.no || 'your ticket') + ' · ' + d.title, shell_(S, d.action === 'resolved' ? 'Your ticket is resolved' : 'New reply on your ticket',
           '<p><b>' + esc_(d.title) + '</b> (' + esc_(d.no || '') + ')</p>' + (d.note ? '<p style="background:#F4F6FB;padding:10px 12px;border-radius:8px">“' + esc_(d.note) + '”</p>' : '') + '<p>Open <b>Helpdesk</b> in the ERP' + (d.action === 'resolved' ? ' to confirm it is fixed, or reopen it.' : ' to reply.') + '</p>'), S);
         else if (m.kind === 'task') send_(to, d.action === 'done' ? 'Task completed: ' + d.title : 'New task for you: ' + d.title, shell_(S, d.action === 'done' ? 'Task completed ✓' : 'A task has been assigned to you',
