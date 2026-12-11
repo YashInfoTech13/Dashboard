@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612111705';
+import qrcode from './vendor/qrcode.js?v=202612111736';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -34,18 +34,23 @@ export function cardFront(c, col = {}) {
     <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
     <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }
-export function cardBack(c, col = {}, offers = []) {
+export function cardBack(c, col = {}) {
   const k = KINDS[c.kind] || KINDS.staff, em = c.em || {}; // offers are not printed on the card; they open from the scan page
   const digits = x => String(x || '').replace(/\D/g, ''), sameAsPhone = em.name && digits(em.name).length >= 6 && digits(em.name) === digits(em.phone);
   const who = sameAsPhone ? '' : em.name || '', rel = em.rel && !/^(own|self)$/i.test(em.rel) ? em.rel : '';
+  const issued = c.at ? new Date(c.at).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) : '';
+  const row = (t, v) => v ? `<div><dt>${t}</dt><dd>${esc(v)}</dd></div>` : '';
   return `<div class="idc idc-b" style="--kc:${k.c}"><div class="idc-in">
     <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-em"><b class="idc-bh">In an emergency</b>
+    <section class="idc-em"><b class="idc-bh">In an emergency</b>
       <div class="idc-emg"><span class="idc-bl${c.blood ? '' : ' none'}"><i>Blood group</i><b>${esc(c.blood || 'Not given')}</b></span>
-        <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2">${esc(em.phone || 'Not given')}</b></span></div>
-      ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</div>
-    <ul class="idc-rules"><li>This card is the property of ${esc(col.short || col.name || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
-    <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p>
+        <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2${em.phone ? '' : ' none'}">${esc(em.phone || 'Not given')}</b></span></div>
+      ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</section>
+    <section class="idc-hold"><b class="idc-bh sm">Card holder</b><dl>
+      ${row(c.kind === 'student' ? 'Student ID' : 'Employee ID', c.idNo)}${row(c.kind === 'student' ? 'Class' : 'Department', c.kind === 'student' ? c.role : c.dept)}
+      ${row('Card number', c.no)}${row('Issued', issued)}${row('Valid till', c.valid)}</dl></section>
+    <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(col.short || col.name || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
+      <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p></section>
     <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
 }
 
@@ -72,19 +77,19 @@ export const CARD_CSS = `
 .idc-qr{width:27cqw;margin-left:auto;flex:none}.idc-qr svg{width:100%;height:auto;display:block}
 .idc-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:2cqw;padding:2.8cqw 7cqw 3.4cqw;background:#0F1E4A;color:#C9D4F2;font-size:3.6cqw;white-space:nowrap}.idc-foot span{flex:none}.idc-no{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em}
 .idc-kind{background:var(--kc);color:#0F1E4A;font-weight:800;border-radius:1.4cqw;padding:.6cqw 2.4cqw;font-size:3.8cqw}
-.idc-b .idc-in{padding-top:15cqw;gap:2.4cqw;align-items:stretch;text-align:left}
-.idc-bh{font-size:5.4cqw;color:#0F1E4A}.idc-bh.sm{font-size:4.4cqw;margin-top:1cqw}
-.idc-em{border:.6cqw solid #F3C7CB;background:#FFF5F5;border-radius:3cqw;padding:3cqw}
-.idc-emg{display:grid;grid-template-columns:auto 1fr;gap:3.5cqw;margin-top:2cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
-.idc-bl b{font-size:11cqw;line-height:1;color:#C2333B;font-weight:800}.idc-bl.none b{font-size:4.4cqw;color:#7A86A8;font-weight:600;line-height:1.3}
-.idc-emg b{font-size:4.8cqw;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.idc-emg small{font-size:3.6cqw;color:#7A86A8}.idc-emg .idc-ph2{font:700 5.2cqw/1.2 ui-monospace,Menlo,monospace;color:#0F1E4A}
-.idc-med{margin:2cqw 0 0;font-size:3.8cqw;line-height:1.3}
+.idc-b .idc-in{padding-top:13.5cqw;gap:2.2cqw;align-items:stretch;text-align:left;justify-content:space-between}
+.idc-bh{font-size:4.8cqw;color:#0F1E4A}.idc-bh.sm{font-size:4.4cqw;margin-top:1cqw}
+.idc-em{border:.6cqw solid #F3C7CB;background:#FFF5F5;border-radius:3cqw;padding:2.4cqw 3cqw}
+.idc-emg{display:grid;grid-template-columns:auto 1fr;gap:3.5cqw;margin-top:1.4cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
+.idc-bl b{font-size:9.5cqw;line-height:1;color:#C2333B;font-weight:800}.idc-bl.none b{font-size:4.4cqw;color:#7A86A8;font-weight:600;line-height:1.3}
+.idc-emg b{font-size:4.8cqw;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.idc-emg small{font-size:3.6cqw;color:#7A86A8}.idc-emg .idc-ph2{font:700 5.2cqw/1.2 ui-monospace,Menlo,monospace;color:#0F1E4A}.idc-emg .idc-ph2.none{font:600 4.4cqw/1.3 inherit;font-family:inherit;color:#7A86A8}
+.idc-med{margin:1.4cqw 0 0;font-size:3.5cqw;line-height:1.3}
 .idc-off{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.6cqw}
 .idc-off li{font-size:3.8cqw;line-height:1.25;padding:1.8cqw 2.4cqw;border-radius:2cqw;background:#F4F6FB;border-left:1.2cqw solid var(--kc)}
 .idc-off i{font-style:normal;font-weight:700;color:#0F1E4A}
 .idc-none{font-size:3.8cqw;color:#4A5578;margin:0}
-.idc-rules{margin:auto 0 0;padding-left:4cqw;font-size:3.3cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.8cqw}.idc-ret{font-size:3.3cqw;color:#5A6688;margin:0;line-height:1.35}
-.idc-sig{display:flex;justify-content:space-between;font-size:3.2cqw;color:#7A86A8;padding:5cqw 0 6cqw}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
+.idc-hold dl{display:grid;grid-template-columns:auto 1fr;gap:.8cqw 4cqw;margin:1.4cqw 0 0;font-size:3.5cqw}.idc-hold dl div{display:contents}.idc-hold dt{color:#7A86A8}.idc-hold dd{margin:0;font-weight:700;color:#14203F;text-align:right;overflow-wrap:anywhere}.idc-hold{border-top:.4cqw solid #E3E8F4;border-bottom:.4cqw solid #E3E8F4;padding:2cqw 0 2.2cqw}.idc-foot2{display:flex;flex-direction:column;gap:1.4cqw}.idc-rules{margin:0;padding-left:4cqw;font-size:3.15cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.5cqw;text-align:justify;hyphens:auto}.idc-ret{font-size:3.15cqw;color:#5A6688;margin:0;line-height:1.35;text-align:justify;hyphens:auto}
+.idc-sig{display:flex;justify-content:space-between;font-size:3.1cqw;color:#7A86A8;padding:3cqw 0 5cqw;flex:none}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
 `;
 // Inject the card styles once into any page that shows cards.
 export function cardStyles() { if (typeof document === 'undefined' || document.getElementById('idcCss')) return; const s = document.createElement('style'); s.id = 'idcCss'; s.textContent = CARD_CSS; document.head.appendChild(s); }
