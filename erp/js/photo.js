@@ -1,8 +1,8 @@
 // "Add your photo for your ID card" — staff and students add (or change) their own photo from their login.
 // It is saved to their documents (staff) or student record, and put straight onto their ID card: same card, same QR.
 import { doc, getDoc, setDoc, updateDoc, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg } from './core.js?v=202612112342';
-import { thumb, prepare } from './files.js?v=202612112342';
+import { C, D, S, db, esc, toast, errMsg } from './core.js?v=202612120947';
+import { thumb, prepare } from './files.js?v=202612120947';
 
 let state = null; // { has: bool } once known
 export async function hasPhoto() {

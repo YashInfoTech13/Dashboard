@@ -1,54 +1,54 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612112342';
-import { shownAs } from './core.js?v=202612112342';
-import { startData, pubOf } from './data.js?v=202612112342';
-import { okLogo } from './logo.js?v=202612112342';
-import './cmdk.js?v=202612112342';
-import { resetInsights } from './insights.js?v=202612112342';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612112342';
-import home from './views/home.js?v=202612112342';
-import daily, { bindRerender } from './views/daily.js?v=202612112342';
-import team from './views/team.js?v=202612112342';
-import profile from './views/profile.js?v=202612112342';
-import leave from './views/leave.js?v=202612112342';
-import notices from './views/notices.js?v=202612112342';
-import directory from './views/directory.js?v=202612112342';
-import people from './views/people.js?v=202612112342';
-import settings from './views/settings.js?v=202612112342';
-import { navHtml, bindNav } from './nav.js?v=202612112342';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612112342';
-import platform from './views/platform.js?v=202612112342';
-import students from './views/students.js?v=202612112342';
-import classes from './views/classes.js?v=202612112342';
-import attendance from './views/attendance.js?v=202612112342';
-import marks from './views/marks.js?v=202612112342';
-import reports from './views/reports.js?v=202612112342';
-import appraisal from './views/appraisal.js?v=202612112342';
-import fees from './views/fees.js?v=202612112342';
-import finance from './views/finance.js?v=202612112342';
-import payroll, { payslips } from './views/payroll.js?v=202612112342';
-import purchase from './views/purchase.js?v=202612112342';
-import mentoring from './views/mentoring.js?v=202612112342';
-import experts from './views/experts.js?v=202612112342';
-import approvals from './views/approvals.js?v=202612112342';
-import timetable from './views/timetable.js?v=202612112342';
-import admissions from './views/admissions.js?v=202612112342';
-import library from './views/library.js?v=202612112342';
-import recruitment from './views/recruitment.js?v=202612112342';
-import { canFin, canPay, seesMoney, has } from './money.js?v=202612112342';
-import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612112342';
-import documents from './views/documents.js?v=202612112342';
-import idcards from './views/idcards.js?v=202612112342';
-import roles from './views/roles.js?v=202612112342';
-import examcell from './views/examcell.js?v=202612112342';
-import tests from './views/tests.js?v=202612112342';
-import tasks from './views/tasks.js?v=202612112342';
-import helpdesk from './views/helpdesk.js?v=202612112342';
-import feedback from './views/feedback.js?v=202612112342';
-import certs from './views/certs.js?v=202612112342';
-import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612112342';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612120947';
+import { shownAs } from './core.js?v=202612120947';
+import { startData, pubOf } from './data.js?v=202612120947';
+import { okLogo } from './logo.js?v=202612120947';
+import './cmdk.js?v=202612120947';
+import { resetInsights } from './insights.js?v=202612120947';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612120947';
+import home from './views/home.js?v=202612120947';
+import daily, { bindRerender } from './views/daily.js?v=202612120947';
+import team from './views/team.js?v=202612120947';
+import profile from './views/profile.js?v=202612120947';
+import leave from './views/leave.js?v=202612120947';
+import notices from './views/notices.js?v=202612120947';
+import directory from './views/directory.js?v=202612120947';
+import people from './views/people.js?v=202612120947';
+import settings from './views/settings.js?v=202612120947';
+import { navHtml, bindNav } from './nav.js?v=202612120947';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612120947';
+import platform from './views/platform.js?v=202612120947';
+import students from './views/students.js?v=202612120947';
+import classes from './views/classes.js?v=202612120947';
+import attendance from './views/attendance.js?v=202612120947';
+import marks from './views/marks.js?v=202612120947';
+import reports from './views/reports.js?v=202612120947';
+import appraisal from './views/appraisal.js?v=202612120947';
+import fees from './views/fees.js?v=202612120947';
+import finance from './views/finance.js?v=202612120947';
+import payroll, { payslips } from './views/payroll.js?v=202612120947';
+import purchase from './views/purchase.js?v=202612120947';
+import mentoring from './views/mentoring.js?v=202612120947';
+import experts from './views/experts.js?v=202612120947';
+import approvals from './views/approvals.js?v=202612120947';
+import timetable from './views/timetable.js?v=202612120947';
+import admissions from './views/admissions.js?v=202612120947';
+import library from './views/library.js?v=202612120947';
+import recruitment from './views/recruitment.js?v=202612120947';
+import { canFin, canPay, seesMoney, has } from './money.js?v=202612120947';
+import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612120947';
+import documents from './views/documents.js?v=202612120947';
+import idcards from './views/idcards.js?v=202612120947';
+import roles from './views/roles.js?v=202612120947';
+import examcell from './views/examcell.js?v=202612120947';
+import tests from './views/tests.js?v=202612120947';
+import tasks from './views/tasks.js?v=202612120947';
+import helpdesk from './views/helpdesk.js?v=202612120947';
+import feedback from './views/feedback.js?v=202612120947';
+import certs from './views/certs.js?v=202612120947';
+import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612120947';
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal, mynotices: portal, myfeedback: portal, myhelp: helpdesk, mycerts: certs, helpdesk, feedback, certs };
 // [key, label, icon, who]
@@ -94,7 +94,9 @@ let clockT = 0;
 async function loadCollegesPublic() {
   loginCid = urlCid();
   const lg = $('#liLogo'), bl = $('#boardLink2');
-  const pulse = items => { $('#liPulse').innerHTML = items.map(([k, v]) => `<li><b>${esc(v)}</b><span>${esc(k)}</span></li>`).join(''); };
+  // Live status console: lines appear one after another, like a system coming online.
+  const pulse = (items, again) => { const el = $('#liPulse'); if (!el) return; el.classList.toggle('again', !!again);
+    el.innerHTML = `<li class="ph" aria-hidden="true"><i></i><i></i><i></i><span>campus.status</span></li>` + items.map(([k, v], n) => `<li style="--n:${n}"><span class="pr" aria-hidden="true">›</span><span class="k">${esc(k)}</span><b>${esc(v)}</b><em aria-hidden="true">✓</em></li>`).join('') + `<li class="cur" style="--n:${items.length}" aria-hidden="true"><span class="pr">›</span><span class="caret"></span></li>`; };
   const clock = () => flapRow($('#fl4'), new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }), 5);
   const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
   clearInterval(clockT); clock(); clockT = setInterval(clock, 15000);
@@ -109,7 +111,7 @@ async function loadCollegesPublic() {
     $('#liNote').hidden = false;
     lg.hidden = false; lg.src = '../img/ylogo.jpg';
     if (bl) bl.hidden = true;
-    pulse([['modules running', '30+'], ['sign-in', 'ID card or password'], ['today', today()]]);
+    pulse([['Yash network', 'online'], ['Modules running', '30+'], ['Today', today()], ['Sign-in', 'ID card or password']]);
   };
   if (!loginCid) { main(); return; }
   document.body.classList.remove('mainlogin');
@@ -126,12 +128,12 @@ async function loadCollegesPublic() {
     lg.hidden = !okLogo(c.logo); if (!lg.hidden) lg.src = c.logo;
     if (bl) { bl.hidden = false; bl.href = 'board.html?c=' + encodeURIComponent(c.id); }
     document.title = c.name + ' · Sign in';
-    pulse([['today', today()], ['staff log', '…'], ['sign-in', 'ID card or password']]);
+    pulse([['Connecting', (c.short || c.name) + ' · secure'], ['Modules online', '30+'], ['Today', today()], ['Sign-in', 'ID card or password']]);
     try {
       const [ro, td] = await Promise.all([getDocs(collection(db, 'colleges', c.id, 'roster')), getDoc(doc(db, 'colleges', c.id, 'days', ymdIST()))]);
       const act = ro.docs.map(d => d.data()).filter(r => r.active !== false), fd = td.exists() ? td.data() : {};
       const n = act.filter(r => fd[r.emp]).length;
-      pulse([['today', today()], ['staff log filed', `${n} / ${act.length}`], ['sign-in', 'ID card or password']]);
+      pulse([['Connecting', (c.short || c.name) + ' · secure'], ['Modules online', '30+'], ['Staff log today', `${n} / ${act.length} filed`], ['Sign-in', 'ID card or password']], true);
     } catch (_) {}
   } catch (_) { main(); }
 }

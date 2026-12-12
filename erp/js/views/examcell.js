@@ -1,10 +1,10 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
 import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612112342';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612112342';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612112342';
-import { qrSvg, cardBase } from '../cardkit.js?v=202612112342';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612120947';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612120947';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612120947';
+import { qrSvg, cardBase } from '../cardkit.js?v=202612120947';
 
 export const canExam = () => has('exams') || isApprover(S.me);
 export const DD_DEFAULT = { exam: 'https://proctorx-demo.onrender.com/sit', evaluate: 'https://proctorx-demo.onrender.com/sit/evaluate', site: 'https://yashinfotech13.github.io/AI-Proctoring-/' };

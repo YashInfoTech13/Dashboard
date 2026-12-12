@@ -1,7 +1,7 @@
 // Login page: the ERP's modules orbit the sign-in card and send pulses into it (the card is the key to all of them),
 // the card tilts toward the pointer, and the "Scan ID card" tab reads the card's QR to fill in the ID.
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db } from './core.js?v=202612112342';
+import { db } from './core.js?v=202612120947';
 
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = s => document.querySelector(s);
@@ -67,8 +67,16 @@ if (card && !still && matchMedia('(hover: hover)').matches) {
   $('#g-login').addEventListener('pointermove', e => {
     const r = card.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / innerWidth, y = (e.clientY - r.top - r.height / 2) / innerHeight;
     card.style.transform = `rotateY(${(x * 10).toFixed(2)}deg) rotateX(${(-y * 8).toFixed(2)}deg)`;
+    card.style.setProperty('--hx', (50 + x * 120).toFixed(1) + '%'); card.style.setProperty('--hy', (50 + y * 120).toFixed(1) + '%');
   });
   $('#g-login').addEventListener('pointerleave', () => { card.style.transform = ''; });
+}
+/* ---------- pointer spotlight over the dot grid ---------- */
+const gl = $('#g-login');
+if (gl && !still && matchMedia('(hover: hover)').matches) {
+  let raf = 0;
+  gl.addEventListener('pointermove', e => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; gl.style.setProperty('--mx', e.clientX + 'px'); gl.style.setProperty('--my', e.clientY + 'px'); gl.classList.add('lit'); }); });
+  gl.addEventListener('pointerleave', () => gl.classList.remove('lit'));
 }
 
 /* ---------- Password / Scan ID card ---------- */

@@ -714,3 +714,23 @@ label.btn.up{cursor:pointer;display:inline-flex;align-items:center}label.btn.up.
 .msgrid a .nb{margin-left:auto;position:static}
 html.msopen,html.msopen body{overflow:hidden}
 .tkt{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 12px}.tkt .tkh{flex:1 1 220px;min-width:0;text-align:left;white-space:normal;padding:0}.tkt .tkh b,.tkt .tkh span{display:block;overflow-wrap:anywhere}.tkt .tkd{flex-basis:100%}
+
+/* ===== Login, more technical: live status console, pointer-lit dot grid, holographic card ===== */
+#g-login.station:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background-image:radial-gradient(#9FB6FF 1px,transparent 1.4px);background-size:26px 26px;opacity:.07;
+  -webkit-mask-image:radial-gradient(520px circle at var(--mx,70%) var(--my,40%),#000 0,transparent 70%);mask-image:radial-gradient(520px circle at var(--mx,70%) var(--my,40%),#000 0,transparent 70%);transition:opacity .4s}
+#g-login.station.lit:before{opacity:.32}
+.pulse{display:block;max-width:470px;padding:0 0 12px;border-radius:14px;background:#08122DCC;border:1px solid #ffffff1f;box-shadow:0 18px 50px -24px #000;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:500 14px/1.6 var(--mono);overflow:hidden}
+.pulse li{display:flex;align-items:baseline;gap:10px;padding:2px 16px;border:0;background:none;backdrop-filter:none;flex-direction:row;border-radius:0;opacity:0;animation:boot .35s ease-out forwards;animation-delay:calc(.25s + var(--n,0) * .42s)}
+.pulse li.ph{opacity:1;animation:none;gap:6px;align-items:center;padding:9px 14px;margin-bottom:8px;background:#ffffff0d;border-bottom:1px solid #ffffff14}
+.pulse li.ph i{width:9px;height:9px;border-radius:50%;background:#E5397A}.pulse li.ph i:nth-child(2){background:#F2B705}.pulse li.ph i:nth-child(3){background:#2BD69A}
+.pulse li.ph span{margin-left:8px;font-size:12px;color:#8E9BC4;letter-spacing:.04em}
+.pulse .pr{color:#5CE1E6}.pulse .k{color:#C3CEEE;flex:none}.pulse b{font:600 14px/1.6 var(--mono);color:#F2B705;margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.pulse em{font-style:normal;color:#2BD69A;flex:none}
+.pulse .caret{display:inline-block;width:9px;height:16px;background:#5CE1E6;vertical-align:-2px;animation:caret 1s steps(1) infinite}
+.pulse.again li:not(.ph){animation-delay:calc(var(--n,0) * .06s)}
+@keyframes boot{from{opacity:0;transform:translateX(-6px);clip-path:inset(0 100% 0 0)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0)}}
+@keyframes caret{50%{opacity:0}}
+#g-login .gcard.idlogin:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:3;mix-blend-mode:soft-light;opacity:.55;
+  background:radial-gradient(420px 300px at var(--hx,30%) var(--hy,20%),#ffffffaa,transparent 60%),linear-gradient(115deg,transparent 30%,#7BE0FF33 42%,#FF7BD533 50%,#FFE27B33 58%,transparent 70%);background-size:100% 100%,220% 220%;background-position:0 0,var(--hx,30%) var(--hy,20%)}
+@media(max-width:860px){.pulse{font-size:13px}.pulse b{font-size:13px}}
+@media (prefers-reduced-motion:reduce){.pulse li{opacity:1;animation:none}.pulse .caret{animation:none}#g-login.station:before{display:none}}
