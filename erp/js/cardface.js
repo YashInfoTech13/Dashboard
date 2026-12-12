@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612121038';
+import qrcode from './vendor/qrcode.js?v=202612121332';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -66,15 +66,17 @@ export const CARD_CSS = `
 .idc:after{content:"";position:absolute;left:0;right:0;top:31%;height:1.6cqw;background:var(--kc)}
 .idc-b:before{height:9cqw}.idc-b:after{top:9cqw}
 .idc-slot{position:absolute;top:3.4cqw;left:50%;width:20cqw;height:3.6cqw;margin-left:-10cqw;border-radius:9cqw;background:#fff;opacity:.92;z-index:2}
-.idc-top{position:relative;z-index:1;display:grid;grid-template-columns:18cqw 1fr 18cqw;align-items:center;gap:2.6cqw;color:#fff;width:calc(100% + 4cqw);margin:0 -2cqw}
-.idc-tile{width:18cqw;height:18cqw;border-radius:3.4cqw;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 .5cqw rgba(255,255,255,.18)}
-.idc-tile>img{width:100%;height:100%;object-fit:contain;padding:1cqw;box-sizing:border-box}
-.idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:5.4cqw;width:100%;height:100%}
-.idc-pow{justify-content:center;gap:1.4cqw;padding:1.4cqw .6cqw;box-sizing:border-box}.idc-pow i{font-style:normal;font-weight:700;font-size:1.8cqw;line-height:1;color:#0F1E4A;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.idc-pow img{width:100%;height:auto;max-height:12cqw;object-fit:contain;flex:1;min-height:0}
+.idc-top{position:static;width:100%;color:#fff;text-align:center}
+.idc-org{position:relative;z-index:1;min-width:0;min-height:18cqw;display:flex;flex-direction:column;justify-content:center}.idc-org b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:5.6cqw;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}.idc-org span{display:block;margin-top:1cqw;font-size:3.4cqw;color:#B9C6E8;letter-spacing:.04em}
+.idc-org.lg b{font-size:4.6cqw}.idc-org.xl b{font-size:3.8cqw}
+/* College logo and "Powered by" logo: round badges sitting on the coloured line, either side of the photo */
+.idc-tile{position:absolute;top:37.5cqw;z-index:2;width:20cqw;height:20cqw;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1.2cqw #fff,0 2cqw 4cqw -1cqw rgba(15,30,74,.45)}
+.idc-top>.idc-tile:first-child{left:5cqw}.idc-top>.idc-tile:last-child{right:5cqw}
+.idc-tile>img{width:100%;height:100%;object-fit:contain;padding:2.2cqw;box-sizing:border-box}
+.idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:6cqw;width:100%;height:100%}
+.idc-pow{justify-content:center;gap:.6cqw;padding:3.6cqw 1.4cqw 3cqw;box-sizing:border-box}.idc-pow i{font-style:normal;font-weight:700;font-size:1.7cqw;line-height:1;color:#0F1E4A;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.idc-pow img{width:100%;height:auto;max-height:10cqw;object-fit:contain;flex:1;min-height:0}
 .idc-void{visibility:hidden}
-.idc-org.lg b{font-size:4.4cqw}.idc-org.xl b{font-size:3.7cqw}.idc-org b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.idc-org{text-align:center;min-width:0}.idc-org b{display:block;font-size:5.2cqw;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}.idc-org span{display:block;margin-top:1cqw;font-size:3.4cqw;color:#B9C6E8;letter-spacing:.04em}
-.idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:6cqw}
+.idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:5cqw}
 .idc-ph img{width:100%;height:100%;object-fit:cover}.idc-ph span{font-size:13cqw;font-weight:800;color:#0F1E4A}
 .idc-tx{display:flex;flex-direction:column;gap:.6cqw;margin-top:3.4cqw;width:100%}
 .idc-tx span{font-size:4.6cqw;color:#4A5578;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
