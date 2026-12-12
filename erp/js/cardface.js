@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612121008';
+import qrcode from './vendor/qrcode.js?v=202612121038';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -33,8 +33,7 @@ export function cardFront(c, col = {}) {
   const k = KINDS[c.kind] || KINDS.staff;
   return `<div class="idc idc-f" style="--kc:${k.c}"><div class="idc-in">
     <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-top">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}<div><b>${esc(cardName(col))}</b><span>${esc(col.city || '')}</span></div></div>
-    ${okImg(powerOf(col)) ? `<div class="idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></div>` : ''}
+    <div class="idc-top"><span class="idc-tile">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}</span><div class="idc-org${cardName(col).length > 44 ? ' xl' : cardName(col).length > 30 ? ' lg' : ''}"><b>${esc(cardName(col))}</b>${col.city ? `<span>${esc(col.city)}</span>` : ''}</div>${okImg(powerOf(col)) ? `<span class="idc-tile idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></span>` : '<span class="idc-tile idc-void" aria-hidden="true"></span>'}</div>
     <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
     <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
     <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid && showValid(col) ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
@@ -61,17 +60,20 @@ export function cardBack(c, col = {}) {
 }
 
 export const CARD_CSS = `
-.idc-pow{position:absolute;right:4cqw;top:31.5cqw;width:25cqw;z-index:2;display:flex;flex-direction:column;align-items:center;gap:.8cqw}.idc-pow i{font-style:normal;font-size:2.5cqw;line-height:1;color:#B9C6E8;letter-spacing:.06em;text-transform:uppercase}.idc-pow img{display:block;width:100%;height:auto;background:#fff;border-radius:1.6cqw;padding:.9cqw 1.2cqw;box-sizing:border-box}
 .idc{container-type:inline-size;width:100%;max-width:300px;aspect-ratio:54/85.6;border-radius:5.5%/3.5%;background:#fff;color:#14203F;box-shadow:0 1px 0 #D7DEEF,0 14px 34px -16px rgba(15,30,74,.5);overflow:hidden;position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .idc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12cqw 7cqw 0;text-align:center}.idc-f .idc-in{padding-bottom:12cqw}
 .idc:before{content:"";position:absolute;left:0;right:0;top:0;height:31%;background:#0F1E4A}
 .idc:after{content:"";position:absolute;left:0;right:0;top:31%;height:1.6cqw;background:var(--kc)}
 .idc-b:before{height:9cqw}.idc-b:after{top:9cqw}
 .idc-slot{position:absolute;top:3.4cqw;left:50%;width:20cqw;height:3.6cqw;margin-left:-10cqw;border-radius:9cqw;background:#fff;opacity:.92;z-index:2}
-.idc-top{position:relative;z-index:1;display:flex;align-items:center;gap:3cqw;color:#fff;text-align:left;width:100%}
-.idc-top img,.idc-mono{width:13cqw;height:13cqw;object-fit:contain;border-radius:2.6cqw;flex:none;background:#fff}
-.idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:5cqw}
-.idc-top b{display:block;font-size:5.8cqw;line-height:1.08;letter-spacing:-.01em}.idc-top span{font-size:4cqw;color:#B9C6E8}
+.idc-top{position:relative;z-index:1;display:grid;grid-template-columns:18cqw 1fr 18cqw;align-items:center;gap:2.6cqw;color:#fff;width:calc(100% + 4cqw);margin:0 -2cqw}
+.idc-tile{width:18cqw;height:18cqw;border-radius:3.4cqw;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 .5cqw rgba(255,255,255,.18)}
+.idc-tile>img{width:100%;height:100%;object-fit:contain;padding:1cqw;box-sizing:border-box}
+.idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:5.4cqw;width:100%;height:100%}
+.idc-pow{justify-content:center;gap:1.4cqw;padding:1.4cqw .6cqw;box-sizing:border-box}.idc-pow i{font-style:normal;font-weight:700;font-size:1.8cqw;line-height:1;color:#0F1E4A;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.idc-pow img{width:100%;height:auto;max-height:12cqw;object-fit:contain;flex:1;min-height:0}
+.idc-void{visibility:hidden}
+.idc-org.lg b{font-size:4.4cqw}.idc-org.xl b{font-size:3.7cqw}.idc-org b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.idc-org{text-align:center;min-width:0}.idc-org b{display:block;font-size:5.2cqw;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}.idc-org span{display:block;margin-top:1cqw;font-size:3.4cqw;color:#B9C6E8;letter-spacing:.04em}
 .idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:6cqw}
 .idc-ph img{width:100%;height:100%;object-fit:cover}.idc-ph span{font-size:13cqw;font-weight:800;color:#0F1E4A}
 .idc-tx{display:flex;flex-direction:column;gap:.6cqw;margin-top:3.4cqw;width:100%}

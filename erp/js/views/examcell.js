@@ -1,10 +1,10 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
 import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612121008';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612121008';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612121008';
-import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612121008';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612121038';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612121038';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612121038';
+import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612121038';
 
 export const canExam = () => has('exams') || isApprover(S.me);
 // Exam DivyaDrishti links follow each college: <exam server>/<college's exam code>. The server is set once for the network
