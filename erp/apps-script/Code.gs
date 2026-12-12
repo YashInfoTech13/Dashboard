@@ -78,7 +78,7 @@ const mine_ = cid => senderOf_(cid) === me_();
 function settings_(cid) {
   if (!cid) return { cid: '', orgName: 'Yash', collegeName: 'the Yash ERP network', appUrl: APP_URL, reminderHour: 19, holidays: [], leaveTypes: [], active: true };
   const s = get_(cid ? 'colleges/' + cid + '/settings/main' : 'settings/main') || {}, c = cid ? (get_('colleges/' + cid) || {}) : {};
-  return { cid: cid || '', orgName: s.orgName || c.short || c.name || 'SNBP', collegeName: c.name || s.orgName || 'SNBP', appUrl: (s.appUrl || APP_URL).split('?')[0] + (cid ? '?c=' + encodeURIComponent(cid) : ''), reminderHour: Number(s.reminderHour || 19), holidays: s.holidays || [], leaveTypes: s.leaveTypes || [], active: c.active !== false };
+  return { cid: cid || '', orgName: s.orgName || c.short || c.name || 'Your college', collegeName: c.name || s.orgName || 'Your college', appUrl: (s.appUrl || APP_URL).split('?')[0] + (cid ? '?c=' + encodeURIComponent(cid) : ''), reminderHour: Number(s.reminderHour || 19), holidays: s.holidays || [], leaveTypes: s.leaveTypes || [], active: c.active !== false };
 }
 const base_ = cid => cid ? 'colleges/' + cid + '/' : '';
 // A person's account: college staff, or (with no college) a main admin.

@@ -734,3 +734,6 @@ html.msopen,html.msopen body{overflow:hidden}
   background:radial-gradient(420px 300px at var(--hx,30%) var(--hy,20%),#ffffffaa,transparent 60%),linear-gradient(115deg,transparent 30%,#7BE0FF33 42%,#FF7BD533 50%,#FFE27B33 58%,transparent 70%);background-size:100% 100%,220% 220%;background-position:0 0,var(--hx,30%) var(--hy,20%)}
 @media(max-width:860px){.pulse{font-size:13px}.pulse b{font-size:13px}}
 @media (prefers-reduced-motion:reduce){.pulse li{opacity:1;animation:none}.pulse .caret{animation:none}#g-login.station:before{display:none}}
+.edform{margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--pan2)}.edform h4{font-size:14px}
+.ddl{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:6px}.ddl li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#cdForm{align-content:start;align-self:start}

@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612120947';
+import qrcode from './vendor/qrcode.js?v=202612121008';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -21,6 +21,11 @@ export function qrSvg(text, px = 96, dark = '#0F1E4A') {
 
 const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const okImg = u => typeof u === 'string' && /^data:image\/(png|jpe?g|gif|webp);base64,/.test(u);
+// Per-college card settings (kept on the college record): name on the card, whether to print validity/dates, and a powered-by logo.
+// A college without its own setting follows the network defaults (col.netPower / col.netValid, from meta/cards).
+export const cardName = col => col.cardName || col.name || '';
+export const showValid = col => (col.cardValid ?? col.netValid ?? true) !== false;
+export const powerOf = col => col.cardPowerOff ? '' : (col.cardPower || col.netPower || '');
 
 // c: { kind, no, name, role, dept, idNo, blood, photo, valid, token, em: { name, rel, phone }, med }   col: college { name, short, city, logo, phone, address }
 // Portrait card (54 × 85.6 mm), the way it hangs on a lanyard.
@@ -28,10 +33,11 @@ export function cardFront(c, col = {}) {
   const k = KINDS[c.kind] || KINDS.staff;
   return `<div class="idc idc-f" style="--kc:${k.c}"><div class="idc-in">
     <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-top">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}<div><b>${esc(col.name || '')}</b><span>${esc(col.city || '')}</span></div></div>
+    <div class="idc-top">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}<div><b>${esc(cardName(col))}</b><span>${esc(col.city || '')}</span></div></div>
+    ${okImg(powerOf(col)) ? `<div class="idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></div>` : ''}
     <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
     <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
-    <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
+    <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid && showValid(col) ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
     <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }
 export function cardBack(c, col = {}) {
@@ -48,13 +54,14 @@ export function cardBack(c, col = {}) {
       ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</section>
     <section class="idc-hold"><b class="idc-bh sm">Card holder</b><dl>
       ${row(c.kind === 'student' ? 'Student ID' : 'Employee ID', c.idNo)}${row(c.kind === 'student' ? 'Class' : 'Department', c.kind === 'student' ? c.role : c.dept)}
-      ${row('Card number', c.no)}${row('Issued', issued)}${row('Valid till', c.valid)}</dl></section>
-    <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(col.short || col.name || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
-      <p class="idc-ret">If found, please return to <b>${esc(col.name || '')}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p></section>
+      ${row('Card number', c.no)}${showValid(col) ? row('Issued', issued) + row('Valid till', c.valid) : ''}</dl></section>
+    <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(cardName(col) || col.short || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
+      <p class="idc-ret">If found, please return to <b>${esc(cardName(col))}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p></section>
     <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
 }
 
 export const CARD_CSS = `
+.idc-pow{position:absolute;right:4cqw;top:31.5cqw;width:25cqw;z-index:2;display:flex;flex-direction:column;align-items:center;gap:.8cqw}.idc-pow i{font-style:normal;font-size:2.5cqw;line-height:1;color:#B9C6E8;letter-spacing:.06em;text-transform:uppercase}.idc-pow img{display:block;width:100%;height:auto;background:#fff;border-radius:1.6cqw;padding:.9cqw 1.2cqw;box-sizing:border-box}
 .idc{container-type:inline-size;width:100%;max-width:300px;aspect-ratio:54/85.6;border-radius:5.5%/3.5%;background:#fff;color:#14203F;box-shadow:0 1px 0 #D7DEEF,0 14px 34px -16px rgba(15,30,74,.5);overflow:hidden;position:relative;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 .idc-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:12cqw 7cqw 0;text-align:center}.idc-f .idc-in{padding-bottom:12cqw}
 .idc:before{content:"";position:absolute;left:0;right:0;top:0;height:31%;background:#0F1E4A}
@@ -64,7 +71,7 @@ export const CARD_CSS = `
 .idc-top{position:relative;z-index:1;display:flex;align-items:center;gap:3cqw;color:#fff;text-align:left;width:100%}
 .idc-top img,.idc-mono{width:13cqw;height:13cqw;object-fit:contain;border-radius:2.6cqw;flex:none;background:#fff}
 .idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:5cqw}
-.idc-top b{display:block;font-size:6.2cqw;line-height:1.08;letter-spacing:-.01em}.idc-top span{font-size:4cqw;color:#B9C6E8}
+.idc-top b{display:block;font-size:5.8cqw;line-height:1.08;letter-spacing:-.01em}.idc-top span{font-size:4cqw;color:#B9C6E8}
 .idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:6cqw}
 .idc-ph img{width:100%;height:100%;object-fit:cover}.idc-ph span{font-size:13cqw;font-weight:800;color:#0F1E4A}
 .idc-tx{display:flex;flex-direction:column;gap:.6cqw;margin-top:3.4cqw;width:100%}

@@ -1,7 +1,7 @@
 // Recruitment: openings → applicants → shortlist → interview (panel scores) → offer → joined (opens a staff account form, prefilled).
 import { getDocs, addDoc, updateDoc, arrayUnion, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, setting, LEVELS, activeStaff, isApprover } from '../core.js?v=202612120947';
-import { has, rs, num, nextNo, stamp, tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612120947';
+import { C, D, S, esc, today, toast, errMsg, fmt, setting, LEVELS, activeStaff, isApprover } from '../core.js?v=202612121008';
+import { has, rs, num, nextNo, stamp, tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612121008';
 
 let O = null, A = null, sel = '', form = '', aForm = false, open = '';
 export const STAGES = [['applied', 'Applied'], ['shortlisted', 'Shortlisted'], ['interview', 'Interview'], ['offered', 'Offered'], ['joined', 'Joined'], ['rejected', 'Not selected']];

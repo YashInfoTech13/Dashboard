@@ -1,9 +1,9 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { PERMS } from '../money.js?v=202612120947';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612120947';
-import { pubOf } from '../data.js?v=202612120947';
+import { PERMS } from '../money.js?v=202612121008';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612121008';
+import { pubOf } from '../data.js?v=202612121008';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
@@ -39,7 +39,7 @@ function addForm() {
   return `<form id="addForm" class="card" style="margin-bottom:20px"><div class="row" style="justify-content:space-between"><h2>New staff account</h2><button type="button" data-panel="">Close</button></div>
    <p class="sm mut">They get a welcome email with a one-time password, must set their own password at first login, then fill in their profile.</p>
    <div class="fgrid"><div><label for="aName">Full name *</label><input id="aName" required maxlength="80"></div>
-   <div><label for="aId">Employee ID *</label><input id="aId" required maxlength="40" placeholder="e.g. SNBPEMP03"></div>
+   <div><label for="aId">Employee ID *</label><input id="aId" required maxlength="40" placeholder="e.g. EMP003"></div>
    <div><label for="aEmail">Email *</label><input id="aEmail" type="email" required maxlength="120" placeholder="name@example.com"></div>
    <div><label for="aLevel">Level *</label><select id="aLevel">${levelOpts('faculty')}</select></div>
    <div><label for="aRole">Designation</label><input id="aRole" maxlength="80" placeholder="e.g. Assistant Professor"></div>

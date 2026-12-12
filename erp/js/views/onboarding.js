@@ -3,12 +3,12 @@
 // Dean approves and assigns a program lead → IT registers the thumb → ID card is made automatically and handed over →
 // the college admin switches on full access → ready. Everyone involved sees the same status and gets an email when it is their turn.
 import { doc, getDoc, getDocs, updateDoc, writeBatch, collection, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612120947';
-import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612120947';
-import { pubOf } from '../data.js?v=202612120947';
-import { myDocs, docSummary } from './documents.js?v=202612120947';
-import { issueStaffCard } from './idcards.js?v=202612120947';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers } from '../cardkit.js?v=202612120947';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612121008';
+import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612121008';
+import { pubOf } from '../data.js?v=202612121008';
+import { myDocs, docSummary } from './documents.js?v=202612121008';
+import { issueStaffCard } from './idcards.js?v=202612121008';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, withNet, loadNet } from '../cardkit.js?v=202612121008';
 
 export const STAGES = [
   { k: 'entry', n: 'HR entry', d: 'Basic details entered and submitted', who: 'HR' },
@@ -102,7 +102,7 @@ function detail(o) {
     : k === 'idcard' ? `<div class="card inset"><p>The card was made automatically${o.st?.idcard_made ? ' (' + esc(o.st.idcard_made.cardNo || '') + ')' : ''}. Print it, hand it over, then mark it here.</p><div id="obCard" class="idwrap"></div><div class="row"><button data-ob="print:${o.id}">Print card</button><button data-ob="remake:${o.id}">Remake card</button><button class="pri" data-ob="given:${o.id}">Card handed over</button></div></div>`
     : k === 'access' ? `<form class="card inset" data-acc="${o.id}"><p>Switch on the modules ${esc(o.name.split(' ')[0])} needs, then activate full access.</p><div class="row" style="flex-wrap:wrap">${PRESETS.map(([n, p]) => `<button type="button" class="chip" data-preset="${p.join(',')}">${esc(n)}</button>`).join('')}</div>
         <fieldset class="perms">${PERMS.map(([pk, pn, pd]) => `<label class="chk"><input type="checkbox" name="perm" value="${pk}"${(st.perms || []).includes(pk) ? ' checked' : ''}> <b>${pn}</b> <span class="sm mut">${pd}</span></label>`).join('')}</fieldset><div class="save"><button class="pri">Activate full access</button></div></form>` : '';
-  if (k === 'idcard') setTimeout(async () => { const box = document.getElementById('obCard'); if (!box) return; try { const s = await getDoc(D('idcards', 's_' + o.id)); if (s.exists()) { const c = s.data(), offs = await loadOffers(S.cid, 'staff'); box.innerHTML = cardFront(c, S.college || {}) + cardBack(c, S.college || {}, offs); box.dataset.no = c.no; } else box.innerHTML = '<p class="mut">No card yet: press “Remake card”.</p>'; } catch (_) {} }, 30);
+  if (k === 'idcard') setTimeout(async () => { const box = document.getElementById('obCard'); if (!box) return; try { const s = await getDoc(D('idcards', 's_' + o.id)); if (s.exists()) { const c = s.data(), offs = await loadOffers(S.cid, 'staff'); await loadNet(); box.innerHTML = cardFront(c, withNet(S.college)) + cardBack(c, withNet(S.college), offs); box.dataset.no = c.no; } else box.innerHTML = '<p class="mut">No card yet: press “Remake card”.</p>'; } catch (_) {} }, 30);
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><button class="link" data-ob="open:">← Everyone joining</button><h2 style="margin:4px 0">${esc(o.name)}</h2>
     <p class="sm mut">${esc(o.empId || '')} · ${esc(o.role || '')} · ${esc(o.dept || '')}${o.doj ? ' · joins ' + fmt(o.doj, { day: 'numeric', month: 'short', year: 'numeric' }) : ''} · ${esc(o.email || '')}</p></div>
     ${o.stage === 'ready' ? pill('Completed', 'tl') : pill('Now: ' + nm(o.stage), 'wip')}</div>
@@ -125,7 +125,7 @@ function entryForm() {
   return `<form id="obForm" class="card"><div class="row" style="justify-content:space-between"><h2>New staff entry</h2><button type="button" data-ob="new">Close</button></div>
     <p class="sm mut">Submitting creates their ERP login and emails the ID, one-time password and link straight away. They get limited access (profile, documents, ID card) until the admin activates full access.</p>
     <div class="fgrid"><div><label for="obName">Full name *</label><input id="obName" required maxlength="80"></div><div><label for="obEmail">Email *</label><input id="obEmail" type="email" required maxlength="120"></div>
-    <div><label for="obId">Employee ID *</label><input id="obId" required maxlength="40" placeholder="e.g. SNBPEMP12"></div><div><label for="obPhone">Mobile</label><input id="obPhone" type="tel" maxlength="15"></div>
+    <div><label for="obId">Employee ID *</label><input id="obId" required maxlength="40" placeholder="e.g. EMP012"></div><div><label for="obPhone">Mobile</label><input id="obPhone" type="tel" maxlength="15"></div>
     <div><label for="obDept">Department *</label><select id="obDept" required><option value="">Choose…</option>${ds.map(d => `<option>${esc(d)}</option>`).join('')}</select></div>
     <div><label for="obRole">Designation *</label><input id="obRole" required maxlength="80" placeholder="e.g. Assistant Professor"></div>
     <div><label for="obLevel">Level</label><select id="obLevel">${lv.map(l => `<option value="${l.k}"${l.k === 'faculty' ? ' selected' : ''}>${l.n}</option>`).join('')}</select></div>
@@ -182,7 +182,7 @@ document.addEventListener('click', async e => {
     if (a === 'ok' && o.stage === 'hrhead') await move(o, 'hrhead', 'dean');
     if (a === 'back') { const note = (prompt('What should they correct? They will get this note by email.') || '').trim(); if (note) { const bt = writeBatch(db), bk = { note: note.slice(0, 300), by: S.uid, byName: S.me.name, at: Date.now() }; bt.update(D('onboard', o.id), { stage: 'details', back: bk, updatedAt: Date.now(), log: arrayUnion(stamp('Sent back from ' + nm(o.stage), { note: bk.note })) }); notify(bt, [o.id], { ...o, stage: 'details' }, 'back', note); await bt.commit(); Object.assign(o, { stage: 'details', back: bk }); toast('Sent back. They have been emailed your note.'); } }
     if (a === 'follow') { const k = o.stage, bt = writeBatch(db); notify(bt, k === 'details' ? [o.id] : holdersOf(k).map(s => s.id), o, 'follow'); bt.update(D('onboard', o.id), { log: arrayUnion(stamp('Follow-up sent for ' + nm(k))) }); await bt.commit(); toast(`Reminder emailed to ${k === 'details' ? o.name : STAGES[ix(k)].who}.`); }
-    if (a === 'print') { const s = await getDoc(D('idcards', 's_' + o.id)); if (s.exists()) printCards([s.data()], S.college || {}, () => []); }
+    if (a === 'print') { const s = await getDoc(D('idcards', 's_' + o.id)); if (s.exists()) { await loadNet(); printCards([s.data()], withNet(S.college), () => []); } }
     if (a === 'remake') { const c = await issueStaffCard(o.id); await updateDoc(D('onboard', o.id), { st: { ...(o.st || {}), idcard_made: { at: Date.now(), byName: S.me.name, cardNo: c.no } } }); toast('Card remade.'); }
     if (a === 'given' && o.stage === 'idcard') { const s = await getDoc(D('idcards', 's_' + o.id)); const no = s.exists() ? s.data().no : ''; if (s.exists()) await updateDoc(D('idcards', 's_' + o.id), { delivered: true, deliveredAt: Date.now(), deliveredBy: S.me.name }); await move(o, 'idcard', 'access', { cardNo: no }); }
   } catch (x) { toast(errMsg(x), true); }

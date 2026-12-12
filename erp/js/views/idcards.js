@@ -1,15 +1,15 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
-import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612120947';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612120947';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612120947';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg } from '../cardkit.js?v=202612120947';
-import { thumb } from '../files.js?v=202612120947';
+import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612121008';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612121008';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612121008';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612121008';
+import { thumb } from '../files.js?v=202612121008';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
-const col = () => ({ ...(S.college || {}), name: S.college?.name || setting('orgName') });
+const col = () => withNet({ ...(S.college || {}), name: S.college?.name || setting('orgName') });
 async function loadCards() { try { const sn = await getDocs(C('idcards')); cards = {}; sn.docs.forEach(d => { cards[d.id] = d.data(); }); } catch (x) { cards = cards || {}; toast(errMsg(x), true); } rr(); }
 async function loadOff() { offers = await loadOffers(S.cid); rr(); }
 const validStaff = () => { const d = new Date(); return d.toLocaleDateString('en-IN', { month: 'short' }) + ' ' + (d.getFullYear() + 3); };
@@ -56,16 +56,16 @@ const offerLi = o => `<li><b>${esc(o.partner || '')}</b> · ${esc(o.title || '')
 
 export default {
   render(el) {
-    cardStyles();
+    cardStyles(); if (!NET) loadNet().then(() => rr());
     const T = S.me.virtual ? [] : [['mine', 'My ID card']];
     if (canCards()) T.push(['staff', 'Staff cards'], ['students', 'Student cards']);
-    if (isManager(S.me)) T.push(['offers', 'Offers on cards']);
+    if (isManager(S.me)) T.push(['offers', 'Offers on cards'], ['design', 'Card design']);
     if (canCards()) T.push(['scan', 'Scanner'], ['gate', 'Gate log']);
     if (!T.some(t => t[0] === tab)) tab = T[0][0];
     if (offers === null) { offers = []; loadOff(); }
     if (canCards() && cards === null) { cards = {}; loadCards(); }
     el.innerHTML = `<div class="vhead"><div><h1>ID cards</h1><p class="mut">Smart cards with a QR that opens the holder’s card page and sign-in. Offers and tie-ups show on every card.</p></div>${tabs(T, tab, 'data-ict')}</div>
-      ${tab === 'mine' ? mineView() : tab === 'gate' ? gateView() : tab === 'staff' ? staffView() : tab === 'students' ? studView() : tab === 'offers' ? offersView() : scanView()}`;
+      ${tab === 'mine' ? mineView() : tab === 'design' ? designView() : tab === 'gate' ? gateView() : tab === 'staff' ? staffView() : tab === 'students' ? studView() : tab === 'offers' ? offersView() : scanView()}`;
   }
 };
 function mineView() {
@@ -106,6 +106,27 @@ export const offerForm = (id = 'offForm', extra = '') => `<form id="${id}" class
   <div><label>Code (optional)</label><input name="code" maxlength="30"></div><div><label>Valid till</label><input name="till" type="date" min="${today()}"></div><div><label>For</label><select name="aud"><option value="all">Staff and students</option><option value="staff">Staff only</option><option value="student">Students only</option></select></div>
   <div class="wide"><label>Details (optional)</label><input name="detail" maxlength="200"></div><div class="wide"><label>Link (optional)</label><input name="link" type="url" maxlength="300" placeholder="https://"></div>${extra}<div class="wide"><button class="pri">Save offer</button></div></form>`;
 export const readOffer = f => ({ partner: f.partner.value.trim(), title: f.title.value.trim(), code: f.code.value.trim(), till: f.till.value, aud: f.aud.value, detail: f.detail.value.trim(), link: /^https:\/\//.test(f.link.value.trim()) ? f.link.value.trim() : '', active: true, at: Date.now(), by: S.uid, byName: S.me?.name || '' });
+function designView() {
+  const c = S.college || {}, sample = { kind: 'staff', no: 'IDC/00001', name: S.me.virtual ? 'Sample Name' : S.me.name, role: 'Designation', dept: 'Department', idNo: 'EMP001', blood: 'B+', valid: validStaff(), token: 'sample', at: Date.now(), em: { name: 'Contact name', rel: 'Relation', phone: '98xxxxxx00' } };
+  const prev = { ...col(), ...design };
+  return `<div class="cards2"><form id="cdForm" class="card fgrid"><h2 class="wide" style="margin:0">Card design</h2>
+    <div class="wide"><label for="cdName">College name on the card</label><input id="cdName" maxlength="70" value="${esc(design.cardName ?? c.cardName ?? c.name ?? '')}" placeholder="${esc(c.name || '')}"><span class="sm mut">Printed on the blue strip, the back and the scan page.</span></div>
+    <div class="wide"><label for="cdValid">Validity and issue date on cards</label><select id="cdValid">${[['default', `Network default (${NET && NET.valid === false ? 'hidden' : 'shown'})`], ['show', 'Show'], ['hide', 'Hide']].map(([v, t]) => `<option value="${v}"${vmode(prev) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="wide"><label for="cdMode">“Powered by” on cards</label><select id="cdMode"><option value="default"${mode(prev) === 'default' ? ' selected' : ''}>Network default${NET && NET.power ? '' : ' (none set)'}</option><option value="own"${mode(prev) === 'own' ? ' selected' : ''}>Our own logo</option><option value="none"${mode(prev) === 'none' ? ' selected' : ''}>None</option></select>
+      ${mode(prev) === 'own' ? `<div class="row" style="margin-top:8px">${prev.cardPower ? `<img src="${prev.cardPower}" alt="" style="height:44px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px">` : '<span class="sm mut">No logo yet</span>'}<label class="btn up">${prev.cardPower ? 'Change' : 'Upload'}<input type="file" accept="image/*" id="cdPow" hidden></label></div>` : ''}
+      <span class="sm mut">Shown on the blue strip beside the photo. Optional: choose None to leave it out.</span></div>
+    <div class="wide save"><button class="pri">Save card design</button><span class="sm mut">Every card shows the new design at once. Printed cards need reprinting to show it.</span></div></form>
+    <div><p class="sm mut" style="margin:0 0 8px">Preview</p><div class="idwrap">${cardFront(sample, prev)}${cardBack(sample, prev)}</div></div></div>`;
+}
+let design = {};
+const vmode = c => c.cardValid === true ? 'show' : c.cardValid === false ? 'hide' : 'default';
+const mode = c => c.cardPowerOff ? 'none' : c.cardPower ? 'own' : 'default';
+async function logoData(file) {
+  const u = URL.createObjectURL(file), im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That picture could not be opened.')); i.src = u; });
+  const w = Math.min(520, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
+  let d = cv.toDataURL('image/png'); if (d.length > 140000) d = cv.toDataURL('image/jpeg', .9); if (d.length > 140000) throw new Error('That logo is too large. Use a smaller image.'); return d;
+}
 function gateView() {
   if (glog === null) { glog = []; getDocs(query(C('gatelog'), where('day', '==', gday))).then(sn => { glog = sn.docs.map(d => d.data()).sort((a, b) => a.at - b.at); rr(); }).catch(x => { toast(errMsg(x), true); }); }
   const by = {}; for (const g of glog) { const k = g.ref || g.idNo; (by[k] = by[k] || { ...g, ins: [], outs: [] })[g.dir === 'out' ? 'outs' : 'ins'].push(g.at); }
@@ -130,6 +151,7 @@ function preview(ref) {
 
 document.addEventListener('change', async e => {
   if (S.view !== 'idcards') return;
+  if (e.target.id === 'cdPow' && e.target.files[0]) { try { design.cardPower = await logoData(e.target.files[0]); rr(); } catch (x) { toast(x.message, true); } return; }
   if (e.target.id === 'gDay') { gday = e.target.value || today(); glog = null; rr(); return; }
   if (e.target.id === 'icCls') { cls = e.target.value; studs = []; sel.clear(); studs = await studentsOf(cls); rr(); return; }
   if (e.target.dataset.sel) { e.target.checked ? sel.add(e.target.dataset.sel) : sel.delete(e.target.dataset.sel); rr(); return; }
@@ -161,6 +183,20 @@ document.addEventListener('click', async e => {
     if (a === 'odel') { if (!confirm2(b, 'Tap again to remove')) return; await deleteDoc(D('offers', x)); toast('Offer removed.'); loadOff(); }
     if (a === 'copy') { const u = cardBase() + 'card.html?scan=1&c=' + encodeURIComponent(S.cid); try { await navigator.clipboard.writeText(u); toast('Link copied.'); } catch (_) { prompt('Copy this link:', u); } }
   } catch (x2) { toast(errMsg(x2), true); b.disabled = false; }
+});
+document.addEventListener('input', e => { if (S.view === 'idcards' && e.target.id === 'cdName') { design.cardName = e.target.value; clearTimeout(window.__cdT); window.__cdT = setTimeout(() => { const f = document.activeElement; rr(); const n = document.getElementById('cdName'); if (n && f && f.id === 'cdName') { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 500); } });
+document.addEventListener('change', e => {
+  if (S.view !== 'idcards') return;
+  if (e.target.id === 'cdValid') { const v = e.target.value; design.cardValid = v === 'default' ? undefined : v === 'show'; rr(); }
+  if (e.target.id === 'cdMode') { const m = e.target.value; design.cardPowerOff = m === 'none'; if (m !== 'own') design.cardPower = ''; else if (!('cardPower' in design)) design.cardPower = (S.college || {}).cardPower || ''; rr(); }
+});
+document.addEventListener('submit', async e => {
+  if (S.view !== 'idcards' || e.target.id !== 'cdForm') return; e.preventDefault();
+  const upd = { cardName: document.getElementById('cdName').value.trim().slice(0, 70), cardValid: { default: deleteField(), show: true, hide: false }[document.getElementById('cdValid').value], updatedAt: Date.now() };
+  if ('cardPower' in design) upd.cardPower = design.cardPower || '';
+  if ('cardPowerOff' in design) upd.cardPowerOff = !!design.cardPowerOff;
+  if (document.getElementById('cdMode').value === 'own' && !(design.cardPower ?? (S.college || {}).cardPower)) { toast('Upload your logo, or choose Network default or None.', true); return; }
+  try { await updateDoc(doc(db, 'colleges', S.cid), upd); if (S.college) { Object.assign(S.college, upd); if (document.getElementById('cdValid').value === 'default') delete S.college.cardValid; } design = {}; toast('Card design saved. Every card shows it now.'); rr(); } catch (x) { toast(errMsg(x), true); }
 });
 document.addEventListener('submit', async e => {
   if (S.view !== 'idcards' || e.target.id !== 'offForm') return; e.preventDefault();

@@ -66,6 +66,8 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /meta/setup { allow read: if true; allow write: if false; }
+    // ID-card defaults for every college on the network ("Powered by" logo, show validity). Each college can override.
+    match /meta/cards { allow read: if true; allow write: if isSuper() && (!('power' in request.resource.data) || request.resource.data.power.size() < 150000); }
     match /supers/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper());
       // The first main admin: an admin of the original single-college version, or anyone on a brand-new install.
@@ -86,8 +88,9 @@ service cloud.firestore {
       allow create, delete: if isSuper();
       // A college's own admin can keep its profile (logo, website, contact) up to date.
       allow update: if isSuper() || (isManager(cid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt'])
-        && (!('logo' in request.resource.data) || request.resource.data.logo.size() < 200000));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt', 'cardName', 'cardValid', 'cardPower', 'cardPowerOff', 'examCode'])
+        && (!('logo' in request.resource.data) || request.resource.data.logo.size() < 200000)
+        && (!('cardPower' in request.resource.data) || request.resource.data.cardPower.size() < 150000));
     }
     // Which college an account belongs to.
     match /users/{uid} {

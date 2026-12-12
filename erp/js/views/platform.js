@@ -1,11 +1,90 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
-import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612120947';
-import { createCollegeDocs } from '../main.js?v=202612120947';
-import { readLogo, logoImg } from '../logo.js?v=202612120947';
-import { offerForm, readOffer } from './idcards.js?v=202612120947';
-import { DD_DEFAULT } from './examcell.js?v=202612120947';
-let offs = null, offOpen = false;
+import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612121008';
+import { createCollegeDocs } from '../main.js?v=202612121008';
+import { readLogo, logoImg } from '../logo.js?v=202612121008';
+import { offerForm, readOffer } from './idcards.js?v=202612121008';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612121008';
+let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
+async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
+function netSection() {
+  if (net === null) { net = {}; loadNetDefaults(); }
+  const pw = ndPow ?? net.power ?? '';
+  return `<section class="card supers"><div><h2>Defaults for every college</h2><p class="sm mut">ID cards and exam links in every college follow these unless the college chooses otherwise (Edit details, or its own Card design tab). New colleges pick them up automatically.</p></div>
+    <form id="ndForm" class="fgrid"><div class="wide"><label>“Powered by” logo (optional)</label><div class="row">${pw ? `<img src="${pw}" alt="" style="height:44px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px">` : '<span class="sm mut">None: cards show no “Powered by”</span>'}<label class="btn up">${pw ? 'Change' : 'Upload'}<input type="file" accept="image/*" id="ndPow" hidden></label>${pw ? '<button type="button" data-ndrm="1">Remove</button>' : ''}</div></div>
+    <div class="wide"><label class="chk"><input type="checkbox" id="ndValid"${net.valid !== false ? ' checked' : ''}> Show validity and issue date on cards</label></div>
+    <div class="wide"><label for="ndExam">Exam DivyaDrishti server</label><input id="ndExam" type="url" value="${esc(net.examBase || DD_DEFAULT.base)}"><span class="sm mut">Each college’s exam link is this address followed by its exam code.</span></div>
+    <div class="wide"><button class="pri">Save defaults</button></div></form></section>`;
+}
+// Main admins edit any college's details: name, contacts, logo and its ID-card settings.
+function editForm(c) {
+  const v = k => esc(c[k] || ''), types = ['College', 'Institute', 'School', 'University'];
+  return `<form class="edform fgrid" data-edcid="${esc(c.id)}"><h3 class="wide" style="margin:0">Edit ${esc(c.short || c.name)}</h3>
+    <div class="wide"><label>College name</label><input name="name" required maxlength="100" value="${v('name')}"></div>
+    <div><label>Short name</label><input name="short" required maxlength="30" value="${v('short')}"></div>
+    <div><label>Type</label><select name="type">${types.map(t => `<option${(c.type || 'College') === t ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div><label>City</label><input name="city" maxlength="40" value="${v('city')}"></div>
+    <div><label>Website</label><input name="website" maxlength="120" value="${v('website')}"></div>
+    <div class="wide"><label>Address</label><input name="address" maxlength="200" value="${v('address')}"></div>
+    <div><label>College phone</label><input name="phone" type="tel" maxlength="20" value="${v('phone')}"></div>
+    <div><label>College email</label><input name="email" type="email" maxlength="120" value="${v('email')}"></div>
+    <div><label>Contact person</label><input name="contactName" maxlength="60" value="${v('contactName')}"></div>
+    <div><label>Contact phone</label><input name="contactPhone" type="tel" maxlength="20" value="${v('contactPhone')}"></div>
+    <div class="wide"><label>Logo</label><div class="row"><span class="edLogoPrev">${c.logo ? `<img src="${c.logo}" alt="" style="height:44px;border-radius:8px;background:#fff">` : '<span class="sm mut">None</span>'}</span><label class="btn up">Change<input type="file" accept="image/*" class="edLogo" hidden></label></div></div>
+    <h4 class="wide" style="margin:6px 0 0">ID card</h4>
+    <div class="wide"><label>Name on ID cards</label><input name="cardName" maxlength="70" value="${v('cardName')}" placeholder="${v('name')}"></div>
+    <div><label>Exam code (DivyaDrishti)</label><input name="examCode" maxlength="40" value="${esc(examCode(c))}" pattern="[a-z0-9-]+"><span class="sm mut">Exam link: ${esc(ddFor(c, net).exam)}</span></div>
+    <div class="wide"><label>Validity and issue date on cards</label><select name="cardValid"><option value="default"${c.cardValid === undefined ? ' selected' : ''}>Network default</option><option value="show"${c.cardValid === true ? ' selected' : ''}>Show</option><option value="hide"${c.cardValid === false ? ' selected' : ''}>Hide</option></select></div>
+    <div class="wide"><label>“Powered by” on cards</label><select name="powMode"><option value="default"${!c.cardPowerOff && !c.cardPower ? ' selected' : ''}>Network default</option><option value="own"${!c.cardPowerOff && c.cardPower ? ' selected' : ''}>College’s own logo</option><option value="none"${c.cardPowerOff ? ' selected' : ''}>None</option></select>
+      <div class="row" style="margin-top:8px"><span class="edPowPrev">${c.cardPower ? `<img src="${c.cardPower}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">` : '<span class="sm mut">No own logo</span>'}</span><label class="btn up">Upload own logo<input type="file" accept="image/*" class="edPow" hidden></label></div></div>
+    <div class="wide save"><button class="pri">Save changes</button><button type="button" data-edit="${esc(c.id)}">Cancel</button></div></form>`;
+}
+async function powData(file) {
+  const u = URL.createObjectURL(file), im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That picture could not be opened.')); i.src = u; });
+  const w = Math.min(520, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
+  let d = cv.toDataURL('image/png'); if (d.length > 140000) d = cv.toDataURL('image/jpeg', .9); return d;
+}
+document.addEventListener('click', e => {
+  if (S.view !== 'platform') return;
+  const b = e.target.closest('[data-edit]'); if (b) { editing = editing === b.dataset.edit ? '' : b.dataset.edit; edLogo = null; edPow = null; window.__erpRender(); return; }
+});
+document.addEventListener('change', async e => {
+  if (S.view !== 'platform') return;
+  try {
+    // Update the preview in place, so nothing already typed in the form is lost.
+    if (e.target.classList.contains('edLogo') && e.target.files[0]) { edLogo = await readLogo(e.target.files[0]); e.target.closest('form').querySelector('.edLogoPrev').innerHTML = `<img src="${edLogo}" alt="" style="height:44px;border-radius:8px;background:#fff">`; }
+    if (e.target.classList.contains('edPow') && e.target.files[0]) { edPow = await powData(e.target.files[0]); const f = e.target.closest('form'); f.querySelector('.edPowPrev').innerHTML = `<img src="${edPow}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">`; f.powMode.value = 'own'; }
+    if (e.target.id === 'ndPow' && e.target.files[0]) { ndPow = await powData(e.target.files[0]); window.__erpRender(); }
+  } catch (x) { toast(x.message || errMsg(x), true); }
+});
+document.addEventListener('click', e => { if (S.view === 'platform' && e.target.closest('[data-ndrm]')) { ndPow = ''; window.__erpRender(); } });
+document.addEventListener('submit', async e => {
+  if (S.view !== 'platform' || e.target.id !== 'ndForm') return; e.preventDefault();
+  const eb = document.getElementById('ndExam').value.trim().replace(/\/+$/, '');
+  if (!/^https:\/\/[^\s/]+/.test(eb)) { toast('The exam server must start with https://', true); return; }
+  const d = { power: ndPow ?? net.power ?? '', valid: document.getElementById('ndValid').checked, examBase: eb, at: Date.now(), by: S.uid };
+  try { await setDoc(doc(db, 'meta', 'cards'), d); net = d; ndPow = null; toast('Defaults saved. Every college that follows them shows the change now.'); window.__erpRender(); } catch (x) { toast(errMsg(x), true); }
+});
+document.addEventListener('submit', async e => {
+  const f = e.target; if (S.view !== 'platform' || !f.dataset.edcid) return; e.preventDefault();
+  const cid = f.dataset.edcid, g = n => (f[n].value || '').trim();
+  const upd = { name: g('name'), short: g('short'), type: f.type.value, city: g('city'), website: g('website'), address: g('address'), phone: g('phone'), email: g('email'), contactName: g('contactName'), contactPhone: g('contactPhone'), cardName: g('cardName'), examCode: examCode({ examCode: g('examCode'), id: cid }), updatedAt: Date.now() };
+  const cv = f.cardValid.value; upd.cardValid = cv === 'default' ? deleteField() : cv === 'show';
+  const pm = f.powMode.value, cur = S.colleges.find(x => x.id === cid) || {};
+  if (pm === 'own' && !(edPow || cur.cardPower)) { toast('Upload the college’s own logo, or choose Network default or None.', true); return; }
+  upd.cardPowerOff = pm === 'none'; upd.cardPower = pm === 'own' ? (edPow || cur.cardPower) : '';
+  if (edLogo) upd.logo = edLogo;
+  const btn = f.querySelector('.pri'); btn.disabled = true;
+  try {
+    const c = S.colleges.find(x => x.id === cid), renamed = c && (c.short !== upd.short || c.name !== upd.name);
+    await updateDoc(doc(db, 'colleges', cid), upd);
+    // The college name in emails follows only an actual rename.
+    if (renamed) { try { await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { orgName: upd.short || upd.name }, { merge: true }); } catch (_) {} }
+    if (c) { Object.assign(c, upd); if (cv === 'default') delete c.cardValid; }
+    editing = ''; edLogo = null; edPow = null; toast(`${upd.short || upd.name} updated.`); window.__erpRender();
+  } catch (x) { toast(errMsg(x), true); btn.disabled = false; }
+});
 async function loadOffs() { try { offs = (await getDocs(collection(db, 'offers'))).docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); } catch (_) { offs = []; } window.__erpRender && window.__erpRender(); }
 function offersSection() {
   if (offs === null) { offs = []; loadOffs(); }
@@ -14,8 +93,9 @@ function offersSection() {
     ${offOpen ? offerForm('pOffForm', `<div class="wide"><label>Show at</label><select name="cids" multiple size="4" required><option value="all" selected>All colleges</option>${S.colleges.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></div>`) : ''}
     ${offs.length ? `<ul class="offl">${offs.map(o => `<li><b>${esc(o.partner)}</b> · ${esc(o.title)}${o.code ? ' · code <code>' + esc(o.code) + '</code>' : ''} <span class="sm mut">${(o.cids || []).map(cname).map(esc).join(', ')} · ${o.aud === 'staff' ? 'staff' : o.aud === 'student' ? 'students' : 'staff and students'}${o.till ? ' · till ' + esc(new Date(o.till + 'T12:00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })) : ''}${o.active === false ? ' · paused' : ''}</span>
       <button class="sm" data-off="tog:${o.id}">${o.active === false ? 'Resume' : 'Pause'}</button> <button class="sm" data-off="del:${o.id}">Remove</button></li>`).join('')}</ul>` : '<p class="mut">No offers yet.</p>'}</section>
-    <section class="card supers"><h2>Exam DivyaDrishti</h2><p class="sm mut">Online proctored exams and Mulyankan paper checking. Each college sets its own links under Exam cell.</p>
-      <div class="row"><a class="btn" href="${DD_DEFAULT.site}" target="_blank" rel="noopener">Product website ↗</a><a class="btn" href="https://proctorx-demo.onrender.com/control" target="_blank" rel="noopener">Owner portal ↗</a><a class="btn" href="${DD_DEFAULT.exam}" target="_blank" rel="noopener">Demo exams ↗</a></div></section>`;
+    <section class="card supers"><h2>Exam DivyaDrishti</h2><p class="sm mut">Online proctored exams and Mulyankan paper checking. Each college’s links are made from the exam server and its exam code, so a new college gets its own links at once. Add the same code as a college on the owner portal.</p>
+      <ul class="ddl">${S.colleges.map(c => { const L = ddFor(c, net); return `<li><b>${esc(c.short || c.name)}</b> <span class="sm mut">code</span> <code>${esc(L.code)}</code> <a href="${esc(L.exam)}" target="_blank" rel="noopener">Exams ↗</a> <a href="${esc(L.evaluate)}" target="_blank" rel="noopener">Paper checking ↗</a></li>`; }).join('')}</ul>
+      <div class="row"><a class="btn" href="${DD_DEFAULT.site}" target="_blank" rel="noopener">Product website ↗</a><a class="btn" href="${esc(ddFor({}, net).base)}/control" target="_blank" rel="noopener">Owner portal ↗</a></div></section>`;
 }
 document.addEventListener('click', async e => {
   if (S.view !== 'platform') return; const b = e.target.closest('[data-off]'); if (!b) return; const [a, id] = b.dataset.off.split(':');
@@ -78,11 +158,12 @@ export default {
         ${c.website ? `<a class="sm" href="${esc(/^https?:\/\//.test(c.website) ? c.website : 'https://' + c.website)}" target="_blank" rel="noopener">${esc(c.website.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div></div>
       <div class="cstats"><div><b>${s.staff ?? '…'}</b><span>staff</span></div><div><b>${s.students ?? '…'}</b><span>students</span></div><div><b>${s.filed ?? '…'}</b><span>filed today</span></div></div>
       <div class="ready"><span class="sm">Setup ${rd}%</span><span class="mbar"><i style="width:${rd}%"></i></span></div>
+      ${editing === c.id ? editForm(c) : ''}
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
       <div class="clink"><label class="sm mut" for="mf_${esc(c.id)}">Emails sent from</label><div class="row"><input id="mf_${esc(c.id)}" class="mfIn" data-cid="${esc(c.id)}" type="email" value="${esc(c.mailFrom || '')}" placeholder="yashinfotech13@gmail.com (default)" aria-label="Gmail that sends this college's emails"></div><p class="sm mut" style="margin:6px 0 0">That Gmail must run the Yash ERP mailer. Leave empty to send from Yash Infotech.</p></div>
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
-      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
-    ${offersSection()}
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-edit="${esc(c.id)}">${editing === c.id ? 'Close editing' : 'Edit details'}</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+    ${netSection()}${offersSection()}
     <section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Main admins</h2><p class="sm mut">They see every college and can open new ones. Yash Infotech's own team.</p></div>
       <button type="button" data-supnew="1">${supOpen ? 'Cancel' : 'Add a main admin'}</button></div>
       ${supOpen ? `<form id="supForm" class="fgrid" style="margin-top:12px"><div><label for="spName">Full name</label><input id="spName" required maxlength="80" placeholder="e.g. Yash Infotech"></div>
@@ -100,9 +181,9 @@ function form() {
    <div class="wsteps"><span>1 · College</span><span>2 · Contact</span><span>3 · Admin login</span></div>
    <fieldset><legend>College</legend><div class="fgrid">
     <div class="logoup"><label>Logo</label><label class="drop" for="cgLogo"><span id="cgLogoPrev">${logoData ? `<img src="${logoData}" alt="">` : '<b>+</b><small>Upload logo</small>'}</span></label><input id="cgLogo" type="file" accept="image/*" hidden></div>
-    <div><label for="cgName">College name *</label><input id="cgName" required maxlength="100" placeholder="e.g. SNBP College of Commerce"></div>
-    <div><label for="cgShort">Short name *</label><input id="cgShort" required maxlength="30" placeholder="e.g. SNBP Commerce"></div>
-    <div><label for="cgCode">College code (in links) *</label><input id="cgCode" required maxlength="40" placeholder="snbp-commerce"></div>
+    <div><label for="cgName">College name *</label><input id="cgName" required maxlength="100" placeholder="e.g. ABC College of Commerce"></div>
+    <div><label for="cgShort">Short name *</label><input id="cgShort" required maxlength="30" placeholder="e.g. ABC Commerce"></div>
+    <div><label for="cgCode">College code (in links) *</label><input id="cgCode" required maxlength="40" placeholder="abc-commerce"></div>
     <div><label for="cgType">Type</label><select id="cgType"><option>College</option><option>Institute</option><option>School</option><option>University</option></select></div>
     <div><label for="cgCity">City</label><input id="cgCity" maxlength="40" placeholder="Pune"></div>
     <div class="wide"><label for="cgWeb">Website</label><input id="cgWeb" type="url" maxlength="200" placeholder="https://www.college.edu.in"></div>
@@ -110,7 +191,9 @@ function form() {
    <fieldset><legend>Contact person</legend><div class="fgrid">
     <div><label for="ccName">Name</label><input id="ccName" maxlength="80" placeholder="e.g. Director / Registrar"></div>
     <div><label for="ccPhone">Mobile</label><input id="ccPhone" type="tel" maxlength="20"></div>
-    <div><label for="cgPhone">College phone</label><input id="cgPhone" type="tel" maxlength="20"></div></div></fieldset>
+    <div><label for="cgPhone">College phone</label><input id="cgPhone" type="tel" maxlength="20"></div>
+    <div class="wide"><label for="cgCard">Name on ID cards</label><input id="cgCard" maxlength="70" placeholder="Same as the college name"></div>
+    <div><label for="cgPow">“Powered by” on ID cards</label><select id="cgPow"><option value="default">Network default</option><option value="none">None</option></select></div></div></fieldset>
    <fieldset><legend>College admin login — sent by email</legend><div class="fgrid">
     <div><label for="caName">Admin name *</label><input id="caName" required maxlength="80"></div>
     <div><label for="caEmail">Admin login email *</label><input id="caEmail" type="email" required maxlength="120" placeholder="admin@college.edu.in"></div>
@@ -187,7 +270,7 @@ document.addEventListener('submit', async e => {
   btn.disabled = true; m.textContent = 'Creating…';
   try {
     const { uid, existing } = await loginFor(email, pw);
-    await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), email },
+    await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), cardName: (document.getElementById('cgCard').value || '').trim(), cardPowerOff: document.getElementById('cgPow').value === 'none', email },
       { uid, existing, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: !existing });
     const url = loginUrl(cid);
     const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: existing ? '' : pw, existing, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();

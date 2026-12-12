@@ -1,7 +1,7 @@
 // Attendance — mark a lecture in seconds: everyone present by default, tap the absentees.
 import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612120947';
-import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612120947';
+import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612121008';
+import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612121008';
 
 const F = { cls: '', date: today(), sub: '', lec: '1' };
 let roll = [], monthDoc = null, absent = new Set(), loadedKey = '', dirty = false, busy = false;

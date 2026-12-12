@@ -1,7 +1,7 @@
 // Public card page: what a phone shows after scanning an ID card's QR — the card, emergency details, offers,
 // and a button to that college's ERP sign-in. It reads with plain web requests (no Firebase library), so it opens
 // quickly on any phone browser. ?scan=1&c=<college> is the scan station; ?v=<code> checks a certificate.
-import { cardFront, cardStyles, KINDS, esc } from './cardface.js?v=202612120947';
+import { cardFront, cardStyles, KINDS, esc, cardName, showValid } from './cardface.js?v=202612121008';
 
 const P = new URLSearchParams(location.search), app = document.getElementById('app');
 const F = (window.SNBP_CONFIG || {}).firebase || {}, BASE = `https://firestore.googleapis.com/v1/projects/${F.projectId}/databases/(default)/documents`;
@@ -29,19 +29,20 @@ const offersHtml = (list, kc) => list.length ? `<div class="panel offp" style="-
 const emHtml = c => { const em = c.em || {}; if (!c.blood && !em.phone && !c.med) return '';
   return `<div class="panel emp"><h2>In an emergency</h2><div class="emrow"><div class="embl"><small>Blood group</small><b>${esc(c.blood || '—')}</b></div><div><small>Contact</small><b>${esc(em.name || '—')}</b>${em.rel ? `<span>${esc(em.rel)}</span>` : ''}</div></div>
     ${c.med ? `<p class="emmed"><small>Allergies / medical</small>${esc(c.med)}</p>` : ''}${em.phone ? `<a class="btn call wide" href="tel:${esc(String(em.phone).replace(/[^0-9+]/g, ''))}">Call ${esc((em.name || 'contact').split(' ')[0])} · ${esc(em.phone)}</a>` : ''}</div>`; };
-const top = col => `<div class="top">${col.logo && /^data:image\//.test(col.logo) ? `<img src="${col.logo}" alt="">` : ''}<div><b>${esc(col.name || 'College')}</b><div>Smart ID card · Yash ERP</div></div></div>`;
+const top = col => `<div class="top">${col.logo && /^data:image\//.test(col.logo) ? `<img src="${col.logo}" alt="">` : ''}<div><b>${esc(cardName(col) || 'College')}</b><div>Smart ID card · Yash ERP</div></div></div>`;
 const loginLink = cid => './?c=' + encodeURIComponent(cid);
 cardStyles();
 
 async function showCard(token) {
   const c = await get('cards/' + encodeURIComponent(token));
   if (!c) { app.innerHTML = `<div class="panel"><div class="state bad"><i>✕</i>This card could not be found.</div><p class="mut">Check that you scanned the QR on a college ID card.</p></div>`; return; }
-  const [col, offs] = await Promise.all([get('colleges/' + encodeURIComponent(c.cid)).then(x => x || {}), offersFor(c.cid, kinds(c.kind))]);
+  const [col0, offs, net] = await Promise.all([get('colleges/' + encodeURIComponent(c.cid)).then(x => x || {}), offersFor(c.cid, kinds(c.kind)), get('meta/cards').then(x => x || {})]);
+  const col = { ...col0, netPower: net.power || '', netValid: net.valid };
   const kc = (KINDS[c.kind] || KINDS.staff).c, who = c.kind === 'student' ? 'Student' : 'Employee';
   document.title = `${c.name} · ${col.short || col.name || 'ID card'}`;
   app.innerHTML = `${top(col)}${c.active === false ? '<div class="state bad"><i>✕</i>This card has been replaced and is no longer valid.</div>' : ''}
     <div class="flip">${cardFront({ ...c, token }, col)}</div>
-    <div class="panel who"><dl><div><dt>Name</dt><dd>${esc(c.name)}</dd></div><div><dt>${c.kind === 'student' ? 'Class' : 'Designation'}</dt><dd>${esc(c.role || '—')}</dd></div><div><dt>${c.kind === 'student' ? 'Roll · year' : 'Department'}</dt><dd>${esc(c.dept || '—')}</dd></div><div><dt>${who} ID</dt><dd>${esc(c.idNo || '—')}</dd></div><div><dt>Card</dt><dd>${esc(c.no || '')}${c.valid ? ' · valid ' + esc(c.valid) : ''}</dd></div></dl></div>
+    <div class="panel who"><dl><div><dt>Name</dt><dd>${esc(c.name)}</dd></div><div><dt>${c.kind === 'student' ? 'Class' : 'Designation'}</dt><dd>${esc(c.role || '—')}</dd></div><div><dt>${c.kind === 'student' ? 'Roll · year' : 'Department'}</dt><dd>${esc(c.dept || '—')}</dd></div><div><dt>${who} ID</dt><dd>${esc(c.idNo || '—')}</dd></div><div><dt>Card</dt><dd>${esc(c.no || '')}${c.valid && showValid(col) ? ' · valid ' + esc(c.valid) : ''}</dd></div></dl></div>
     ${emHtml(c)}${offersHtml(offs, kc)}
     <div class="panel"><h2>${esc(col.short || col.name || 'College')} ERP</h2><p class="mut">Sign in with your ${who} ID <b>${esc(c.idNo || '')}</b> and your password.</p>
       <a class="btn wide" id="goLogin" href="${loginLink(c.cid)}">Sign in to ${esc(col.short || col.name || 'the ERP')}</a>
@@ -53,7 +54,8 @@ async function showCard(token) {
 // Scan station: camera (BarcodeDetector, or jsQR where that is missing) plus a text box for USB/Bluetooth scanners.
 // Signed in on this device with an ID-card / IT / admin account, it also keeps the gate log.
 async function station(cid) {
-  const col = (await get('colleges/' + encodeURIComponent(cid))) || {};
+  const [col0, net] = await Promise.all([get('colleges/' + encodeURIComponent(cid)).then(x => x || {}), get('meta/cards').then(x => x || {})]);
+  const col = { ...col0, netPower: net.power || '', netValid: net.valid };
   app.innerHTML = `${top(col)}<div class="panel scan"><h2>Scan station</h2><video id="v" playsinline muted></video>
     <div class="row"><input id="w" placeholder="Or scan with a USB / Bluetooth scanner here" autocomplete="off"><button id="go">Check</button></div><p class="mut" id="camMsg">Starting the camera…</p></div>
     <div class="panel"><div class="seg" role="group" aria-label="Direction"><button type="button" data-dir="in" aria-pressed="true">Entry</button><button type="button" data-dir="out" aria-pressed="false">Exit</button></div><p class="mut" id="recMsg">Checking who is signed in…</p></div>
@@ -61,7 +63,7 @@ async function station(cid) {
   const hist = [], res = document.getElementById('res'); let dir = 'in', rec = null;
   document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => { dir = b.dataset.dir; document.querySelectorAll('[data-dir]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
   // The gate log needs a signed-in account, so the Firebase library loads here only.
-  import('./core.js?v=202612120947').then(async core => {
+  import('./core.js?v=202612121008').then(async core => {
     const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'), fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     onAuthStateChanged(core.auth, u => {
       rec = u ? (x => fs.addDoc(fs.collection(core.db, 'colleges', cid, 'gatelog'), { ...x, by: u.uid })) : null;

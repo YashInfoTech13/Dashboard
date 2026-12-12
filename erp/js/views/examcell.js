@@ -1,14 +1,18 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
 import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612120947';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612120947';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612120947';
-import { qrSvg, cardBase } from '../cardkit.js?v=202612120947';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612121008';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612121008';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612121008';
+import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612121008';
 
 export const canExam = () => has('exams') || isApprover(S.me);
-export const DD_DEFAULT = { exam: 'https://proctorx-demo.onrender.com/sit', evaluate: 'https://proctorx-demo.onrender.com/sit/evaluate', site: 'https://yashinfotech13.github.io/AI-Proctoring-/' };
-export const dd = () => ({ ...DD_DEFAULT, ...(setting('divya') || {}) });
+// Exam DivyaDrishti links follow each college: <exam server>/<college's exam code>. The server is set once for the network
+// (Yash console), the code per college (defaults to its college ID). A college can still save its own links.
+export const DD_DEFAULT = { base: 'https://proctorx-demo.onrender.com', site: 'https://yashinfotech13.github.io/AI-Proctoring-/' };
+export const examCode = c => String((c && (c.examCode || c.id)) || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+export const ddFor = (c, net) => { const base = ((net && net.examBase) || DD_DEFAULT.base).replace(/\/+$/, ''), code = examCode(c); return { site: DD_DEFAULT.site, base, code, exam: `${base}/${code}`, evaluate: `${base}/${code}/evaluate` }; };
+export const dd = () => { if (!NET) loadNet().then(() => rr()); const own = setting('divya') || {}; return { ...ddFor({ id: S.cid, ...(S.college || {}) }, NET), ...(own.exam ? own : {}) }; };
 const sessions = () => setting('examSessions') || ['Morning 10:00–13:00', 'Afternoon 14:00–17:00'];
 let tab = '', list = null, cur = '', form = false, students = {}, imp = null;
 async function load() { try { const sn = await getDocs(C('examsched')); list = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); if (!cur && list[0]) cur = list[0].id; } catch (x) { list = list || []; toast(errMsg(x), true); } rr(); }
@@ -72,7 +76,7 @@ function online() {
     <div class="ddlinks"><a class="btn pri" href="${esc(L.exam)}" target="_blank" rel="noopener">Online exams ↗</a><a class="btn" href="${esc(L.evaluate)}" target="_blank" rel="noopener">Paper checking (Mulyankan) ↗</a><a class="btn" href="${esc(L.evaluate)}" target="_blank" rel="noopener">Verify a marksheet ↗</a></div>
     <ol class="sm"><li>Admin and examiners sign in on <b>Online exams</b> with their DivyaDrishti username; students sign in the same way from their ERP login (<b>Online exams</b> in their menu).</li><li>Set papers from the question bank there; run the exam with proctoring.</li><li>Download the Excel marksheet and bring it in under <b>Import marks</b>: the marks land in the ERP result sheet and parent report cards.</li></ol>
     ${canExam() ? '<p><button data-ex="ddstud">Student list for DivyaDrishti (CSV)</button> <span class="sm mut">Username = the student’s ERP login ID, so both match.</span></p>' : ''}</div>
-    ${mgr ? `<form id="ddForm" class="card inset fgrid"><h3 class="wide">Your college’s DivyaDrishti links</h3><div class="wide"><label>Online exams link</label><input name="exam" type="url" value="${esc(L.exam)}"></div><div class="wide"><label>Paper checking link</label><input name="evaluate" type="url" value="${esc(L.evaluate)}"></div><div class="wide"><button class="pri">Save links</button></div></form>` : ''}</div>`;
+    ${mgr ? `<form id="ddForm" class="card inset fgrid"><h3 class="wide">Your college’s DivyaDrishti links</h3><div class="wide"><label>Online exams link</label><input name="exam" type="url" value="${esc(L.exam)}"></div><div class="wide"><label>Paper checking link</label><input name="evaluate" type="url" value="${esc(L.evaluate)}"></div><div class="wide"><button class="pri">Save links</button>${(setting('divya') || {}).exam ? ' <button type="button" data-ex="ddreset">Use the standard links</button>' : ''}</div><p class="wide sm mut">Standard for this college: ${esc(ddFor({ id: S.cid, ...(S.college || {}) }, NET).exam)}. Change the links only if your college runs on a different exam server.</p></form>` : ''}</div>`;
 }
 function importView() {
   const mine = myClasses();
@@ -143,6 +147,7 @@ document.addEventListener('click', async e => {
       toast('Filled in fairly: nobody twice in one session. Check, then save.');
     }
     if (a === 'dutyprint') { const name = id => (S.staff.find(s => s.id === id) || {}).name || ''; const slots = [...new Set((ev.papers || []).filter(p => p.date).map(pKey))].sort(); printDoc('Invigilation duty', `<h2>${esc(ev.name)} · invigilation</h2><table><thead><tr><th>Date · session</th>${(ev.rooms || []).map(r => `<th>${esc(r.n)}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => `<tr><td>${esc(sl.replace('|', ' · '))}</td>${(ev.rooms || []).map(r => `<td>${esc(name((ev.duty || {})[sl + '|' + r.n]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
+    if (a === 'ddreset') { await setDoc(D('settings', 'main'), { divya: { exam: '', evaluate: '' } }, { merge: true }); toast('Back to the standard links for this college.'); rr(); return; }
     if (a === 'ddstud') { const rows = [['username', 'name', 'roll', 'class', 'email']]; for (const c of S.classes) { await roll([c.id]); for (const s of students[c.id]) rows.push([s.loginId || s.prn || '', s.name, s.roll, className(c), s.email || '']); } csv('divyadrishti-students.csv', rows); }
     if (a === 'impcancel') { imp = null; rr(); }
     if (a === 'impsave') {
