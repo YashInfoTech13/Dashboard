@@ -785,3 +785,7 @@ button.tpd:hover{border-color:var(--teal)}
 .tpn-popfoot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 18px}
 .audpick{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}.audpick legend{font-weight:700;padding:0 6px}.audpick details{margin-top:6px}.audpick summary{cursor:pointer;font-size:14px;color:var(--mut)}
 .extcard .extl,.vhead .extl{border-color:var(--teal)}.extl span{opacity:.7}
+/* Links to outside systems in the sidebar (right after Home); on phones they live in the Menu sheet. */
+#nav a.pin.ext i{color:#7FB2FF;font-style:normal}#nav a.pin.ext:after{content:"";}
+@media (max-width:900px){#nav a.pin.ext{display:none!important}}
+.msgrid a.ext i{font-style:normal}

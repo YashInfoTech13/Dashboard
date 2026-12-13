@@ -20,10 +20,13 @@ export const DESC = {
 const PINNED = ['home', 'approvals'];
 
 // groups: [{ name, items: [{ k, t, i, badge }] }], view: current page key
-export function navHtml(groups, view) {
+// ext: links to outside systems (e.g. Admission CRM) for this person, shown right after Home; they open in a new tab.
+const extA = (x, cls) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" class="${cls} ext" title="Opens in a new tab"><i aria-hidden="true">↗</i><span>${esc(x.title)}</span></a>`;
+export function navHtml(groups, view, ext = []) {
   const pins = groups.flatMap(g => g.items).filter(x => PINNED.includes(x.k));
   const link = (x, cls = '') => `<a href="#${x.k}" data-v="${x.k}" class="${cls}${view === x.k ? ' on' : ''}" role="menuitem"><i aria-hidden="true">${x.i}</i><span><b>${esc(x.t)}</b><small>${esc(DESC[x.k] || '')}</small></span>${x.badge || ''}</a>`;
-  let html = pins.map(x => `<a href="#${x.k}" data-v="${x.k}" class="pin${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`).join('');
+  let html = pins.map(x => `<a href="#${x.k}" data-v="${x.k}" class="pin${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>` + (x.k === 'home' ? ext.map(e => extA(e, 'pin')).join('') : '')).join('');
+  if (!pins.some(x => x.k === 'home')) html = ext.map(e => extA(e, 'pin')).join('') + html;
   for (const g of groups) {
     const items = g.items.filter(x => !PINNED.includes(x.k)); if (!items.length) continue;
     if (items.length === 1) { const x = items[0]; html += `<a href="#${x.k}" data-v="${x.k}" class="pin${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`; continue; }
@@ -39,10 +42,10 @@ export function navHtml(groups, view) {
   for (const k of ['daily', 'tasks']) { const x = all.find(y => y.k === k); if (x && !pins.includes(x)) html += `<a href="#${x.k}" data-v="${x.k}" class="pin mq${view === x.k ? ' on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.k === 'daily' ? 'Daily log' : x.t)}</span>${x.badge || ''}</a>`; }
   const dotAll = groups.some(g => g.items.length > 1 && g.items.some(x => x.badge && !PINNED.includes(x.k))) ? '<b class="nb dot" aria-hidden="true"></b>' : '';
   html += `<button type="button" class="mmenu" aria-haspopup="dialog" aria-controls="msheet"><i aria-hidden="true">☰</i><span>Menu</span>${dotAll}</button>`;
-  last = { groups, view };
+  last = { groups, view, ext };
   return html;
 }
-let last = { groups: [], view: '' };
+let last = { groups: [], view: '', ext: [] };
 
 /* ---------- phone menu sheet ---------- */
 function sheet() {
@@ -58,6 +61,7 @@ export function openSheet(focusGroup) {
   const groups = []; let solo = null;
   for (const g of last.groups) { if (!g.items.length) continue; if (g.items.length === 1) { if (!solo) { solo = { name: g.name, items: [] }; groups.push(solo); } solo.items.push(...g.items); } else groups.push(g); }
   el.innerHTML = `<div class="mspanel"><div class="mshead"><b>All pages</b><button type="button" class="msclose" aria-label="Close menu">✕</button></div>
+    ${(last.ext || []).length ? `<section style="--gc:#2D6BFF"><h3>Your links</h3><div class="msgrid">${last.ext.map(e => extA(e, '')).join('')}</div></section>` : ''}
     ${groups.filter(g => g.items.length).map(g => { const meta = GROUPS[g.name] || { c: '#9FB0DA' }; return `<section style="--gc:${meta.c}"><h3>${esc(g.name)}</h3><div class="msgrid">${g.items.map(x => `<a href="#${x.k}" class="${view === x.k ? 'on' : ''}"><i aria-hidden="true">${x.i}</i><span>${esc(x.t)}</span>${x.badge || ''}</a>`).join('')}</div></section>`; }).join('')}</div>`;
   el.hidden = false; document.documentElement.classList.add('msopen');
   const b = document.querySelector('#nav .mmenu'); if (b) b.setAttribute('aria-expanded', 'true');
