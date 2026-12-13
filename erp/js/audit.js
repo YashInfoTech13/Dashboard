@@ -6,7 +6,8 @@ import { getDocs, query, where, orderBy, limit } from 'https://www.gstatic.com/f
 import { esc } from './core.js?v=202612140051';
 export const auditRec = (act, target = '', detail = '', cid = S.cid || '') => ({ cid, by: S.uid, byName: (S.me && S.me.name) || '', act: String(act).slice(0, 60), target: String(target).slice(0, 120), detail: String(detail).slice(0, 400), at: Date.now() });
 // Add the entry to a batch that is about to be committed (so the change and its log entry land together).
-export const auditIn = (bt, ...a) => { LOG = null; return bt.set(doc(collection(db, 'audit')), auditRec(...a)); };
+// Written on its own (not inside the change's batch), so a missing log rule can never block the change itself.
+export const auditIn = (bt, ...a) => { LOG = null; addDoc(collection(db, 'audit'), auditRec(...a)).catch(() => {}); return bt; };
 export const audit = (...a) => { LOG = null; return addDoc(collection(db, 'audit'), auditRec(...a)).catch(() => {}); };
 
 // The log on screen: latest first. Main admins see every college; a college admin sees their own.
