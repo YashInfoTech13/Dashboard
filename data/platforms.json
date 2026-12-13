@@ -12,12 +12,20 @@
   {
     "id": "yash-erp",
     "name": "Yash ERP",
-    "url": "https://yashinfotech13.github.io/Dashboard/erp/",
+    "url": "",
     "category": "ERP",
-    "color": "#2F6FED",
+    "color": "#2f6fed",
     "icon": "users",
     "description": "Multi-college ERP: staff daily activity, leave, appraisal, students, attendance, marks and one-click parent reports.",
-    "wakes": false
+    "wakes": false,
+    "locked": true,
+    "enc": {
+      "v": 1,
+      "iter": 250000,
+      "salt": "2M0ZZpOsAvuftz9mqz0o4Q==",
+      "iv": "uABYLdBflzV34eaN",
+      "ct": "4rhIxVbZsMfa+MVxkz2UI/EQsOHAIRsgcwIBDRGofIm+C/p/2UhkPf70FBtg8kSJ9ErZE1CGt+08uNrf1Zul"
+    }
   },
   {
     "id": "snbp",
