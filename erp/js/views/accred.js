@@ -2,19 +2,22 @@
 // corrected where needed, and printed as a clean A4 copy. For the college admin, the principal and staff given the
 // Accreditation switch.
 import { setDoc, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612140051';
-import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612140051';
-import { className } from '../academics.js?v=202612140051';
-import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612140051';
-import { examName } from '../academics.js?v=202612140051';
-import { askBox, askToggle } from '../askupdate.js?v=202612140051';
-import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612140051';
-import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612140051';
+import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612140112';
+import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612140112';
+import { className } from '../academics.js?v=202612140112';
+import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612140112';
+import { examName } from '../academics.js?v=202612140112';
+import { askBox, askToggle } from '../askupdate.js?v=202612140112';
+import { regOf } from '../reg.js?v=202612140112';
+import { addonsOf } from '../modpick.js?v=202612140112';
+import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612140112';
+import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612140112';
 
 export const seesAcc = () => S.isSuper || isApprover(S.me) || has('iqac');
 const canEdit = () => S.isSuper || isManager(S.me) || has('iqac');
 let O = null, A = null, busy = false, tab = 'home', prog = 'all', edit = '', open = new Set(['c5']), key = '';
-const reload = async () => { if (busy) return; busy = true; try { [A, O] = await Promise.all([loadAcc(), loadObe()]); key = S.cid; } catch (x) { toast(errMsg(x), true); } busy = false; rr(); };
+const ADD = ['activities', 'fdp', 'infra', 'alumni', 'committees'];
+const reload = async () => { if (busy) return; busy = true; try { const on = addonsOf(S.college); let regs; [A, O, ...regs] = await Promise.all([loadAcc(), loadObe(), ...ADD.map(m => on.includes(m) ? regOf(m) : Promise.resolve(null))]); A.add = Object.fromEntries(ADD.map((m, i) => [m, regs[i]])); key = S.cid; } catch (x) { toast(errMsg(x), true); } busy = false; rr(); };
 const cfg = () => (A && A.cfg) || {};
 const save = async patch => { await setDoc(D('accred', 'main'), { ...patch, at: Date.now(), by: S.uid }, { merge: true }); Object.assign(A.cfg, patch); };
 const progs = () => [...new Set((S.classes || []).map(c => c.program).filter(Boolean))].sort();
@@ -145,6 +148,16 @@ function nba(x) {
   // ---- Criterion 7: collaborations and outreach (from Research & development)
   T['7.2'] = { no: '7.2', title: 'Collaborations and MoUs', head: ['#', 'Partner', 'Purpose', 'Since', 'Duration', 'Faculty'], rows: RS.filter(r => r.type === 'mou').map((r, i) => [i + 1, r.agency || '', r.title, r.date || '', r.dur || '', r.name]), note: 'From Research & development (MoUs).' };
   T['7.3'] = { no: '7.3', title: 'Invited talks, seminars, FDPs and workshops', head: ['#', 'Type', 'Topic', 'Faculty', 'Where / level', 'Date'], rows: RS.filter(r => ['talk', 'event'].includes(r.type)).map((r, i) => [i + 1, RT[r.type][1], r.title, r.name, [r.venue, r.nat].filter(Boolean).join(' · '), r.date || '']), note: 'From Research & development.' };
+  // ---- Add-on modules (only when switched on for the college)
+  const AD = A.add || {}, inA = L => L.filter(r => r.ay === CAY());
+  if (AD.committees) T['2.4'] = { no: '2.4', title: 'Committees and meetings', head: ['Committee', 'Type', 'Convenor', `Meetings ${CAY()}`, 'With action taken'], rows: AD.committees.filter(r => r.type === 'comm').map(c => { const M = inA(AD.committees.filter(r => r.type === 'meet' && (r.title || '').toLowerCase() === (c.title || '').toLowerCase())); return [c.title, c.cat || '', c.staffName || '', M.length, M.filter(r => r.atr).length]; }), note: 'From Committees & meetings.' };
+  if (AD.activities) T['5.7'] = { no: '5.7', title: 'Student achievements (competitions, sports, cultural, awards)', head: ['#', 'Student', 'Event', 'Type', 'Level', 'Result', 'Date'], rows: AD.activities.filter(r => ['comp', 'sport', 'cult', 'award'].includes(r.type) && (prog === 'all' || ((S.classes || []).find(k => k.id === r.classId) || {}).program === prog)).sort((a, b) => String(b.date).localeCompare(String(a.date))).map((r, i) => [i + 1, r.sname || '', r.title, { comp: 'Competition', sport: 'Sports', cult: 'Cultural', award: 'Award' }[r.type], r.level || '', r.pos || (r.type === 'award' ? 'Award' : ''), r.date || '']), note: 'From Student activities & achievements (verified and awaiting check; returned entries left out).' };
+  if (AD.fdp) { T['6.5'] = { no: '6.5', title: 'Faculty development: programmes attended', head: ['#', 'Faculty', 'Programme', 'Kind', 'Organised by', 'Hours', 'From'], rows: AD.fdp.filter(r => r.type === 'att').sort((a, b) => String(b.date).localeCompare(String(a.date))).map((r, i) => [i + 1, r.name, r.title, r.kind || '', r.org || '', r.hours || '', r.date || '']), note: 'From Staff development.' };
+    T['6.6'] = { no: '6.6', title: 'Faculty development: programmes organised', head: ['#', 'Programme', 'Kind', 'Participants', 'Sponsor', 'From'], rows: AD.fdp.filter(r => r.type === 'org').map((r, i) => [i + 1, r.title, r.kind || '', r.n || '', r.agency || '', r.date || '']), note: 'From Staff development.' }; }
+  if (AD.infra) T['8.1'] = { no: '8.1', title: 'Classrooms, halls and laboratories', head: ['Room / lab', 'Type', 'Seats', 'Area (sq m)', 'ICT / equipment'], rows: AD.infra.filter(r => ['room', 'lab'].includes(r.type)).map(r => [r.title, r.type === 'lab' ? 'Laboratory' : 'Classroom / hall', r.cap || '', r.area || '', r.type === 'lab' ? (r.equip || '').slice(0, 80) : r.ict || '']), note: 'From Infrastructure & labs.' };
+  if (AD.alumni) { const R = AD.alumni.filter(r => r.type === 'rec'), st = ['Employed', 'Higher studies', 'Entrepreneur', 'Preparing for exams', 'Other'];
+    T['9.a'] = { no: '9.a', title: 'Alumni: where they are now', head: ['Passing year', 'Alumni', ...st], rows: [...new Set(R.map(r => r.batch))].sort().reverse().map(b => { const L = R.filter(r => r.batch === b); return [b || '—', L.length, ...st.map(x => L.filter(r => r.status === x).length)]; }), note: 'From Alumni.' };
+    T['9.b'] = { no: '9.b', title: 'Alumni engagement', head: ['Date', 'Activity', 'Details'], rows: AD.alumni.filter(r => r.type !== 'rec').sort((a, b) => String(b.date).localeCompare(String(a.date))).map(r => [r.date || '', r.type === 'meet' ? 'Meet / talk' : 'Contribution', r.type === 'meet' ? `${r.title}${r.n ? ' · ' + r.n + ' alumni' : ''}` : `${r.title}${r.aname ? ' by ' + r.aname : ''}${r.amount ? ' · ₹' + (+r.amount).toLocaleString('en-IN') : ''}`]), note: 'From Alumni.' }; }
   T['10.3'] = { no: '10.3', title: 'Trend in placement', head: ['Academic year', 'Placed', 'Median', 'Highest'], rows: [...PY].reverse().map(p => [p.ay, p.P, lpa(p.med), lpa(p.hi)]) };
   return T;
 }
@@ -185,10 +198,10 @@ function tableHtml(id, t, editing) {
     ${t.note ? `<p class="sm mut">${esc(t.note)}${Object.keys((cfg().ov || {})[id] || {}).length ? ' Cells with a dot were corrected by hand.' : ''}</p>` : ''}</div>`;
 }
 const CRIT = [
-  ['c1', '1', 'Vision, Mission and Programme Educational Objectives', 50, []], ['c2', '2', 'Governance, Leadership and Financial Resources', 100, ['2.2.1', '2.2.1b', '2.3']],
+  ['c1', '1', 'Vision, Mission and Programme Educational Objectives', 50, []], ['c2', '2', 'Governance, Leadership and Financial Resources', 100, ['2.2.1', '2.2.1b', '2.3', '2.4']],
   ['c3', '3', 'Programme Outcomes and Course Outcomes', 100, ['3.1', '3.1.2', '3.2', '3.3.1', '3.3.2']], ['c4', '4', 'Curriculum and Learning Process', 125, ['4.a', '4.b']],
-  ['c5', '5', 'Student Quality and Performance', 100, ['5A', '5.1', '5.2', '5.3', '5.4.1', '5.4.2', '5.4.a', '5.5', '5.6']], ['c6', '6', 'Faculty Attributes and Contributions', 250, ['6.a', '6.1', '6.1.1', '6.2', '6.3', '6.4', '6.8', '6.9', '6.10', '6.11', '6.12']],
-  ['c7', '7', 'Industry and International Connect', 100, ['7.1', '7.2', '7.3']], ['c8', '8', 'Infrastructure', 75, ['8.2']], ['c9', '9', 'Alumni Performance and Connect', 50, []], ['c10', '10', 'Continuous Improvement', 50, ['10.3', 'SS']]];
+  ['c5', '5', 'Student Quality and Performance', 100, ['5A', '5.1', '5.2', '5.3', '5.4.1', '5.4.2', '5.4.a', '5.5', '5.6', '5.7']], ['c6', '6', 'Faculty Attributes and Contributions', 250, ['6.a', '6.1', '6.1.1', '6.2', '6.3', '6.4', '6.5', '6.6', '6.8', '6.9', '6.10', '6.11', '6.12']],
+  ['c7', '7', 'Industry and International Connect', 100, ['7.1', '7.2', '7.3']], ['c8', '8', 'Infrastructure', 75, ['8.1', '8.2']], ['c9', '9', 'Alumni Performance and Connect', 50, ['9.a', '9.b']], ['c10', '10', 'Continuous Improvement', 50, ['10.3', 'SS']]];
 const NARR = { c1: [['vision', 'Vision'], ['mission', 'Mission (one statement per line: M1, M2 …)'], ['peos', 'Programme Educational Objectives (one per line: PEO1, PEO2 …)'], ['diss', '1.3 How the vision, mission and PEOs are shared with stakeholders'], ['proc', '1.4 Process for defining them']],
   c2: [['gov', '2.1 Governance structure, service rules, policies, grievance redressal']], c3: [['coatt', '3.2–3.3 Assessment processes and tools (add anything beyond the automatic method below)']],
   c4: [['curr', '4.1 Curriculum structure and components'], ['learn', '4.2 Learning processes: methods, assisting weak and encouraging bright students']], c7: [['intl', '7.2 International connect']], c8: [['rooms', '8.1 Classrooms and learning facilities'], ['it', '8.3 IT infrastructure and LMS']],
@@ -237,7 +250,7 @@ function nbaView(x) {
   return `<p class="sm mut">Format: NBA Self Assessment Report for management programmes (criteria and marks as published by NBA, 2024). Years: CAY = ${CAY()}, CAYm1 = ${Y(1)}, CAYm2 = ${Y(2)}.</p>
     ${CRIT.map(([id, no, name, marks, tids]) => `<details class="card acccrit" data-acc-c="${id}"${open.has(id) ? ' open' : ''}><summary><b>Criterion ${no}</b> ${esc(name)} <span class="tag">${marks} marks</span>${tids.length ? ` <span class="sm mut">${tids.length} table${tids.length > 1 ? 's' : ''} filled from the ERP</span>` : ''}</summary>
       ${(NARR[id] || []).map(([k, t]) => `<div class="accnarr"><label for="an_${k}">${esc(t)}</label>${canEdit() ? `<textarea id="an_${k}" data-narr="${k}" rows="${['vision'].includes(k) ? 2 : 4}">${esc(N[k] || '')}</textarea>` : `<p>${esc(N[k] || '—')}</p>`}</div>`).join('')}
-      ${id === 'c1' ? peoMatrix(N) : ''}${tids.map(t => tableHtml(t, T[t], edit === t)).join('')}
+      ${id === 'c1' ? peoMatrix(N) : ''}${tids.filter(t => T[t]).map(t => tableHtml(t, T[t], edit === t)).join('')}
       <div class="acts">${canEdit() && (NARR[id] || []).length ? '<button class="pri" data-ac="savenarr">Save text</button>' : ''}<button data-ac="pcrit:${id}">Print this criterion</button>${canEdit() ? `<button data-ac="ask:${id}">Ask for an update</button>` : ''}${tids.length ? `<button data-ac="ccsv:${id}">Download sheet (CSV)</button>` : ''}</div>${askBox('acc-' + id)}</details>`).join('')}`;
 }
 function peoMatrix(N) {
@@ -272,7 +285,7 @@ function setupView(x) {
     <div><label>Direct %</label><input name="direct" type="number" min="0" max="100" value="${oc.direct}"${ce}></div><div><label>Indirect %</label><input name="indirect" type="number" min="0" max="100" value="${oc.indirect}"${ce}></div>
     <div><label>“Almost attained” from</label><input name="b0" type="number" min="0" max="3" step="0.01" value="${oc.bands[0]}"${ce}></div><div><label>“Partially attained” from</label><input name="b1" type="number" min="0" max="3" step="0.01" value="${oc.bands[1]}"${ce}></div>
     <div class="wide"><label>Surveys for indirect attainment (% satisfied for each outcome, and weight)</label><div class="scroll"><table class="staff"><thead><tr><th>Survey</th><th>Weight</th>${outs.map(o => `<th>${o.k}</th>`).join('')}</tr></thead><tbody>
-      ${[...(oc.surveys.length ? oc.surveys : [{ n: 'Programme exit survey', w: .5 }, { n: 'Alumni survey', w: 1 }, { n: 'Employer survey', w: 1 }, { n: 'Parent survey', w: .5 }])].map((sv, i) => `<tr><td><input name="sv_n_${i}" value="${esc(sv.n || '')}"${ce}></td><td><input name="sv_w_${i}" type="number" step="0.1" min="0" max="5" value="${esc(sv.w ?? 1)}" style="width:70px"${ce}></td>${outs.map(o => `<td><input name="sv_${i}_${o.k}" type="number" min="0" max="100" value="${esc((sv.po || {})[o.k] ?? '')}" style="width:64px"${ce}></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm mut">Course exit surveys come from Student feedback automatically; these are the programme-level surveys.</p></div>
+      ${[...(oc.surveys.length ? oc.surveys : [{ n: 'Programme exit survey', w: .5 }, { n: 'Alumni survey', w: 1 }, { n: 'Employer survey', w: 1 }, { n: 'Parent survey', w: .5 }])].map((sv, i) => `<tr><td><input name="sv_n_${i}" value="${esc(sv.n || '')}"${ce}></td><td><input name="sv_w_${i}" type="number" step="0.1" min="0" max="5" value="${esc(sv.w ?? 1)}" style="width:70px"${ce}></td>${outs.map(o => `<td><input name="sv_${i}_${o.k}" type="number" min="0" max="100" value="${esc((sv.po || {})[o.k] ?? '')}" style="width:64px"${ce}></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm mut">Course exit surveys come from Student feedback automatically; these are the programme-level surveys.</p>${addonsOf(S.college).includes('surveys') ? `<label class="chk"><input type="checkbox" name="autoSv"${O.raw.autoSurveys ? ' checked' : ''}${ce}> Take these figures from the Stakeholder surveys tab automatically (exit, alumni, employer and parent surveys with questions linked to outcomes)</label>` : ''}</div>
     ${canEdit() ? '<div class="wide"><button class="pri">Save OBE settings</button></div>' : ''}</form>`;
   return obeForm + `<form id="acSetup" class="card fgrid"><h2 class="wide">Institution and programmes</h2>
     <div><label>Home state (for students from outside the state)</label><input name="homeState" value="${esc(c.homeState || 'Maharashtra')}"${ce}></div>
@@ -303,7 +316,7 @@ function printReport(kind, only) {
   else {
     if (!only) body += `<section><h2>Part A: Institutional information</h2><table><tbody><tr><th>Name and address of the institution</th><td>${esc(col.name || '')}, ${esc([col.address, col.city].filter(Boolean).join(', '))}</td></tr><tr><th>Type</th><td>${esc(col.type || '')}</td></tr><tr><th>Programmes</th><td>${esc(progs().join(', '))}</td></tr><tr><th>Head of the institution</th><td>${esc(head.name || '')} · ${esc(head.role || '')}</td></tr><tr><th>NBA coordinator</th><td>${esc(c.coord || '')}</td></tr><tr><th>Contact</th><td>${esc([col.phone, col.email, col.website].filter(Boolean).join(' · '))}</td></tr></tbody></table>
       <h3>Criteria summary</h3><table><thead><tr><th>Criterion</th><th>Title</th><th>Marks</th></tr></thead><tbody>${CRIT.map(([, no, n, m]) => `<tr><td>${no}</td><td>${esc(n)}</td><td>${m}</td></tr>`).join('')}<tr><th></th><th>Total</th><th>1000</th></tr></tbody></table></section>`;
-    for (const [id, no, name, marks, tids] of CRIT.filter(c => !only || c[0] === only)) body += `<section><h2>Criterion ${no}: ${esc(name)} <small>(${marks})</small></h2>${(NARR[id] || []).map(([k, t]) => `<h3>${esc(t.replace(/ \(one.*\)$/, ''))}</h3>${para(k)}`).join('')}${id === 'c1' ? (() => { const peos = String(N.peos || '').split('\n').filter(Boolean), ms = String(N.mission || '').split('\n').filter(Boolean), m = c.peoMap || {}; return peos.length && ms.length ? `<table><caption>Table 1.5.1: Mapping of PEOs with mission elements</caption><thead><tr><th>PEO</th>${ms.map((_, j) => `<th>M${j + 1}</th>`).join('')}</tr></thead><tbody>${peos.map((_, i) => `<tr><td>PEO${i + 1}</td>${ms.map((_, j) => `<td>${esc(m[`${i}_${j}`] || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; })() : ''}${tids.map(t => tbl(t, T[t])).join('')}</section>`;
+    for (const [id, no, name, marks, tids] of CRIT.filter(c => !only || c[0] === only)) body += `<section><h2>Criterion ${no}: ${esc(name)} <small>(${marks})</small></h2>${(NARR[id] || []).map(([k, t]) => `<h3>${esc(t.replace(/ \(one.*\)$/, ''))}</h3>${para(k)}`).join('')}${id === 'c1' ? (() => { const peos = String(N.peos || '').split('\n').filter(Boolean), ms = String(N.mission || '').split('\n').filter(Boolean), m = c.peoMap || {}; return peos.length && ms.length ? `<table><caption>Table 1.5.1: Mapping of PEOs with mission elements</caption><thead><tr><th>PEO</th>${ms.map((_, j) => `<th>M${j + 1}</th>`).join('')}</tr></thead><tbody>${peos.map((_, i) => `<tr><td>PEO${i + 1}</td>${ms.map((_, j) => `<td>${esc(m[`${i}_${j}`] || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; })() : ''}${tids.filter(t => T[t]).map(t => tbl(t, T[t])).join('')}</section>`;
     if (!only) body += `<section class="decl"><h2>Declaration</h2><p>The head of the institution confirms that the information in this report is true to the best of their knowledge, and that the institution will make the supporting records available to the visiting team.</p><div class="sig"><div>NBA coordinator</div><div>Head of the institution<br>${esc(head.name || '')}</div></div></section>`;
   }
   const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups for this site to print.', true); return; }
@@ -330,14 +343,14 @@ document.addEventListener('click', async e => {
     if (a === 'pcrit') printReport('nba', id);
     if (a === 'ask') { const cr = CRIT.find(c => c[0] === id), src = ASKFROM[id] || {}, pre = (S.staff || []).filter(s => s.active && s.id !== S.uid && ((s.perms || []).some(p => (src.perms || []).includes(p)))).map(s => s.id);
       askToggle('acc-' + id, { title: `NBA Criterion ${cr[1]}: please update ${src.what || 'your records'}`, page: src.page || 'the ERP', link: src.link || '', src: 'accred', msg: `For the NBA Self Assessment Report, Criterion ${cr[1]} (${cr[2]}) needs ${src.what || 'up-to-date records'}. ${src.how || 'Please update them in the ERP; the report fills itself from there.'}`, pre }); rr(); }
-    if (a === 'ccsv') { const cr = CRIT.find(c => c[0] === id), T = nba(ctx()), out = []; for (const t of cr[4]) { const tb = T[t], rows = applyOv(t, tb); out.push([`Table ${tb.no}: ${tb.title}`], tb.head, ...rows.map(r => r.map(v => n0(v.v))), []); } csv(`NBA-criterion-${cr[1]}.csv`, out); }
+    if (a === 'ccsv') { const cr = CRIT.find(c => c[0] === id), T = nba(ctx()), out = []; for (const t of cr[4].filter(t => T[t])) { const tb = T[t], rows = applyOv(t, tb); out.push([`Table ${tb.no}: ${tb.title}`], tb.head, ...rows.map(r => r.map(v => n0(v.v))), []); } csv(`NBA-criterion-${cr[1]}.csv`, out); }
     if (a === 'edit') { edit = id; rr(); }
     if (a === 'done') { edit = ''; rr(); }
     if (a === 'savenarr') { const narr = { ...(cfg().narr || {}) }; for (const el of document.querySelectorAll('[data-narr]')) narr[el.dataset.narr] = el.value.trim().slice(0, 6000); await save({ narr }); toast('Saved.'); rr(); }
     if (a === 'pos-mgmt') { const t = document.querySelector('#acObe [name=pos]'); if (t) t.value = NBA_POS_MGMT.join('\n'); }
     if (a === 'nudge') { const L = programCalc(S.classes || [], O, prog).list.filter(r => !r.ready && r.sub.faculty), who = [...new Set(L.map(r => r.sub.faculty))];
       if (!who.length) { toast('Every course with a faculty is mapped.'); return; }
-      const { postNews } = await import('../tpnews.js?v=202612140051'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
+      const { postNews } = await import('../tpnews.js?v=202612140112'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
     if (a === 'delpub') { await deleteDoc(D('accpubs', id)); A.pubs = A.pubs.filter(p => p.id !== id); rr(); }
     if (a === 'pubcsv') csv('research-publications.csv', [['Faculty', 'Title', 'Journal / conference', 'Year', 'Indexed in', 'ISSN / ISBN'], ...A.pubs.map(p => [p.faculty, p.title, p.venue, p.year, p.index, p.issn])]);
   } catch (x) { toast(errMsg(x), true); }
@@ -369,7 +382,8 @@ document.addEventListener('submit', async e => {
       const pos = lines('pos'), psos = lines('psos'), outs = [...pos.map((_, i) => 'PO' + (i + 1)), ...psos.map((_, i) => 'PSO' + (i + 1))], surveys = [];
       for (let i = 0; f['sv_n_' + i]; i++) { const n = f['sv_n_' + i].value.trim(); if (!n) continue; const po = {}; for (const k of outs) { const el = f[`sv_${i}_${k}`]; if (el && el.value !== '') po[k] = +el.value; } surveys.push({ n, w: +f['sv_w_' + i].value || 0, po }); }
       if (num('int') + num('ext') !== 100 || num('direct') + num('indirect') !== 100) { toast('Internal + external, and direct + indirect, must each add up to 100.', true); return; }
-      const rec = { pos, psos, comps, int: num('int'), ext: num('ext'), target: num('target'), l3: num('l3'), l2: num('l2'), l1: num('l1'), direct: num('direct'), indirect: num('indirect'), bands: [+f.b0.value || 2.81, +f.b1.value || 2.41], surveys, at: Date.now(), by: S.uid };
+      const autoSurveys = !!(f.autoSv && f.autoSv.checked);
+      const rec = { autoSurveys, pos, psos, comps, int: num('int'), ext: num('ext'), target: num('target'), l3: num('l3'), l2: num('l2'), l1: num('l1'), direct: num('direct'), indirect: num('indirect'), bands: [+f.b0.value || 2.81, +f.b1.value || 2.41], surveys, at: Date.now(), by: S.uid };
       await setDoc(D('accred', 'obe'), rec); O.cfg = cfgOf(rec); O.raw = rec; toast('OBE settings saved. Every course recalculates now.'); rr();
     }
     if (f.id === 'acPub') {

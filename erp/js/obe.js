@@ -6,7 +6,7 @@
 //   direct / indirect split (e.g. 80 / 20); program-level surveys (alumni, employer, parent, exit) with weights per PO
 // Each faculty member writes the COs of their own subjects and maps them to POs/PSOs (obe/{classId}_{subject}).
 import { getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, setting } from './core.js?v=202612140051';
+import { C, D, setting } from './core.js?v=202612140112';
 
 export const DEF = { int: 20, ext: 80, target: 60, l3: 55, l2: 50, l1: 40, direct: 80, indirect: 20, bands: [2.81, 2.41], pos: [], psos: [], comps: {}, surveys: [] };
 export const NBA_POS_MGMT = ['Apply knowledge of management theories and practices to solve business problems', 'Foster analytical and critical thinking abilities for data-based decision making', 'Ability to develop value-based leadership', 'Ability to understand, analyse and communicate global, economic, legal and ethical aspects of business', 'Ability to lead themselves and others in the achievement of organisational goals, contributing effectively to a team environment'];
@@ -21,7 +21,11 @@ export async function loadObe() {
   const get = async col => { try { return (await getDocs(C(col))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (_) { return []; } };
   const [courses, exams, results, fbsum] = await Promise.all(['obe', 'exams', 'results', 'fbsum'].map(get));
   let cfg = {}; try { const s = await getDoc(D('accred', 'obe')); cfg = s.exists() ? s.data() : {}; } catch (_) {}
-  return { cfg: cfgOf(cfg), raw: cfg, courses: Object.fromEntries(courses.map(x => [x.id, x])), exams, results, fbsum };
+  // Results of outcome-linked stakeholder surveys (Surveys add-on), used when the coordinator chooses "take them from Surveys".
+  let svAuto = [];
+  if (cfg.autoSurveys) { const W = { exit: 0.5, alumni: 1, employer: 1, parent: 0.5 }; svAuto = (await get('surveys')).filter(x => W[x.kind] && x.sum && x.sum.n && Object.keys(x.sum.po || {}).length).map(x => ({ n: x.title, w: (cfg.svW || {})[x.kind] ?? W[x.kind], po: x.sum.po, prog: x.prog || '' })); }
+  const out = cfgOf(cfg); if (cfg.autoSurveys && svAuto.length) out.surveys = svAuto;
+  return { cfg: out, raw: cfg, svAuto, courses: Object.fromEntries(courses.map(x => [x.id, x])), exams, results, fbsum };
 }
 
 // For one exam type in one subject of one class: % of students who scored at least the target.

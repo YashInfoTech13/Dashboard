@@ -1,18 +1,31 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612140051';
-import { ALWAYS } from './tabpick.js?v=202612140051';
+import { S, esc } from './core.js?v=202612140112';
+import { ALWAYS } from './tabpick.js?v=202612140112';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
 const STU = { mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home' };
+// Add-on modules: off for every college until the Yash main admin switches them on (colleges/{cid}.addons).
+export const ADDONS = {
+  naac: ['NAAC & AQAR', 'Seven criteria, metrics with proof, AQAR print'], surveys: ['Stakeholder surveys', 'Exit, alumni, employer, parent feedback by link; feeds CO–PO'],
+  curriculum: ['Curriculum & teaching plan', 'Units, lecture plans, coverage, value-added courses'], activities: ['Student activities & achievements', 'Competitions, sports, awards, NSS, internships'],
+  alumni: ['Alumni', 'Records, meets, contributions'], support: ['Scholarships & student support', 'Scholarships, skill programmes, exams, higher studies'],
+  fdp: ['Staff development', 'FDPs and workshops attended and organised'], committees: ['Committees & meetings', 'Members, minutes, action taken'],
+  infra: ['Infrastructure & labs', 'Rooms, labs, ICT, maintenance'], green: ['Green campus & SDG', 'Environment, energy, gender equity, audits'],
+  returns: ['Government returns', 'AISHE / AICTE / UGC figures from the ERP']
+};
+export const addonOf = k => (k === 'vac' ? 'curriculum' : k);
+export const addonsOf = c => (c && Array.isArray(c.addons) ? c.addons : []);
 export const modsOf = c => (c && Array.isArray(c.mods) ? c.mods : null);
 export function modOk(k, c = S.college) {
+  const base0 = STU[k] || k;
+  if (ADDONS[addonOf(base0)]) return addonsOf(c).includes(addonOf(base0));
   const m = modsOf(c); if (!m) return true;
-  const base = STU[k] || k;
+  const base = base0;
   return CORE.includes(base) || m.includes(base);
 }
-const groups = () => { const out = []; let cur = null; for (const n of S.navList || []) { if (n.length === 1) { cur = { name: n[0], items: [] }; out.push(cur); continue; } if (cur && !CORE.includes(n[0])) cur.items.push(n); } return out.filter(g => g.items.length && g.name !== 'Yash main console'); };
+const groups = () => { const out = []; let cur = null; for (const n of S.navList || []) { if (n.length === 1) { cur = { name: n[0], items: [] }; out.push(cur); continue; } if (cur && !CORE.includes(n[0]) && !ADDONS[addonOf(n[0])]) cur.items.push(n); } return out.filter(g => g.items.length && g.name !== 'Yash main console'); };
 export const allMods = () => groups().flatMap(g => g.items.map(n => n[0]));
 
 // The picker, for the new-college form and the edit form. crm = the college's Admission CRM link, if any.
@@ -69,3 +82,13 @@ export function soonField(c) {
     <div class="row" style="margin-top:8px;flex-wrap:wrap"><label class="sm" for="soonU_${esc(c.id)}">Opens by itself on</label><input id="soonU_${esc(c.id)}" name="soonU" type="datetime-local" value="${s ? local(s.until) : local(Date.now() + 864e5)}" style="max-width:230px"><span class="sm mut">Untick everything to open them now.</span></div></fieldset>`;
 }
 export const readSoon = f => { const keys = [...f.querySelectorAll('[name=soonK]:checked')].map(i => i.value), u = f.soonU && f.soonU.value ? new Date(f.soonU.value).getTime() : 0; return keys.length && u > Date.now() ? { keys, until: u } : null; };
+
+// Console picker for add-ons (main admin only; a college admin can't switch these on).
+export function addonField(c) {
+  const on = new Set(addonsOf(c));
+  return `<fieldset class="modpick"><legend>Add-on modules (switched on by Yash Infotech only)</legend>
+    <div class="chks addgrid">${Object.entries(ADDONS).map(([k, [t, d]]) => `<label class="chk"><input type="checkbox" name="addon" value="${k}"${on.has(k) ? ' checked' : ''}> <b>${esc(t)}</b> <span class="sm mut">${esc(d)}</span></label>`).join('')}</div>
+    <div class="row" style="margin-top:6px"><button type="button" class="link sm" data-addall="1">Tick all</button><button type="button" class="link sm" data-addall="0">Clear</button></div></fieldset>`;
+}
+export const readAddons = f => [...f.querySelectorAll('[name=addon]:checked')].map(i => i.value);
+document.addEventListener('click', e => { const b = e.target.closest('[data-addall]'); if (!b) return; b.closest('fieldset').querySelectorAll('[name=addon]').forEach(i => { i.checked = b.dataset.addall === '1'; }); });

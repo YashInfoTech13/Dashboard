@@ -63,6 +63,14 @@ service cloud.firestore {
     }
     // A login key is "<cid>~<id>" of the same college, or an email address.
     function ownKey(key, d) { return key.matches(d.cid + '~[a-z0-9._-]+') || key.matches('[^@/~]+@[^@/~]+'); }
+    // Add-on modules: usable only when the Yash main admin has switched them on for the college.
+    function addon(cid, k) { return get(/databases/$(database)/documents/colleges/$(cid)).data.get('addons', []).hasAny([k]); }
+    function amod(m) { return m == 'vac' ? 'curriculum' : m; }
+    function regEdit(cid, m) {
+      return isManager(cid) || perm(cid, 'iqac') || (m == 'alumni' && perm(cid, 'tp')) || (m in ['activities', 'support'] && (perm(cid, 'sa') || perm(cid, 'tp')))
+        || (m == 'support' && perm(cid, 'accounts')) || (m in ['infra', 'green'] && perm(cid, 'estate')) || (m == 'infra' && perm(cid, 'purchase'))
+        || (m == 'committees' && perm(cid, 'comm')) || (m == 'fdp' && perm(cid, 'hr')) || (m == 'vac' && perm(cid, 'dean'));
+    }
     function validEntry(cid, e, date) {
       return e is map && e.date == date && e.emp == me(cid).emp && e.tasks is list && e.tasks.size() <= 30;
     }
@@ -411,6 +419,42 @@ service cloud.firestore {
         allow write: if perm(cid, 'rnd') || (member(cid) && request.resource.data.uid == request.auth.uid
           && (resource == null || resource.data.uid == request.auth.uid) && request.resource.data.data.size() < 980000);
         allow delete: if perm(cid, 'rnd') || (member(cid) && resource.data.uid == request.auth.uid);
+      }
+
+      // ---------- Add-on modules (each needs the main admin's switch) ----------
+      match /reg/{id} {
+        allow read: if isStaff(cid) && addon(cid, amod(resource.data.mod));
+        allow create: if addon(cid, amod(request.resource.data.mod)) && request.resource.data.mod is string && (regEdit(cid, request.resource.data.mod)
+          || (member(cid) && request.resource.data.mod in ['activities', 'green', 'fdp'] && request.resource.data.uid == request.auth.uid && request.resource.data.state == 'pending'));
+        allow update: if addon(cid, amod(resource.data.mod)) && request.resource.data.mod == resource.data.mod && (regEdit(cid, resource.data.mod)
+          || (member(cid) && resource.data.uid == request.auth.uid && resource.data.state != 'ok' && request.resource.data.uid == request.auth.uid && request.resource.data.state == 'pending'));
+        allow delete: if regEdit(cid, resource.data.mod) || (member(cid) && resource.data.uid == request.auth.uid && resource.data.state != 'ok');
+      }
+      match /regfiles/{id} {
+        allow read: if isStaff(cid) && (regEdit(cid, resource.data.mod) || (resource.data.mod == 'naac' && isApprover(cid)) || resource.data.uid == request.auth.uid);
+        allow create, update: if isStaff(cid) && request.resource.data.data.size() < 980000 && (regEdit(cid, request.resource.data.mod)
+          || (request.resource.data.uid == request.auth.uid && (resource == null || resource.data.uid == request.auth.uid)));
+        allow delete: if regEdit(cid, resource.data.mod) || (signedIn() && resource.data.uid == request.auth.uid);
+      }
+      match /naac/{id} { allow read: if (isApprover(cid) || perm(cid, 'iqac')) && addon(cid, 'naac'); allow write: if (isManager(cid) || perm(cid, 'iqac')) && addon(cid, 'naac'); }
+      match /cplan/{id} {
+        allow read: if isStaff(cid) && addon(cid, 'curriculum');
+        allow write: if addon(cid, 'curriculum') && (academicLead(cid) || perm(cid, 'iqac')
+          || (isTeacher(cid) && request.resource.data.faculty == request.auth.uid && (resource == null || resource.data.faculty == request.auth.uid)));
+      }
+      // Surveys: an open survey can be read and answered by anyone with its link (no login); answers can't be read back publicly.
+      match /surveys/{id} {
+        allow get: if resource.data.open == true && addon(cid, 'surveys');
+        allow read: if isStaff(cid) && addon(cid, 'surveys');
+        allow write: if (isApprover(cid) || perm(cid, 'iqac')) && addon(cid, 'surveys');
+      }
+      match /svresp/{id} {
+        allow read: if (isApprover(cid) || perm(cid, 'iqac')) && addon(cid, 'surveys');
+        allow create: if addon(cid, 'surveys') && request.resource.data.keys().hasOnly(['sid', 'ans', 'comment', 'who', 'at'])
+          && request.resource.data.sid is string && request.resource.data.ans is list && request.resource.data.ans.size() <= 40
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000 && request.resource.data.who is string && request.resource.data.who.size() <= 80
+          && get(/databases/$(database)/documents/colleges/$(cid)/surveys/$(request.resource.data.sid)).data.open == true;
+        allow update, delete: if isManager(cid);
       }
 
       // ---------- Training & Placement ----------

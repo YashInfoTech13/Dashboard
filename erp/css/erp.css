@@ -824,3 +824,8 @@ table.obem select{min-width:58px;width:auto;min-height:34px;padding:4px 6px}tabl
 .soonpg{max-width:560px;margin:7vh auto;text-align:center}.soonpg h1{margin:4px 0 10px}.soonbadge{width:64px;height:64px;margin:0 auto 10px;border-radius:18px;display:grid;place-items:center;font-size:30px;background:light-dark(#fff1e6,#3a2518);color:#c2410c;animation:soonspin 6s linear infinite}
 .sooncount{display:flex;width:fit-content;flex-direction:column;align-items:center;margin:16px auto 20px;padding:14px 26px;border-radius:16px;border:1px solid var(--line);background:var(--card,#fff)}.sooncount b{font-size:28px}.sooncount span{font-size:13px;color:var(--mut)}
 @keyframes soonspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.soonbadge{animation:none}}
+/* Add-ons */
+.addgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:4px 16px}.addgrid .chk{align-items:flex-start}
+.svqr{display:flex;align-items:center;justify-content:center}.svqr svg{width:132px;height:132px;background:#fff;border-radius:10px;padding:6px;border:1px solid var(--line)}
+table.cpt input,table.cpt select{min-height:34px;padding:4px 8px}table.cpt input[name=pt]{min-width:200px}
+tr.sel td{background:light-dark(#eef3ff,#1c2540)}
