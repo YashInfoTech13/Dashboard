@@ -49,6 +49,8 @@ service cloud.firestore {
     }
     function helpRole(cid) { return isApprover(cid) || isHod(cid) || perm(cid, 'it') || perm(cid, 'purchase') || perm(cid, 'accounts') || perm(cid, 'exams') || perm(cid, 'library') || perm(cid, 'hr'); }
     function certRole(cid) { return isManager(cid) || perm(cid, 'admissions') || perm(cid, 'hr'); }
+    function tpRole(cid) { return perm(cid, 'tp'); }
+    function tpSees(cid) { return tpRole(cid) || academicLead(cid); }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function adminSafe(cid) {
       return isSuper() || lvl(cid) == 'admin'
@@ -359,6 +361,37 @@ service cloud.firestore {
       }
       match /fbsum/{id} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
       // ---------- Certificates & letters ----------
+      // ---------- Training & Placement ----------
+      // Drives: the T&P cell writes; staff and students read (students only what is not a draft).
+      match /tpdrives/{id} {
+        allow read: if isStaff(cid) || (stu(cid) && resource.data.status in ['open', 'closed', 'done']);
+        allow write: if tpRole(cid);
+      }
+      match /tpcfg/{id} { allow read: if isStaff(cid) || stu(cid); allow write: if tpRole(cid); }
+      // Applications {driveId}_{sid}: a student applies to an open drive for themself, updates joining and documents, or withdraws before any round.
+      match /tpapps/{id} {
+        allow read: if tpSees(cid) || isTeacher(cid) || (stu(cid) && resource.data.sid == mySid(cid));
+        allow create: if tpRole(cid) || (stu(cid) && request.resource.data.sid == mySid(cid) && id == request.resource.data.driveId + '_' + mySid(cid)
+          && request.resource.data.status == 'applied' && request.resource.data.by == 'student' && request.resource.data.r.size() == 0
+          && get(/databases/$(database)/documents/colleges/$(cid)/tpdrives/$(request.resource.data.driveId)).data.status == 'open');
+        allow update: if tpRole(cid) || (stu(cid) && resource.data.sid == mySid(cid) && onlyKeys(['joining', 'docs', 'studentAt', 'studentNote']));
+        allow delete: if tpRole(cid) || (stu(cid) && resource.data.sid == mySid(cid) && resource.data.r.size() == 0 && !('offer' in resource.data));
+      }
+      // Placement profile per student: the student fills it; the T&P cell can correct it.
+      match /tpprof/{sid} {
+        allow read: if isStaff(cid) || (stu(cid) && sid == mySid(cid));
+        allow write: if tpRole(cid) || (stu(cid) && sid == mySid(cid));
+      }
+      // Assessments and marks: the T&P cell and teachers give marks; each student reads only their own copy in tpmarks.
+      match /tptasks/{id} { allow read: if tpSees(cid) || isTeacher(cid); allow create, update: if tpRole(cid) || isTeacher(cid); allow delete: if tpRole(cid); }
+      match /tpmarks/{sid} { allow read: if isStaff(cid) || (stu(cid) && sid == mySid(cid)); allow write: if tpRole(cid) || isTeacher(cid); }
+      // Resumes and offer documents.
+      match /tpfiles/{id} {
+        allow read: if tpSees(cid) || (stu(cid) && resource.data.sid == mySid(cid));
+        allow create: if (tpRole(cid) || (stu(cid) && request.resource.data.sid == mySid(cid))) && request.resource.data.data.size() < 1000000;
+        allow delete: if tpRole(cid);
+      }
+
       match /certreq/{id} {
         allow read: if (signedIn() && resource.data.uid == request.auth.uid) || certRole(cid);
         allow create: if (member(cid) || stu(cid)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';

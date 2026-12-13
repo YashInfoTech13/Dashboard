@@ -1,21 +1,21 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612131855';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612131855';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612131855';
-import { myCard, myCardHtml } from './idcards.js?v=202612131855';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612131855';
-import { loadOffers } from '../cardkit.js?v=202612131855';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612131855';
-import { ticket, dd } from './examcell.js?v=202612131855';
-import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612131855';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612131920';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612131920';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612131920';
+import { myCard, myCardHtml } from './idcards.js?v=202612131920';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612131920';
+import { loadOffers } from '../cardkit.js?v=202612131920';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612131920';
+import { ticket, dd } from './examcell.js?v=202612131920';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612131920';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
 const loading = '<p class="mut">Loading…</p>';
-export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts'];
-export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['More'], ['mycard', 'ID card', '▭'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['myhelp', 'Helpdesk', '?']];
+export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts', 'myplace'];
+export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['Careers'], ['myplace', 'Placements', '⚑'], ['More'], ['mycard', 'ID card', '▭'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['myhelp', 'Helpdesk', '?']];
 const cls = () => classById(S.me.classId);
 
 export default {
@@ -29,7 +29,7 @@ export default {
       el.innerHTML = `<div class="vhead"><div><h1>Hello, ${esc(me.name.split(' ')[0])}</h1><p class="mut">${esc(className(cls()))}${me.roll ? ' · Roll ' + esc(me.roll) : ''}</p></div></div>
         ${photoPrompt()}${open.length ? `<div class="card hl"><b>${open.length} online test${open.length > 1 ? 's are' : ' is'} open now.</b> <a class="btn pri" href="#mytests">Take ${open.length > 1 ? 'them' : 'it'}</a></div>` : ''}
         ${next ? `<div class="card"><b>Next exam:</b> ${esc(next.sub)} ${esc(next.subName || '')} on ${fmt(next.date, { weekday: 'long', day: 'numeric', month: 'short' })}, ${esc(next.session)} <a href="#myexams">Hall ticket</a></div>` : ''}
-        <div class="cards2"><div>${card === undefined ? loading : myCardHtml(card, (offs || []))}</div><div class="card"><h3 style="margin-top:0">Quick links</h3><ul class="qlinks"><li><a href="#mytests">Online tests in the ERP</a></li><li><a href="${esc(dd().exam)}" target="_blank" rel="noopener">Proctored exams on Exam DivyaDrishti ↗</a></li><li><a href="#myresults">Results and attendance</a></li><li><a href="#myfees">Fees</a></li><li><a href="#mycerts">Ask for a bonafide or other certificate</a></li><li><a href="#myhelp">Helpdesk and grievances</a></li></ul></div></div>`;
+        <div class="cards2"><div>${card === undefined ? loading : myCardHtml(card, (offs || []))}</div><div class="card"><h3 style="margin-top:0">Quick links</h3><ul class="qlinks"><li><a href="#myplace">Placements, internships and hackathons</a></li><li><a href="#mytests">Online tests in the ERP</a></li><li><a href="${esc(dd().exam)}" target="_blank" rel="noopener">Proctored exams on Exam DivyaDrishti ↗</a></li><li><a href="#myresults">Results and attendance</a></li><li><a href="#myfees">Fees</a></li><li><a href="#mycerts">Ask for a bonafide or other certificate</a></li><li><a href="#myhelp">Helpdesk and grievances</a></li></ul></div></div>`;
       return;
     }
     if (v === 'mycard') { const card = once('card', myCard), offs = once('offers', () => loadOffers(S.cid, 'student')); el.innerHTML = `<div class="vhead"><div><h1>My ID card</h1><p class="mut">Show this, or the printed card, at the gate, library and exam hall.</p></div></div>${card === undefined ? loading : myCardHtml(card, offs || [])}`; return; }
