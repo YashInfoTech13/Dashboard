@@ -2,13 +2,15 @@
 // HR enters → login email goes out → the new person fills details and documents → Head HR checks →
 // Dean approves and assigns a program lead → IT registers the thumb → ID card is made automatically and handed over →
 // the college admin switches on full access → ready. Everyone involved sees the same status and gets an email when it is their turn.
-import { doc, getDoc, getDocs, updateDoc, writeBatch, collection, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, nextEmpId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612132219';
-import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612132219';
-import { pubOf } from '../data.js?v=202612132219';
-import { myDocs, docSummary } from './documents.js?v=202612132219';
-import { issueStaffCard } from './idcards.js?v=202612132219';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, withNet, loadNet } from '../cardkit.js?v=202612132219';
+import { linksPicker, readLinks } from '../extlinks.js?v=202612132238';
+import { doc, getDoc, getDocs, updateDoc, writeBatch, collection, arrayUnion, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { tabsField, readTabs } from '../tabpick.js?v=202612132238';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, nextEmpId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612132238';
+import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612132238';
+import { pubOf } from '../data.js?v=202612132238';
+import { myDocs, docSummary } from './documents.js?v=202612132238';
+import { issueStaffCard } from './idcards.js?v=202612132238';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, withNet, loadNet } from '../cardkit.js?v=202612132238';
 
 export const STAGES = [
   { k: 'entry', n: 'HR entry', d: 'Basic details entered and submitted', who: 'HR' },
@@ -101,7 +103,7 @@ function detail(o) {
     : k === 'it' ? `<form class="card inset fgrid" data-it="${o.id}"><div><label>Thumb / biometric user ID</label><input name="bio" required maxlength="30" placeholder="ID on the attendance machine"></div><div><label>Machine / location</label><input name="dev" maxlength="60" placeholder="e.g. Main gate"></div><div class="wide"><button class="pri">Registered · make the ID card</button></div><p class="sm mut wide">Saving this makes the ID card automatically and sends it to the ID-card desk.</p></form>`
     : k === 'idcard' ? `<div class="card inset"><p>The card was made automatically${o.st?.idcard_made ? ' (' + esc(o.st.idcard_made.cardNo || '') + ')' : ''}. Print it, hand it over, then mark it here.</p><div id="obCard" class="idwrap"></div><div class="row"><button data-ob="print:${o.id}">Print card</button><button data-ob="remake:${o.id}">Remake card</button><button class="pri" data-ob="given:${o.id}">Card handed over</button></div></div>`
     : k === 'access' ? `<form class="card inset" data-acc="${o.id}"><p>Switch on the modules ${esc(o.name.split(' ')[0])} needs, then activate full access.</p><div class="row" style="flex-wrap:wrap">${PRESETS.map(([n, p]) => `<button type="button" class="chip" data-preset="${p.join(',')}">${esc(n)}</button>`).join('')}</div>
-        <fieldset class="perms">${PERMS.map(([pk, pn, pd]) => `<label class="chk"><input type="checkbox" name="perm" value="${pk}"${(st.perms || []).includes(pk) ? ' checked' : ''}> <b>${pn}</b> <span class="sm mut">${pd}</span></label>`).join('')}</fieldset><div class="save"><button class="pri">Activate full access</button></div></form>` : '';
+        <fieldset class="perms">${PERMS.map(([pk, pn, pd]) => `<label class="chk"><input type="checkbox" name="perm" value="${pk}"${(st.perms || []).includes(pk) ? ' checked' : ''}> <b>${pn}</b> <span class="sm mut">${pd}</span></label>`).join('')}</fieldset>${(() => { const sf = S.staff.find(x => x.id === o.id) || {}; return tabsField(sf.tabs, sf.level || o.level, sf.perms || st.perms || [], sf.role || o.role); })()}<input type="hidden" name="level" value="${esc(o.level || 'faculty')}"><input type="hidden" name="role" value="${esc(o.role || '')}"><div class="save"><button class="pri">Activate full access</button></div></form>` : '';
   if (k === 'idcard') setTimeout(async () => { const box = document.getElementById('obCard'); if (!box) return; try { const s = await getDoc(D('idcards', 's_' + o.id)); if (s.exists()) { const c = s.data(), offs = await loadOffers(S.cid, 'staff'); await loadNet(); box.innerHTML = cardFront(c, withNet(S.college)) + cardBack(c, withNet(S.college), offs); box.dataset.no = c.no; } else box.innerHTML = '<p class="mut">No card yet: press “Remake card”.</p>'; } catch (_) {} }, 30);
   return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><button class="link" data-ob="open:">← Everyone joining</button><h2 style="margin:4px 0">${esc(o.name)}</h2>
     <p class="sm mut">${esc(o.empId || '')} · ${esc(o.role || '')} · ${esc(o.dept || '')}${o.doj ? ' · joins ' + fmt(o.doj, { day: 'numeric', month: 'short', year: 'numeric' }) : ''} · ${esc(o.email || '')}</p></div>
@@ -132,6 +134,7 @@ function entryForm() {
     <div><label for="obDoj">Joining date *</label><input id="obDoj" type="date" required value="${today()}"></div>
     <div><label for="obType">Employment type</label><select id="obType">${['Permanent', 'Probation', 'Contract', 'Visiting', 'Ad-hoc'].map(x => `<option>${x}</option>`).join('')}</select></div>
     <div><label for="obProg">Program / school</label><input id="obProg" maxlength="60" list="obProgs2"><datalist id="obProgs2">${(setting('programs') || []).map(p => `<option>${esc(p)}</option>`).join('')}</datalist></div></div>
+    ${tabsField(null, 'faculty', [], '', 'custom')}${linksPicker([])}
     <div class="save"><button class="pri">Submit and send login email</button><span class="sm" id="obMsg"></span></div></form>`;
 }
 
@@ -145,7 +148,7 @@ async function createJoiner(f) {
   try {
     const pw = genPw(), { uid, existing } = await loginFor(email, pw);
     if (S.staff.some(s => s.id === uid)) { m.textContent = 'This person already has an account in this college.'; btn.disabled = false; return; }
-    const rec = { name: name.slice(0, 80), emp, empId: empId.slice(0, 40), email, authEmail: email, level: g('obLevel').value, role: g('obRole').value.trim().slice(0, 80), dept: g('obDept').value, phone: g('obPhone').value.trim().slice(0, 15), active: true, limited: true, mustChange: !existing, createdAt: Date.now(), createdBy: S.uid };
+    const rec = { name: name.slice(0, 80), emp, empId: empId.slice(0, 40), email, authEmail: email, level: g('obLevel').value, role: g('obRole').value.trim().slice(0, 80), dept: g('obDept').value, phone: g('obPhone').value.trim().slice(0, 15), active: true, limited: true, mustChange: !existing, createdAt: Date.now(), createdBy: S.uid, ...(readTabs(f) ? { tabs: readTabs(f) } : {}), ...(readLinks(f).length ? { extLinks: readLinks(f) } : {}) };
     const ob = { uid, name: rec.name, empId: rec.empId, email, dept: rec.dept, role: rec.role, level: rec.level, doj: g('obDoj').value, empType: g('obType').value, program: g('obProg').value.trim(), stage: 'details', at: Date.now(), by: S.uid, byName: S.me.name || '',
       st: { entry: { at: Date.now(), by: S.uid, byName: S.me.name || '' }, email: { at: Date.now(), byName: 'Automatic' } }, log: [stamp('HR entry'), stamp('Login email queued')] };
     const bt = writeBatch(db);
@@ -202,7 +205,7 @@ document.addEventListener('submit', async e => {
     }
     if (f.dataset.acc) {
       const perms = [...f.querySelectorAll('[name=perm]:checked')].map(i => i.value), s = S.staff.find(x => x.id === o.id) || {};
-      const bt = writeBatch(db); bt.update(D('staff', o.id), { limited: false, perms }); await bt.commit();
+      const tabs = readTabs(f), bt = writeBatch(db); bt.update(D('staff', o.id), { limited: false, perms, tabs: tabs || deleteField() }); await bt.commit();
       await move(o, 'access', 'ready', { perms: perms.join(', ') }, `Full access switched on for ${o.name}. Onboarding complete.`);
       void s;
     }

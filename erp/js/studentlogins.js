@@ -1,9 +1,9 @@
 // Student logins: one per student, signed in with their Student ID (PRN, or an ID the ERP gives them) from the
 // college link or by scanning their ID card. A one-time password is emailed (if they have an email) and printed on a slip.
 import { doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612132219';
-import { nextNo, printDoc } from './money.js?v=202612132219';
-import { className, classById } from './academics.js?v=202612132219';
+import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612132238';
+import { nextNo, printDoc } from './money.js?v=202612132238';
+import { className, classById } from './academics.js?v=202612132238';
 
 export const canStudentLogins = () => { const me = S.me; return !!me && (S.isSuper || ['admin', 'subadmin', 'principal', 'hod'].includes(me.level) || (me.perms || []).some(p => p === 'admissions' || p === 'exams')); };
 export function loginsPanel(c, list) {
@@ -13,9 +13,16 @@ export function loginsPanel(c, list) {
     <p>${has.length} of ${list.length} have a login.${none.length ? '' : ' Everyone is set up.'}</p>
     <div class="row">${none.length ? `<button class="pri" data-sl="make">Create ${none.length} login${none.length > 1 ? 's' : ''} and print slips</button>` : ''}${has.length ? '<button data-sl="ids">Print ID list (no passwords)</button>' : ''}</div><p class="sm" id="slMsg"></p></div>`;
 }
-export async function makeLogins(c, list, btn) {
-  const m = document.getElementById('slMsg'), todo = list.filter(s => !s.loginUid), slips = []; let n = 0;
-  btn.disabled = true;
+const realMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e || '');
+// New students get their login straight away when their email is known: the login ID and one-time password go to that email.
+export async function autoLogins(c, list) {
+  if (!canStudentLogins()) return 0;
+  const todo = list.filter(s => !s.loginUid && realMail(s.email)); if (!todo.length) return 0;
+  return makeLogins(c, todo, null, { quiet: true });
+}
+export async function makeLogins(c, list, btn, opts = {}) {
+  const m = opts.quiet ? null : document.getElementById('slMsg'), todo = list.filter(s => !s.loginUid), slips = []; let n = 0;
+  if (btn) btn.disabled = true;
   for (const s of todo) {
     try {
       const idNo = (s.prn && toEmp(s.prn)) ? String(s.prn).trim() : (s.loginId || (await nextNo('stu', 'S', 'all')).replace('/', '')), key = toEmp(idNo), pw = genPw();
@@ -33,8 +40,8 @@ export async function makeLogins(c, list, btn) {
       if (m) m.textContent = `Created ${n} of ${todo.length}…`;
     } catch (x) { toast(`${s.name}: ${errMsg(x)}`, true); }
   }
-  btn.disabled = false; if (m) m.textContent = `${n} logins created.`;
-  if (slips.length) printSlips(c, slips);
+  if (btn) btn.disabled = false; if (m) m.textContent = `${n} logins created.`;
+  if (slips.length && !opts.quiet) printSlips(c, slips);
   return n;
 }
 function printSlips(c, slips) {

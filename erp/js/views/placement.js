@@ -3,11 +3,12 @@
 // offers, documents and joining; T&P assessments with marks; and reports by company, round and student.
 // Students see the same module as "Placements": their readiness, matching openings, applications, offers and documents.
 import { addDoc, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher } from '../core.js?v=202612132219';
-import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612132219';
-import { className } from '../academics.js?v=202612132219';
-import { prepare, openData } from '../files.js?v=202612132219';
-import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612132219';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher } from '../core.js?v=202612132238';
+import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612132238';
+import { className } from '../academics.js?v=202612132238';
+import { prepare, openData } from '../files.js?v=202612132238';
+import { audPicker, readAud, postNews } from '../tpnews.js?v=202612132238';
+import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612132238';
 
 export const canTP = () => has('tp') || S.isSuper;
 export const seesTP = () => canTP() || isLead(S.me);
@@ -110,6 +111,7 @@ function driveForm(d = {}) {
     <div class="wide chks"><label class="chk"><input type="checkbox" name="needResume"${e.needResume ? ' checked' : ''}> Resume required</label><label class="chk"><input type="checkbox" name="allowPlaced"${e.allowPlaced ? ' checked' : ''}> Open to already-placed students</label></div>
     <div><label>Status</label><select name="status">${[['open', 'Open: students can apply'], ['draft', 'Draft: hidden from students'], ['closed', 'Applications closed'], ['done', 'Completed']].map(([k, v]) => `<option value="${k}"${(d.status || 'open') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
     <div><label>Company contact</label><input name="contact" maxlength="120" value="${esc(d.contact || '')}" placeholder="Name, email or phone"></div>
+    ${d.id ? '' : `<div class="wide"><label class="chk"><input type="checkbox" name="announce" checked> Announce it with a pop-up and in the Home spotlight</label>${audPicker(['students', 'staff'])}</div>`}
     <div class="wide"><button class="pri">${d.id ? 'Save changes' : 'Create'}</button> <button type="button" data-tp="cancel">Cancel</button></div></form>`;
 }
 
@@ -175,6 +177,7 @@ function offerForm(a, d) {
     : `<div><label>${d.type === 'internship' ? 'Stipend (₹ / month)' : 'CTC (LPA)'}</label><input name="ctc" type="number" min="0" step="0.01" required value="${esc(o.ctc ?? (d.type === 'internship' ? d.stipend : d.ctc) ?? '')}"></div><div><label>Role</label><input name="role" maxlength="80" value="${esc(o.role || d.title || '')}"></div>`}
     <div><label>Offer date</label><input name="on" type="date" value="${esc(o.on || today())}"></div>
     ${d.type === 'hackathon' ? '' : `<div><label>${d.type === 'internship' ? 'Start date' : 'Joining date'}</label><input name="jdate" type="date" value="${esc(j.date || '')}"></div><div><label>Joining status</label><select name="jstatus">${Object.entries(JOIN).map(([k, [t]]) => `<option value="${k}"${(j.status || 'awaited') === k ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`}
+    ${isPlacedOffer(a) ? '' : `<div class="wide"><label class="chk"><input type="checkbox" name="announce" checked> Celebrate it in everyone's Home spotlight</label></div>`}
     <div class="wide"><button class="pri">Save</button> <button type="button" data-tp="cancel">Cancel</button>${isPlacedOffer(a) ? ` <button type="button" data-tp="nooffer:${a.id}">Remove ${d.type === 'hackathon' ? 'result' : 'offer'}</button>` : ''}</div></form>`;
 }
 function shareTab(d) {
@@ -453,14 +456,20 @@ document.addEventListener('submit', async e => {
         elig: { programs: picks('programs'), years: picks('years'), minPct: nums(f, 'minPct'), maxBacklogs: nums(f, 'maxBacklogs'), minAtt: nums(f, 'minAtt'), minTenth: nums(f, 'minTenth'), minTwelfth: nums(f, 'minTwelfth'), needResume: f.needResume.checked, allowPlaced: f.allowPlaced.checked }, updatedAt: Date.now() };
       if (!rec.rounds.length) rec.rounds = ROUNDS[type];
       if (f.dataset.id) { await updateDoc(D('tpdrives', f.dataset.id), rec); Object.assign(byId(f.dataset.id), rec); toast('Saved.'); }
-      else { const r = await addDoc(C('tpdrives'), { ...rec, at: Date.now(), by: S.uid }); T.drives.unshift({ id: r.id, ...rec, at: Date.now() }); open = r.id; dtab = 'match'; toast(rec.status === 'open' ? 'Created. Eligible students can apply from their Placements page now.' : 'Created as ' + rec.status + '.'); }
+      else {
+        const r = await addDoc(C('tpdrives'), { ...rec, at: Date.now(), by: S.uid }); T.drives.unshift({ id: r.id, ...rec, at: Date.now() }); open = r.id; dtab = 'match';
+        let told = false; if (f.announce && f.announce.checked && rec.status === 'open') told = await postNews({ kind: type === 'job' ? 'drive' : type, company: rec.company, title: `${rec.company}${rec.title ? ': ' + rec.title : ''}`, text: [ctcTxt(rec), rec.location, rec.deadline ? 'Apply by ' + dt(rec.deadline) : ''].filter(Boolean).join(' · '), aud: readAud(f), until: rec.deadline || '', driveId: r.id });
+        toast(rec.status === 'open' ? `Created. Eligible students can apply from their Placements page now${told ? ', and it pops up for the people you chose' : ''}.` : 'Created as ' + rec.status + '.');
+      }
       form = ''; rr();
     }
     if (f.dataset.tpOffer) {
       e.preventDefault(); const id = f.dataset.tpOffer, ap = T.apps.find(x => x.id === id), d = byId(ap.driveId);
       const offer = { ctc: nums(f, 'ctc') === '' ? 0 : nums(f, 'ctc'), role: g('role'), on: g('on') }, upd = { offer, kind: d.type, updatedAt: Date.now() };
       if (f.jdate) upd.joining = { date: g('jdate'), status: f.jstatus.value, by: 'tp', at: Date.now() };
-      await updateDoc(D('tpapps', id), upd); Object.assign(ap, upd); form = ''; toast('Saved.'); rr();
+      const first = !isPlacedOffer(ap); await updateDoc(D('tpapps', id), upd); Object.assign(ap, upd); form = '';
+      if (first && f.announce && f.announce.checked) { const s = stu(ap.sid); await postNews({ kind: d.type === 'hackathon' ? 'result' : 'offer', company: d.company, title: d.type === 'hackathon' ? `${s.name}: ${offer.role} at ${d.company}` : `${s.name} placed at ${d.company}`, text: d.type === 'hackathon' ? d.title || '' : [offer.role, d.type === 'internship' ? (offer.ctc ? '₹' + offer.ctc + '/month internship' : 'Internship') : offer.ctc ? offer.ctc + ' LPA' : ''].filter(Boolean).join(' · '), aud: ['all'], until: new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10) }); }
+      toast('Saved.'); rr();
     }
     if (f.id === 'tpTask') {
       e.preventDefault(); const cls = [...f.querySelectorAll('[name=cls]:checked')].map(i => i.value); if (!cls.length) { toast('Tick at least one class.', true); return; }

@@ -90,7 +90,7 @@ service cloud.firestore {
       allow create, delete: if isSuper();
       // A college's own admin can keep its profile (logo, website, contact) up to date.
       allow update: if isSuper() || (isManager(cid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt', 'cardName', 'cardValid', 'cardPower', 'cardPowerOff', 'examCode', 'cardSub'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt', 'cardName', 'cardValid', 'cardPower', 'cardPowerOff', 'examCode', 'cardSub', 'authSign'])
         && (!('logo' in request.resource.data) || request.resource.data.logo.size() < 200000)
         && (!('cardPower' in request.resource.data) || request.resource.data.cardPower.size() < 150000));
     }
@@ -133,7 +133,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.cid is string && (isManager(request.resource.data.cid) || cardRole(request.resource.data.cid));
       allow update: if (signedIn() && (isManager(resource.data.cid) || cardRole(resource.data.cid)) && request.resource.data.cid == resource.data.cid)
         // the holder can put their own new photo on their card
-        || (signedIn() && onlyKeys(['photo', 'at']) && (resource.data.get('uid', '') == request.auth.uid
+        || (signedIn() && onlyKeys(['photo', 'sign', 'at']) && (resource.data.get('uid', '') == request.auth.uid
             || (resource.data.kind == 'student' && stu(resource.data.cid) && resource.data.get('sid', '') == mySid(resource.data.cid))));
       allow delete: if false;
     }
@@ -267,8 +267,8 @@ service cloud.firestore {
       match /students/{id} {
         allow read: if isStaff(cid) || (stu(cid) && id == mySid(cid));
         allow create, update: if academicLead(cid) || perm(cid, 'admissions');
-        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo']))
-          || (stu(cid) && id == mySid(cid) && onlyKeys(['photo']));
+        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo', 'sign']))
+          || (stu(cid) && id == mySid(cid) && onlyKeys(['photo', 'sign']));
         allow delete: if isManager(cid);
       }
       match /attendance/{id} { allow read: if isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)); allow create, update: if isTeacher(cid); allow delete: if isManager(cid); }
@@ -287,7 +287,7 @@ service cloud.firestore {
       match /sdocs/{uid} {
         allow read: if (signedIn() && request.auth.uid == uid) || docRole(cid) || cardRole(cid);
         allow create: if docRole(cid) || (member(cid) && request.auth.uid == uid && !('ver' in request.resource.data));
-        allow update: if docRole(cid) || (member(cid) && request.auth.uid == uid && onlyKeys(['uid', 'name', 'items', 'exp', 'photo', 'updatedAt', 'submittedAt']));
+        allow update: if docRole(cid) || (member(cid) && request.auth.uid == uid && onlyKeys(['uid', 'name', 'items', 'exp', 'photo', 'sign', 'updatedAt', 'submittedAt']));
         allow delete: if isManager(cid);
       }
       match /sfiles/{id} {
@@ -300,7 +300,7 @@ service cloud.firestore {
       match /idcards/{ref} {
         allow read: if isStaff(cid) || (stu(cid) && ref == 'st_' + mySid(cid));
         allow write: if isManager(cid) || cardRole(cid);
-        allow update: if signedIn() && onlyKeys(['photo', 'at']) && (ref == 's_' + request.auth.uid || (stu(cid) && ref == 'st_' + mySid(cid)));
+        allow update: if signedIn() && onlyKeys(['photo', 'sign', 'at']) && (ref == 's_' + request.auth.uid || (stu(cid) && ref == 'st_' + mySid(cid)));
       }
       match /offers/{id} { allow read: if true; allow write: if isManager(cid); }
       // ---------- Exams: offline schedule, online tests, results ----------
@@ -361,6 +361,18 @@ service cloud.firestore {
       }
       match /fbsum/{id} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
       // ---------- Certificates & letters ----------
+      // Spotlight pop-ups: each post lists the audience tags it is for; a person reads it only when one of their tags is on it.
+      match /spot/{id} {
+        allow read: if isManager(cid) || (isStaff(cid) && (resource.data.by == request.auth.uid
+            || resource.data.aud.hasAny(['all', 'staff', 'lvl:' + lvl(cid), 'dept:' + me(cid).get('dept', '')])))
+          || (stu(cid) && resource.data.aud.hasAny(['all', 'students', 'cls:' + myClass(cid),
+            'prog:' + get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('program', '-'),
+            'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
+        allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.aud is list && request.resource.data.aud.size() <= 30
+          && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams'));
+        allow delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
+      }
+
       // ---------- Training & Placement ----------
       // Drives: the T&P cell writes; staff and students read (students only what is not a draft).
       match /tpdrives/{id} {

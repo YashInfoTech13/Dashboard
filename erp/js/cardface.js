@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612132219';
+import qrcode from './vendor/qrcode.js?v=202612132238';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -81,7 +81,7 @@ export function cardBack(c, col = {}) {
       ${row('Card number', c.no)}${showValid(col) ? row('Issued', issued) + row('Valid till', c.valid) : ''}</dl></section>
     <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(fullName(col) || col.short || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
       <p class="idc-ret">If found, please return to <b>${esc(fullName(col))}</b>${col.address ? ', ' + esc(col.address) : col.city && !(col.cardSub || '').includes(col.city) ? ', ' + esc(col.city) : ''}.${collegePhone(col) ? `<br>Mobile: <b>${esc(collegePhone(col))}</b>` : ''}</p></section>
-    <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
+    <div class="idc-sig"><span>${okImg(c.sign) ? `<img src="${c.sign}" alt="Signature">` : ''}Holder</span><span>${okImg(col.authSign) ? `<img src="${col.authSign}" alt="Signature">` : ''}Issuing authority</span></div></div></div>`;
 }
 
 export const CARD_CSS = `
@@ -129,7 +129,7 @@ export const CARD_CSS = `
 .idc-off i{font-style:normal;font-weight:700;color:#0F1E4A}
 .idc-none{font-size:3.8cqw;color:#4A5578;margin:0}
 .idc-hold dl{display:grid;grid-template-columns:auto 1fr;gap:.8cqw 4cqw;margin:1.4cqw 0 0;font-size:3.5cqw}.idc-hold dl div{display:contents}.idc-hold dt{color:#7A86A8}.idc-hold dd{margin:0;font-weight:700;color:#14203F;text-align:right;overflow-wrap:anywhere}.idc-hold{border-top:.4cqw solid #E3E8F4;border-bottom:.4cqw solid #E3E8F4;padding:2cqw 0 2.2cqw}.idc-foot2{display:flex;flex-direction:column;gap:1.4cqw}.idc-rules{margin:0;padding-left:4cqw;font-size:3.15cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.5cqw;text-align:justify;hyphens:auto}.idc-ret{font-size:3.15cqw;color:#5A6688;margin:0;line-height:1.35;text-align:left}
-.idc-sig{display:flex;justify-content:space-between;font-size:3.1cqw;color:#7A86A8;padding:3cqw 0 5cqw;flex:none}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
+.idc-sig{display:flex;justify-content:space-between;font-size:3.1cqw;color:#7A86A8;padding:3cqw 0 5cqw;flex:none}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center;position:relative}.idc-sig img{position:absolute;left:50%;bottom:calc(100% + .6cqw);transform:translateX(-50%);max-width:34cqw;max-height:9cqw;object-fit:contain;mix-blend-mode:multiply}
 `;
 // Inject the card styles once into any page that shows cards.
 export function cardStyles() { if (typeof document === 'undefined' || document.getElementById('idcCss')) return; const s = document.createElement('style'); s.id = 'idcCss'; s.textContent = CARD_CSS; document.head.appendChild(s); }

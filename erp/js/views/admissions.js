@@ -1,8 +1,10 @@
 // Admissions: enquiry → counselled → applied → documents → admitted (becomes a student record, fee billed) or lost. Follow-ups, WhatsApp, source funnel.
+import { myLinks, linkBtn } from '../extlinks.js?v=202612132238';
 import { getDocs, getDoc, addDoc, updateDoc, setDoc, arrayUnion, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612132219';
-import { className, classById, forget } from '../academics.js?v=202612132219';
-import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612132219';
+import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612132238';
+import { className, classById, forget } from '../academics.js?v=202612132238';
+import { autoLogins } from '../studentlogins.js?v=202612132238';
+import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612132238';
 
 let E = null, tab = 'board', form = '', open = '', prog = '', q = '';
 export const STAGES = [['enquiry', 'Enquiry'], ['counselled', 'Counselled'], ['applied', 'Applied'], ['docs', 'Documents'], ['admitted', 'Admitted'], ['lost', 'Not joining']];
@@ -20,7 +22,7 @@ export default {
     if (E === null) { E = []; load(); }
     const list = E.filter(e => (!prog || e.program === prog) && (!q || [e.name, e.phone, e.email, e.no].join(' ').toLowerCase().includes(q.toLowerCase())));
     const due = E.filter(e => e.followUp && e.followUp <= today() && !['admitted', 'lost'].includes(e.stage));
-    el.innerHTML = `<div class="vhead"><div><h1>Admissions</h1><p class="mut">From the first enquiry to a student on the rolls.</p></div><button class="pri" data-ad="form:new">+ New enquiry</button></div>
+    el.innerHTML = `<div class="vhead"><div><h1>Admissions</h1><p class="mut">From the first enquiry to a student on the rolls.</p></div><div class="acts">${myLinks().map(linkBtn).join('')}<button class="pri" data-ad="form:new">+ New enquiry</button></div></div>
       <div class="kpis k4"><div><b>${E.length}</b><span>Enquiries</span></div><div><b>${E.filter(e => ['applied', 'docs'].includes(e.stage)).length}</b><span>Applications in progress</span></div><div><b>${E.filter(e => e.stage === 'admitted').length}</b><span>Admitted</span></div><div><b class="${due.length ? 'bad' : ''}">${due.length}</b><span>Follow-ups due</span></div></div>
       ${form ? enqForm() : ''}
       ${tabs([['board', 'Pipeline'], ['due', `Follow-ups${due.length ? ` <b class="nb">${due.length}</b>` : ''}`], ['funnel', 'Sources & conversion']], tab)}
@@ -97,7 +99,9 @@ document.addEventListener('submit', async e => {
       const ref = doc(C('students'));
       await setDoc(ref, { name: x.name, roll: f.roll.value.trim(), prn: f.prn.value.trim(), classId: cls, phone: x.phone || '', email: x.email || '', guardian: x.parent || '', gPhone: x.pPhone || '', admYear: setting('academicYear'), status: 'active', enquiry: x.id, at: Date.now() });
       await updateDoc(D('enquiries', x.id), { stage: 'admitted', classId: cls, studentId: ref.id, log: arrayUnion(stamp('Admitted', { note: className(classById(cls)) })) });
-      forget('students', cls); toast(`${x.name} admitted to ${className(classById(cls))}.`); load();
+      forget('students', cls);
+      let made = 0; try { made = await autoLogins(classById(cls), [{ id: ref.id, name: x.name, roll: f.roll.value.trim(), prn: f.prn.value.trim(), classId: cls, email: x.email || '' }]); } catch (_) {}
+      toast(`${x.name} admitted to ${className(classById(cls))}.${made ? ' Their ERP login was emailed to ' + x.email + '.' : x.email ? '' : ' Add their email to send the ERP login.'}`); load();
     }
   } catch (x) { toast(errMsg(x), true); }
 });

@@ -761,3 +761,27 @@ button.tpd:hover{border-color:var(--teal)}
 .tpup{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}.tpup li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 @media (max-width:700px){.tpf{grid-template-columns:110px 1fr 34px}.tptrack li{flex-basis:90px}}
 .tpk>.card,.tpdr>.card,.tpdr>.tpd,.tprounds>.card,.cards2>.card+.card{margin-top:0}
+.tabpick{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}.tabpick legend{font-weight:700;padding:0 6px}
+.tabgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 18px;margin-top:10px}.tabgrid>div{display:flex;flex-direction:column}.tabgrid b{font-size:13px;color:var(--mut);margin:4px 0}.tabgrid .wide{grid-column:1/-1}.tabgrid[hidden]{display:none}
+/* ---------- Spotlight (pop-up announcements) ---------- */
+.tpn{position:relative;border-radius:18px;padding:14px 16px 16px;margin:0 0 16px;color:#fff;overflow:hidden;background:linear-gradient(120deg,#0F1E4A 0%,#1D3A8A 55%,#2D6BFF 100%);box-shadow:0 14px 30px -18px rgba(15,30,74,.7)}
+.tpn:before{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;height:180%;background:radial-gradient(closest-side,rgba(255,255,255,.18),transparent);pointer-events:none}
+.tpn-head{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.02em}.tpn-head b{font-size:14px}
+.tpn-pulse{width:10px;height:10px;border-radius:50%;background:#FFC23D;box-shadow:0 0 0 0 rgba(255,194,61,.7);animation:tpnp 1.8s infinite}
+@keyframes tpnp{70%{box-shadow:0 0 0 10px rgba(255,194,61,0)}100%{box-shadow:0 0 0 0 rgba(255,194,61,0)}}
+.tpn-dots{margin-left:auto;display:flex;gap:6px}.tpn-dots button{width:8px;height:8px;min-height:0;padding:0;border-radius:99px;border:0;background:rgba(255,255,255,.35);transition:width .3s}.tpn-dots button.on{width:22px;background:#FFC23D}
+.tpn-stage{display:grid;margin-top:10px}.tpn-slide{grid-area:1/1;display:flex;align-items:center;gap:14px;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s;pointer-events:none}.tpn-slide.on{opacity:1;transform:none;pointer-events:auto}
+.tpn-logo{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:17px;background:#fff;color:var(--c,#0F1E4A);box-shadow:inset 0 -3px 0 var(--c,#2D6BFF)}
+.tpn-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.tpn-txt b{font-size:18px;line-height:1.2}.tpn-txt span{font-size:13px;opacity:.88}
+.tpn-k{display:inline-block;align-self:flex-start;font-size:11px!important;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--c);opacity:1!important;padding:2px 8px;border-radius:99px;color:#fff}
+.tpn-go{flex:none;background:#fff!important;color:#0F1E4A!important;border:0!important;font-weight:700}
+@media (max-width:600px){.tpn-slide{flex-wrap:wrap}.tpn-go{width:100%}.tpn-txt b{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.tpn-slide,.tpn-dots button{transition:none}.tpn-pulse{animation:none}}
+.tpn-pop{border:0;padding:0;border-radius:20px;width:min(520px,calc(100vw - 32px));box-shadow:0 30px 60px -20px rgba(0,0,0,.5);background:var(--pan);color:var(--ink)}
+.tpn-pop::backdrop{background:rgba(10,18,45,.55);backdrop-filter:blur(3px)}
+.tpn-pophead{display:flex;align-items:center;gap:10px;padding:16px 18px;color:#fff;background:linear-gradient(120deg,#0F1E4A,#2D6BFF)}.tpn-pophead b{font-size:17px}.tpn-pophead .link{margin-left:auto;color:#fff;font-size:18px}
+.tpn-pop ul{list-style:none;margin:0;padding:12px 18px;display:flex;flex-direction:column;gap:12px}.tpn-pop li{display:flex;gap:12px;align-items:center;border-left:4px solid var(--c);padding:6px 0 6px 12px}.tpn-pop li div{display:flex;flex-direction:column;gap:2px}.tpn-pop li b{font-size:16px}.tpn-pop li span:not(.tpn-k):not(.tpn-logo){font-size:13px;color:var(--mut)}
+.tpn-pop .tpn-logo{background:var(--pan2);box-shadow:inset 0 -3px 0 var(--c)}
+.tpn-popfoot{display:flex;gap:10px;justify-content:flex-end;padding:0 18px 18px}
+.audpick{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:8px 0}.audpick legend{font-weight:700;padding:0 6px}.audpick details{margin-top:6px}.audpick summary{cursor:pointer;font-size:14px;color:var(--mut)}
+.extcard .extl,.vhead .extl{border-color:var(--teal)}.extl span{opacity:.7}

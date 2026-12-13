@@ -1,12 +1,13 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
 import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612132219';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612132219';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612132219';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612132219';
-import { thumb } from '../files.js?v=202612132219';
-import { fitImage } from '../logo.js?v=202612132219';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612132238';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612132238';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612132238';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612132238';
+import { thumb } from '../files.js?v=202612132238';
+import { fitImage } from '../logo.js?v=202612132238';
+import { signData } from '../photo.js?v=202612132238';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
@@ -32,14 +33,14 @@ export async function issueCard(ref, data, keep) {
 }
 export async function issueStaffCard(uid, keep) {
   const s = S.staff.find(x => x.id === uid) || (await getDoc(D('staff', uid))).data() || {};
-  let blood = '', photo = '', em = {}, med = '';
+  let blood = '', photo = '', sign = '', em = {}, med = '';
   try { const p = await getDoc(D('profiles', uid)); const q = p.exists() ? p.data() : {}; blood = q.blood || ''; em = { name: q.emName || '', rel: q.emRel || '', phone: q.emPhone || '' }; med = q.medical || ''; } catch (_) {}
-  try { const d = await getDoc(D('sdocs', uid)); photo = d.exists() ? d.data().photo || '' : ''; } catch (_) {}
-  return issueCard('s_' + uid, { kind: 'staff', uid, name: s.name || '', role: s.role || lvlName(s), dept: s.dept || '', idNo: showId(s), blood, photo, em, med, valid: validStaff() }, keep);
+  try { const d = await getDoc(D('sdocs', uid)); photo = d.exists() ? d.data().photo || '' : ''; sign = d.exists() ? d.data().sign || '' : ''; } catch (_) {}
+  return issueCard('s_' + uid, { kind: 'staff', uid, name: s.name || '', role: s.role || lvlName(s), dept: s.dept || '', idNo: showId(s), blood, photo, sign, em, med, valid: validStaff() }, keep);
 }
 async function issueStudentCard(st, keep) {
   const c = classById(st.classId);
-  return issueCard('st_' + st.id, { kind: 'student', sid: st.id, name: st.name || '', role: c ? className(c) : 'Student', dept: [st.roll ? 'Roll ' + st.roll : '', c?.academicYear || ''].filter(Boolean).join(' · '), idNo: st.loginId || st.prn || st.roll || '', blood: st.blood || '', photo: st.photo || '', em: { name: st.guardian || '', rel: st.relation || 'Parent', phone: st.gPhone || '' }, med: st.medical || '', valid: validStudent() }, keep);
+  return issueCard('st_' + st.id, { kind: 'student', sid: st.id, name: st.name || '', role: c ? className(c) : 'Student', dept: [st.roll ? 'Roll ' + st.roll : '', c?.academicYear || ''].filter(Boolean).join(' · '), idNo: st.loginId || st.prn || st.roll || '', blood: st.blood || '', photo: st.photo || '', sign: st.sign || '', em: { name: st.guardian || '', rel: st.relation || 'Parent', phone: st.gPhone || '' }, med: st.medical || '', valid: validStudent() }, keep);
 }
 // My own card (staff or student): read my idcards record.
 export async function myCard() { try { const s = await getDoc(D('idcards', (S.me.student ? 'st_' + S.me.sid : 's_' + S.uid))); return s.exists() ? s.data() : null; } catch (_) { return null; } }
@@ -114,6 +115,7 @@ function designView() {
     <div class="wide"><label for="cdName">College name on the card</label><input id="cdName" maxlength="70" value="${esc(design.cardName ?? c.cardName ?? c.name ?? '')}" placeholder="${esc(c.name || '')}"><span class="sm mut">Printed on the blue strip, the back and the scan page.</span></div>
     <div class="wide"><label for="cdSub">Second line (optional)</label><input id="cdSub" maxlength="40" value="${esc(design.cardSub ?? c.cardSub ?? '')}" placeholder="e.g. Wakad Campus, Pune"><span class="sm mut">Bold, under the name, spread to the same width.</span></div>
     <div class="wide"><label for="cdValid">Validity and issue date on cards</label><select id="cdValid">${[['default', `Network default (${NET && NET.valid === false ? 'hidden' : 'shown'})`], ['show', 'Show'], ['hide', 'Hide']].map(([v, t]) => `<option value="${v}"${vmode(prev) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
+    <div class="wide"><label>Issuing authority signature (optional)</label><div class="row">${(design.authSign ?? c.authSign) ? `<img src="${design.authSign ?? c.authSign}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">` : '<span class="sm mut">None</span>'}<label class="btn up">${(design.authSign ?? c.authSign) ? 'Change' : 'Upload'}<input type="file" accept="image/*" id="cdAuth" hidden></label>${(design.authSign ?? c.authSign) ? '<button type="button" data-ic="cdnoauth">Remove</button>' : ''}</div><span class="sm mut">The principal or registrar signs on white paper; a photo of it is cleaned and printed on the back of every card.</span></div>
     <div class="wide"><label for="cdMode">“Powered by” on cards</label><select id="cdMode"><option value="default"${mode(prev) === 'default' ? ' selected' : ''}>Network default${NET && NET.power ? '' : ' (none set)'}</option><option value="own"${mode(prev) === 'own' ? ' selected' : ''}>Our own logo</option><option value="none"${mode(prev) === 'none' ? ' selected' : ''}>None</option></select>
       ${mode(prev) === 'own' ? `<div class="row" style="margin-top:8px">${prev.cardPower ? `<img src="${prev.cardPower}" alt="" style="height:44px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px">` : '<span class="sm mut">No logo yet</span>'}<label class="btn up">${prev.cardPower ? 'Change' : 'Upload'}<input type="file" accept="image/*" id="cdPow" hidden></label></div>` : ''}
       <span class="sm mut">Shown on the blue strip beside the photo. Optional: choose None to leave it out.</span></div>
@@ -148,6 +150,7 @@ function preview(ref) {
 
 document.addEventListener('change', async e => {
   if (S.view !== 'idcards') return;
+  if (e.target.id === 'cdAuth' && e.target.files[0]) { try { design.authSign = await signData(e.target.files[0]); rr(); } catch (x) { toast(x.message, true); } return; }
   if (e.target.id === 'cdPow' && e.target.files[0]) { try { design.cardPower = await logoData(e.target.files[0]); rr(); } catch (x) { toast(x.message, true); } return; }
   if (e.target.id === 'gDay') { gday = e.target.value || today(); glog = null; rr(); return; }
   if (e.target.id === 'icCls') { cls = e.target.value; studs = []; sel.clear(); studs = await studentsOf(cls); rr(); return; }
@@ -160,6 +163,7 @@ document.addEventListener('click', async e => {
   if (S.view !== 'idcards') return;
   const t = e.target.closest('[data-ict]'); if (t) { tab = t.dataset.ict; sel.clear(); glog = null; rr(); return; }
   const b = e.target.closest('button[data-ic]'); if (!b) return; const [a, x] = b.dataset.ic.split(':');
+  if (a === 'cdnoauth') { design.authSign = ''; rr(); return; }
   try {
     if (a === 'issue') { b.disabled = true; await issueStaffCard(x); toast('Card ready.'); rr(); }
     if (a === 'sissue') { b.disabled = true; await issueStudentCard(studs.find(s => s.id === x)); toast('Card ready.'); rr(); }
@@ -192,6 +196,7 @@ document.addEventListener('submit', async e => {
   const upd = { cardName: document.getElementById('cdName').value.trim().slice(0, 70), cardSub: document.getElementById('cdSub').value.trim().slice(0, 40), cardValid: { default: deleteField(), show: true, hide: false }[document.getElementById('cdValid').value], updatedAt: Date.now() };
   if ('cardPower' in design) upd.cardPower = design.cardPower || '';
   if ('cardPowerOff' in design) upd.cardPowerOff = !!design.cardPowerOff;
+  if ('authSign' in design) upd.authSign = design.authSign || '';
   if (document.getElementById('cdMode').value === 'own' && !(design.cardPower ?? (S.college || {}).cardPower)) { toast('Upload your logo, or choose Network default or None.', true); return; }
   try { await updateDoc(doc(db, 'colleges', S.cid), upd); if (S.college) { Object.assign(S.college, upd); if (document.getElementById('cdValid').value === 'default') delete S.college.cardValid; } design = {}; toast('Card design saved. Every card shows it now.'); rr(); } catch (x) { toast(errMsg(x), true); }
 });

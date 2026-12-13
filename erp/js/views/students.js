@@ -1,8 +1,8 @@
 // Students — records per class, CSV import, promotion, quick view.
 import { addDoc, setDoc, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612132219';
-import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612132219';
-import { loginsPanel, makeLogins, printIds, canStudentLogins } from '../studentlogins.js?v=202612132219';
+import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612132238';
+import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612132238';
+import { loginsPanel, makeLogins, printIds, canStudentLogins, autoLogins } from '../studentlogins.js?v=202612132238';
 
 const FIELDS = [['name', 'Full name', 'text', 1], ['roll', 'Roll no.', 'text', 1], ['prn', 'PRN / enrolment no.', 'text'], ['dob', 'Date of birth', 'date'], ['gender', 'Gender', ['Female', 'Male', 'Other']], ['category', 'Category', ['General', 'OBC', 'SC', 'ST', 'NT', 'EWS', 'Other']], ['blood', 'Blood group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']], ['phone', 'Student mobile', 'tel'], ['email', 'Student email', 'email'], ['address', 'Address', 'text'], ['admYear', 'Admission year', 'number'], ['guardian', 'Parent / guardian name', 'text'], ['relation', 'Relation', ['Father', 'Mother', 'Guardian']], ['gPhone', 'Parent mobile', 'tel'], ['gEmail', 'Parent email', 'email'], ['medical', 'Allergies / medical condition', 'text'], ['notes', 'Notes', 'text']];
 let cls = '', list = [], loading = false, panel = '', q = '';
@@ -64,8 +64,10 @@ document.addEventListener('submit', async e => {
     if (!id && list.some(s => String(s.roll) === rec.roll)) { document.getElementById('stMsg').textContent = 'That roll number is already used in this class.'; return; }
     try {
       if (id) await setDoc(D('students', id), { ...rec, updatedAt: Date.now() }, { merge: true });
-      else await addDoc(C('students'), { ...rec, classId: cls, classes: [cls], program: c.program || '', status: 'active', createdAt: Date.now(), createdBy: S.uid });
-      panel = ''; forget('students', cls); await load(true); toast('Student saved.');
+      else { const r = await addDoc(C('students'), { ...rec, classId: cls, classes: [cls], program: c.program || '', status: 'active', createdAt: Date.now(), createdBy: S.uid }); rec.id = r.id; rec.classId = cls; }
+      panel = ''; forget('students', cls); await load(true);
+      const made = !id ? await autoLogins(c, [rec]) : 0;
+      toast(made ? `Student saved. Their ERP login was emailed to ${rec.email}.` : !id && rec.email ? 'Student saved. Create their login from Student logins.' : !id ? 'Student saved. Add their email to send their ERP login automatically.' : 'Student saved.');
     } catch (x) { document.getElementById('stMsg').textContent = errMsg(x); }
   }
   if (e.target.id === 'csvForm') {
@@ -79,8 +81,9 @@ document.addEventListener('submit', async e => {
     if (!recs.length) { m.textContent = 'Nothing new to import (roll numbers already exist?).'; return; }
     m.textContent = `Importing ${recs.length}…`;
     try {
-      for (let i = 0; i < recs.length; i += 400) { const b = writeBatch(db); for (const o of recs.slice(i, i + 400)) b.set(doc(C('students')), { ...o, admYear: +o.admYear || '', classId: cls, classes: [cls], program: c.program || '', status: 'active', createdAt: Date.now(), createdBy: S.uid }); await b.commit(); }
-      panel = ''; forget('students', cls); await load(true); toast(`${recs.length} students imported.`);
+      for (let i = 0; i < recs.length; i += 400) { const b = writeBatch(db); for (const o of recs.slice(i, i + 400)) { const ref = doc(C('students')); o.id = ref.id; o.classId = cls; b.set(ref, { ...o, admYear: +o.admYear || '', classId: cls, classes: [cls], program: c.program || '', status: 'active', createdAt: Date.now(), createdBy: S.uid }); } await b.commit(); }
+      panel = ''; forget('students', cls); await load(true); toast(`${recs.length} students imported. Sending ERP logins to those with an email…`);
+      const made = await autoLogins(c, recs.map(o => { const x = { ...o }; return x; })); if (made) toast(`${recs.length} students imported. ${made} ERP login${made > 1 ? 's' : ''} emailed.`);
     } catch (x) { m.textContent = errMsg(x); }
   }
   if (e.target.id === 'promForm') {
