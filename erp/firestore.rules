@@ -369,7 +369,7 @@ service cloud.firestore {
             'prog:' + get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('program', '-'),
             'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
         allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.aud is list && request.resource.data.aud.size() <= 30
-          && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams'));
+          && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams') || perm(cid, 'iqac') || perm(cid, 'rnd') || isFin(cid) || isPay(cid) || isBuy(cid));
         allow delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
       }
 
@@ -382,6 +382,20 @@ service cloud.firestore {
         allow write: if isManager(cid) || perm(cid, 'iqac') || (isTeacher(cid) && request.resource.data.faculty == request.auth.uid && (resource == null || resource.data.faculty == request.auth.uid));
       }
       match /accpubs/{id} { allow read: if isStaff(cid); allow write: if isManager(cid) || perm(cid, 'iqac'); }
+      // Research register: each person keeps their own entries; the research head (and admin) checks, returns, edits.
+      match /research/{id} {
+        allow read: if isStaff(cid);
+        allow create: if perm(cid, 'rnd') || (member(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.state == 'pending');
+        allow update: if perm(cid, 'rnd') || (member(cid) && resource.data.uid == request.auth.uid && resource.data.state != 'ok'
+          && request.resource.data.uid == request.auth.uid && request.resource.data.state == 'pending');
+        allow delete: if perm(cid, 'rnd') || (member(cid) && resource.data.uid == request.auth.uid && resource.data.state != 'ok');
+      }
+      match /rfiles/{id} {
+        allow read: if perm(cid, 'rnd') || perm(cid, 'iqac') || (isStaff(cid) && resource.data.uid == request.auth.uid);
+        allow write: if perm(cid, 'rnd') || (member(cid) && request.resource.data.uid == request.auth.uid
+          && (resource == null || resource.data.uid == request.auth.uid) && request.resource.data.data.size() < 980000);
+        allow delete: if perm(cid, 'rnd') || (member(cid) && resource.data.uid == request.auth.uid);
+      }
 
       // ---------- Training & Placement ----------
       // Drives: the T&P cell writes; staff and students read (students only what is not a draft).

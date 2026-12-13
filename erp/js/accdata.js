@@ -4,14 +4,15 @@
 // university, vision and mission, PO attainment, research papers) is kept in the accreditation setup.
 // Any figure can be corrected by the coordinator; corrections are stored separately and marked as such.
 import { getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, today } from './core.js?v=202612132323';
-import { classById } from './academics.js?v=202612132323';
+import { C, D, S, today } from './core.js?v=202612132339';
+import { classById } from './academics.js?v=202612132339';
 
 export const ayOf = (d = today()) => { const [y, m] = String(d).split('-').map(Number); const s = m >= 7 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
 export const ayStart = ay => +String(ay).slice(0, 4);
 export const ayAdd = (ay, n) => { const s = ayStart(ay) + n; return `${s}-${String(s + 1).slice(2)}`; };
 export const fyAdd = ayAdd; // financial years have the same 2026-27 shape (April–March)
 export const fyNow = () => { const [y, m] = today().split('-').map(Number); const s = m >= 4 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
+export const fyOfD = d => { const [y, m] = String(d).split('-').map(Number); const s = m >= 4 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
 export const CAY = () => ayOf();
 export const ayLabel = (ay, base = CAY()) => { const k = ayStart(base) - ayStart(ay); return k === 0 ? 'CAY' : `CAYm${k}`; };
 export const fyLabel = (fy, base = fyNow()) => { const k = ayStart(base) - ayStart(fy); return k === 0 ? 'CFY' : `CFYm${k}`; };
@@ -22,11 +23,11 @@ export const capOrOp = head => CAP.includes(head) ? 'cap' : 'op';
 
 export async function loadAcc() {
   const get = async col => { try { return (await getDocs(C(col))).docs.map(d => ({ id: d.id, ...d.data() })); } catch (_) { return []; } };
-  const [students, results, profiles, vouchers, budgets, books, engagements, experts, meetings, mentees, fbsum, tpapps, tpdrives, tpprof, fees, pubs, classes] = await Promise.all(
-    ['students', 'results', 'profiles', 'vouchers', 'budgets', 'books', 'engagements', 'experts', 'meetings', 'mentees', 'fbsum', 'tpapps', 'tpdrives', 'tpprof', 'fees', 'accpubs', 'classes'].map(get));
+  const [students, results, profiles, vouchers, budgets, books, engagements, experts, meetings, mentees, fbsum, tpapps, tpdrives, tpprof, fees, pubs, classes, research] = await Promise.all(
+    ['students', 'results', 'profiles', 'vouchers', 'budgets', 'books', 'engagements', 'experts', 'meetings', 'mentees', 'fbsum', 'tpapps', 'tpdrives', 'tpprof', 'fees', 'accpubs', 'classes', 'research'].map(get));
   let cfg = {}; try { const s = await getDoc(D('accred', 'main')); cfg = s.exists() ? s.data() : {}; } catch (_) {}
   if (!S.classes || !S.classes.length) S.classes = classes;
-  return { students, results, profiles: Object.fromEntries(profiles.map(p => [p.id, p])), vouchers, budgets: Object.fromEntries(budgets.map(b => [b.id, b])), books, engagements, experts, meetings, mentees, fbsum, tpapps, tpdrives, tpprof: Object.fromEntries(tpprof.map(p => [p.id, p])), fees, pubs, cfg };
+  return { students, results, profiles: Object.fromEntries(profiles.map(p => [p.id, p])), vouchers, budgets: Object.fromEntries(budgets.map(b => [b.id, b])), books, engagements, experts, meetings, mentees, fbsum, tpapps, tpdrives, tpprof: Object.fromEntries(tpprof.map(p => [p.id, p])), fees, pubs, research: research.map(r => ({ ...r, ay: r.date ? ayOf(r.date) : '', fy: r.date ? fyOfD(r.date) : '' })), cfg };
 }
 
 // A student's program, cohort (academic year of admission) and whether they are from outside the home state.

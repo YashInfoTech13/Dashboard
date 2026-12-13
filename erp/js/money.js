@@ -1,6 +1,6 @@
 // Shared helpers for the money modules: rupees, financial year, access, numbering, vouchers, CSV, print.
 import { doc, runTransaction, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612132323';
+import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612132339';
 
 /* ---------- rupees ---------- */
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -28,10 +28,10 @@ export const monthName = ym => new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1, 1)
 export const PERMS = [['accounts', 'Accounts & finance', 'Fees, receipts, vouchers, budget'], ['payroll', 'Payroll', 'Salaries, payslips, bank sheet'], ['purchase', 'Purchase', 'Vendors, orders, goods received, assets'],
   ['admissions', 'Admissions', 'Enquiries, applications, admitting students'], ['library', 'Library', 'Catalogue, issue and return'], ['hr', 'HR · recruitment & joining', 'Openings, interviews, new staff entry, logins, documents'],
   ['hrhead', 'Head HR', 'Cross-checks new staff details and documents'], ['dean', 'Dean / School head', 'Approves new staff and assigns a program lead'], ['it', 'IT & biometric', 'Thumb registration, devices'],
-  ['idcard', 'ID cards', 'Prints and hands over staff and student ID cards'], ['exams', 'Exam cell', 'Exam schedule, seating, hall tickets, online tests, results'], ['tp', 'Training & Placement', 'Drives, eligibility, rounds, offers, joining, reports'], ['iqac', 'Accreditation (NBA, NIRF)', 'NBA SAR and NIRF reports, intake, research register']];
+  ['idcard', 'ID cards', 'Prints and hands over staff and student ID cards'], ['exams', 'Exam cell', 'Exam schedule, seating, hall tickets, online tests, results'], ['tp', 'Training & Placement', 'Drives, eligibility, rounds, offers, joining, reports'], ['iqac', 'Accreditation (NBA, NIRF)', 'NBA SAR and NIRF reports, intake, research register'], ['rnd', 'Research & development head', 'Checks and returns research entries, research reports, asks staff to update']];
 // Designation → the access it usually needs. The college admin can still switch each one on or off.
 export const PRESETS = [['HR executive', ['hr']], ['HR head', ['hr', 'hrhead']], ['Dean / School head', ['dean']], ['IT administrator', ['it']], ['Librarian', ['library', 'idcard']],
-  ['Accountant', ['accounts']], ['Payroll officer', ['payroll']], ['Purchase officer', ['purchase']], ['Admission officer', ['admissions']], ['Exam controller', ['exams']], ['Registrar', ['hr', 'hrhead', 'exams', 'idcard']], ['Placement officer', ['tp']], ['T&P coordinator', ['tp']], ['Training & placement head', ['tp']], ['IQAC / NBA coordinator', ['iqac']]];
+  ['Accountant', ['accounts']], ['Payroll officer', ['payroll']], ['Purchase officer', ['purchase']], ['Admission officer', ['admissions']], ['Exam controller', ['exams']], ['Registrar', ['hr', 'hrhead', 'exams', 'idcard']], ['Placement officer', ['tp']], ['T&P coordinator', ['tp']], ['Training & placement head', ['tp']], ['IQAC / NBA coordinator', ['iqac']], ['Research / R&D head', ['rnd']], ['Dean research', ['rnd', 'iqac']]];
 export const has = (k, s = S.me) => !!s && (isManager(s) || S.isSuper || (s.perms || []).includes(k));
 export const canFin = () => has('accounts');
 export const canPay = () => has('payroll');
@@ -54,7 +54,10 @@ export const stamp = (what, extra = {}) => ({ what, by: S.uid, byName: S.me?.nam
 export async function postVoucher(v) {
   const fy = fyOf(v.date || today());
   const no = await nextNo(v.type === 'income' ? 'vin' : 'vex', v.type === 'income' ? 'IN' : 'EX', fy);
-  return addDoc(C('vouchers'), { status: 'approved', ...v, no, fy, date: v.date || today(), amount: Math.round(num(v.amount) * 100) / 100, by: S.uid, byName: S.me?.name || '', at: Date.now(), log: [stamp(v.type === 'income' ? 'Received' : 'Paid')] });
+  const r = await addDoc(C('vouchers'), { status: 'approved', ...v, no, fy, date: v.date || today(), amount: Math.round(num(v.amount) * 100) / 100, by: S.uid, byName: S.me?.name || '', at: Date.now(), log: [stamp(v.type === 'income' ? 'Received' : 'Paid')] });
+  // Every approved expense is checked against its budget line; crossing the alert level or the limit alerts the right people.
+  if (v.type === 'expense' && (v.status || 'approved') === 'approved') import('./budgetwatch.js?v=202612132339').then(m => m.budgetWatch(fy)).catch(() => {});
+  return r;
 }
 
 /* ---------- small UI helpers ---------- */

@@ -1,19 +1,19 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { pendingCourses } from './obe.js?v=202612132323';
-import { newsBanner, mountNews } from '../tpnews.js?v=202612132323';
-import { shownAs } from '../core.js?v=202612132323';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132323';
-import { missingDays } from './daily.js?v=202612132323';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132323';
-import { loadInbox, inboxCount } from './approvals.js?v=202612132323';
-import { todaysClasses } from './timetable.js?v=202612132323';
-import { pendingForMe } from './leave.js?v=202612132323';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612132323';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132323';
-import { loadTasks, openCount } from './tasks.js?v=202612132323';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132323';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132323';
-import { rr } from '../money.js?v=202612132323';
+import { pendingCourses } from './obe.js?v=202612132339';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612132339';
+import { shownAs } from '../core.js?v=202612132339';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132339';
+import { missingDays } from './daily.js?v=202612132339';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132339';
+import { loadInbox, inboxCount } from './approvals.js?v=202612132339';
+import { todaysClasses } from './timetable.js?v=202612132339';
+import { pendingForMe } from './leave.js?v=202612132339';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612132339';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132339';
+import { loadTasks, openCount } from './tasks.js?v=202612132339';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132339';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132339';
+import { rr } from '../money.js?v=202612132339';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
