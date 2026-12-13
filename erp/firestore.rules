@@ -50,7 +50,7 @@ service cloud.firestore {
     function helpRole(cid) { return isApprover(cid) || isHod(cid) || perm(cid, 'it') || perm(cid, 'purchase') || perm(cid, 'accounts') || perm(cid, 'exams') || perm(cid, 'library') || perm(cid, 'hr'); }
     function certRole(cid) { return isManager(cid) || perm(cid, 'admissions') || perm(cid, 'hr'); }
     function tpRole(cid) { return perm(cid, 'tp'); }
-    function tpSees(cid) { return tpRole(cid) || academicLead(cid); }
+    function tpSees(cid) { return tpRole(cid) || academicLead(cid) || perm(cid, 'iqac'); }
     function onlyKeys(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     function adminSafe(cid) {
       return isSuper() || lvl(cid) == 'admin'
@@ -170,7 +170,7 @@ service cloud.firestore {
         allow delete: if false;
       }
       match /profiles/{uid} {
-        allow read: if (signedIn() && request.auth.uid == uid) || isApprover(cid) || perm(cid, 'hr') || perm(cid, 'hrhead') || cardRole(cid)
+        allow read: if (signedIn() && request.auth.uid == uid) || isApprover(cid) || perm(cid, 'hr') || perm(cid, 'hrhead') || cardRole(cid) || perm(cid, 'iqac')
           || (isHod(cid) && get(sp(cid, uid)).data.dept == me(cid).dept);
         allow write: if (signedIn() && request.auth.uid == uid && member(cid)) || isManager(cid);
       }
@@ -211,15 +211,15 @@ service cloud.firestore {
       // ---------- Finance: fees, vouchers, budget ----------
       match /counters/{id} { allow read, write: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*')); }
       match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
-      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
+      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac') || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
       match /vouchers/{id} {
-        allow read: if isFin(cid) || isApprover(cid);
+        allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac');
         allow create: if (isFin(cid) || isPay(cid) || isBuy(cid) || perm(cid, 'library')) && request.resource.data.by == request.auth.uid;
         // Money records are never deleted: they are cancelled (void), approved or rejected, with a change log.
         allow update: if (isFin(cid) && onlyKeys(['status', 'log'])) || (isApprover(cid) && onlyKeys(['status', 'log']));
         allow delete: if false;
       }
-      match /budgets/{fy} { allow read: if isFin(cid) || isApprover(cid); allow write: if isFin(cid); }
+      match /budgets/{fy} { allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac'); allow write: if isFin(cid); }
       // ---------- Payroll ----------
       match /salary/{uid} { allow read: if isPay(cid) || (signedIn() && request.auth.uid == uid); allow write: if isPay(cid); }
       match /payruns/{ym} { allow read: if isPay(cid) || isApprover(cid); allow create, update: if isPay(cid) && (resource == null || resource.data.status != 'locked'); allow delete: if false; }
@@ -236,7 +236,7 @@ service cloud.firestore {
       // ---------- Mentoring ----------
       match /mentees/{sid} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
       match /meetings/{id} {
-        allow read: if academicLead(cid) || (signedIn() && resource.data.mentor == request.auth.uid);
+        allow read: if academicLead(cid) || perm(cid, 'iqac') || (signedIn() && resource.data.mentor == request.auth.uid);
         allow create: if isTeacher(cid) && request.resource.data.mentor == request.auth.uid;
         allow update, delete: if isManager(cid) || (signedIn() && resource.data.mentor == request.auth.uid);
       }
@@ -372,6 +372,11 @@ service cloud.firestore {
           && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams'));
         allow delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
       }
+
+      // Accreditation (NBA / NIRF): the admin and the staff given the Accreditation switch keep the narrative, intake,
+      // corrections and research registers here. Everything else in the reports is read live from the other modules.
+      match /accred/{id} { allow read: if isApprover(cid) || perm(cid, 'iqac'); allow write: if isManager(cid) || perm(cid, 'iqac'); }
+      match /accpubs/{id} { allow read: if isStaff(cid); allow write: if isManager(cid) || perm(cid, 'iqac'); }
 
       // ---------- Training & Placement ----------
       // Drives: the T&P cell writes; staff and students read (students only what is not a draft).

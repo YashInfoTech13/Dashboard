@@ -1,19 +1,18 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { linksCard } from '../extlinks.js?v=202612132243';
-import { newsBanner, mountNews } from '../tpnews.js?v=202612132243';
-import { shownAs } from '../core.js?v=202612132243';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132243';
-import { missingDays } from './daily.js?v=202612132243';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132243';
-import { loadInbox, inboxCount } from './approvals.js?v=202612132243';
-import { todaysClasses } from './timetable.js?v=202612132243';
-import { pendingForMe } from './leave.js?v=202612132243';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612132243';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132243';
-import { loadTasks, openCount } from './tasks.js?v=202612132243';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132243';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132243';
-import { rr } from '../money.js?v=202612132243';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612132248';
+import { shownAs } from '../core.js?v=202612132248';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132248';
+import { missingDays } from './daily.js?v=202612132248';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132248';
+import { loadInbox, inboxCount } from './approvals.js?v=202612132248';
+import { todaysClasses } from './timetable.js?v=202612132248';
+import { pendingForMe } from './leave.js?v=202612132248';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612132248';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132248';
+import { loadTasks, openCount } from './tasks.js?v=202612132248';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132248';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132248';
+import { rr } from '../money.js?v=202612132248';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
@@ -74,7 +73,7 @@ export default {
       ${isTeacher(S.me) && !virt ? `<a class="card act" href="#attendance"><span class="sm mut">My classes</span><b>${myCls.length} class${myCls.length === 1 ? '' : 'es'}</b><span class="sm">Mark attendance · enter marks</span></a>` : ''}
       ${virt ? `<a class="card act" href="#people"><span class="sm mut">Staff</span><b>${S.staff.filter(s => s.active).length} accounts</b><span class="sm">Manage people</span></a><a class="card act" href="#classes"><span class="sm mut">Academics</span><b>${S.classes.length} classes</b><span class="sm">Classes, students, reports</span></a>` : ''}
     </div>
-    ${newsBanner()}${linksCard()}${photoPrompt()}${obMine ? selfView(obMine, true) : ''}${setupChecklist()}${moneyGlance()}${todaysClasses()}${atRisk()}
+    ${newsBanner()}${photoPrompt()}${obMine ? selfView(obMine, true) : ''}${setupChecklist()}${moneyGlance()}${todaysClasses()}${atRisk()}
     ${scope.length ? `<section class="card teamtoday"><div class="row" style="justify-content:space-between"><h2>${isApprover(me) ? 'Institute' : esc(me.dept || 'Department')} today</h2><a href="#team">Open team dashboard →</a></div>
       <div class="ttrow"><div class="ringS" style="--p:${Math.round(filed / scope.length * 100)}"><b>${filed}/${scope.length}</b></div>
       <div class="faces">${scope.slice(0, 40).map(s => `<span class="face ${entry(s.emp, T) ? 'on' : ''}" title="${esc(s.name)} · ${entry(s.emp, T) ? 'filed' : 'not filed yet'}">${av(s.emp, s.name, 36)}</span>`).join('')}</div></div></section>` : ''}
