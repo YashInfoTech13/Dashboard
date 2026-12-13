@@ -1,11 +1,11 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612132347';
-import { createCollegeDocs } from '../main.js?v=202612132347';
-import { readLogo, logoImg, fitImage } from '../logo.js?v=202612132347';
-import { offerForm, readOffer } from './idcards.js?v=202612132347';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612132347';
-import { modsField, readMods, readCrm, crmLink, allMods } from '../modpick.js?v=202612132347';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612132359';
+import { createCollegeDocs } from '../main.js?v=202612132359';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612132359';
+import { offerForm, readOffer } from './idcards.js?v=202612132359';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612132359';
+import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon } from '../modpick.js?v=202612132359';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {
@@ -40,6 +40,7 @@ function editForm(c) {
     <div class="wide"><label>“Powered by” on cards</label><select name="powMode"><option value="default"${!c.cardPowerOff && !c.cardPower ? ' selected' : ''}>Network default</option><option value="own"${!c.cardPowerOff && c.cardPower ? ' selected' : ''}>College’s own logo</option><option value="none"${c.cardPowerOff ? ' selected' : ''}>None</option></select>
       <div class="row" style="margin-top:8px"><span class="edPowPrev">${c.cardPower ? `<img src="${c.cardPower}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">` : '<span class="sm mut">No own logo</span>'}</span><label class="btn up">Upload own logo<input type="file" accept="image/*" class="edPow" hidden></label></div></div>
     <div class="wide">${modsField(c.mods, c.crmUrl || '', 'em')}</div>
+    <div class="wide">${soonField(c)}</div>
     <div class="wide save"><button class="pri">Save changes</button><button type="button" data-edit="${esc(c.id)}">Cancel</button></div></form>`;
 }
 const powData = file => fitImage(file, 900, 145000);
@@ -77,6 +78,7 @@ document.addEventListener('submit', async e => {
   if (mods && !mods.length) { toast('Tick at least one module, or choose All modules.', true); return; }
   if (f.emCrm.checked && !crm) { toast('Enter the full Admission CRM link (starting https://), or untick it.', true); return; }
   upd.mods = mods || deleteField(); upd.crmUrl = crm || deleteField();
+  const soon = readSoon(f); upd.soon = soon || deleteField();
   const btn = f.querySelector('.pri'); btn.disabled = true;
   try {
     const c = S.colleges.find(x => x.id === cid), renamed = c && (c.short !== upd.short || c.name !== upd.name);
@@ -85,7 +87,7 @@ document.addEventListener('submit', async e => {
     if (renamed) { try { await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { orgName: upd.short || upd.name }, { merge: true }); } catch (_) {} }
     // The CRM link lives with the college's other staff links; only its own entry changes.
     if (crm !== ((c && c.crmUrl) || '')) { try { const sr = await getDoc(doc(db, 'colleges', cid, 'settings', 'main')); const L = ((sr.exists() && sr.data().extLinks) || []).filter(l => l.id !== 'admission-crm'); await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { extLinks: crm ? [crmLink(crm), ...L] : L }, { merge: true }); } catch (x) { toast(errMsg(x), true); } }
-    if (c) { Object.assign(c, upd); if (cv === 'default') delete c.cardValid; if (!mods) delete c.mods; else c.mods = mods; if (crm) c.crmUrl = crm; else delete c.crmUrl; }
+    if (c) { Object.assign(c, upd); if (cv === 'default') delete c.cardValid; if (!mods) delete c.mods; else c.mods = mods; if (soon) c.soon = soon; else delete c.soon; if (crm) c.crmUrl = crm; else delete c.crmUrl; }
     editing = ''; edLogo = null; edPow = null; toast(`${upd.short || upd.name} updated.`); window.__erpRender();
   } catch (x) { toast(errMsg(x), true); btn.disabled = false; }
 });

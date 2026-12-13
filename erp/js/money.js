@@ -1,6 +1,6 @@
 // Shared helpers for the money modules: rupees, financial year, access, numbering, vouchers, CSV, print.
 import { doc, runTransaction, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612132347';
+import { C, D, db, S, esc, isManager, isApprover, isHod, isTeacher, lvlOf, today } from './core.js?v=202612132359';
 
 /* ---------- rupees ---------- */
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
@@ -56,7 +56,7 @@ export async function postVoucher(v) {
   const no = await nextNo(v.type === 'income' ? 'vin' : 'vex', v.type === 'income' ? 'IN' : 'EX', fy);
   const r = await addDoc(C('vouchers'), { status: 'approved', ...v, no, fy, date: v.date || today(), amount: Math.round(num(v.amount) * 100) / 100, by: S.uid, byName: S.me?.name || '', at: Date.now(), log: [stamp(v.type === 'income' ? 'Received' : 'Paid')] });
   // Every approved expense is checked against its budget line; crossing the alert level or the limit alerts the right people.
-  if (v.type === 'expense' && (v.status || 'approved') === 'approved') import('./budgetwatch.js?v=202612132347').then(m => m.budgetWatch(fy)).catch(() => {});
+  if (v.type === 'expense' && (v.status || 'approved') === 'approved') import('./budgetwatch.js?v=202612132359').then(m => m.budgetWatch(fy)).catch(() => {});
   return r;
 }
 

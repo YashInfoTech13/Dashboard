@@ -2,8 +2,8 @@
 // live, from the modules that already hold it: student records, classes, published results (or marks entered),
 // attendance and T&P assessments. Nothing academic is copied, so a corrected mark or attendance shows up here at once.
 import { getDocs, getDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, setting } from './core.js?v=202612132347';
-import { className, classById, sessions, examTypes } from './academics.js?v=202612132347';
+import { C, D, S, setting } from './core.js?v=202612132359';
+import { className, classById, sessions, examTypes } from './academics.js?v=202612132359';
 
 export const TYPES = { job: ['Job', 'Placement drive'], internship: ['Internship', 'Internship'], hackathon: ['Hackathon', 'Hackathon / competition'], training: ['Training', 'Training programme'] };
 export const ROUNDS = { job: ['Resume shortlist', 'Aptitude test', 'Technical interview', 'HR interview'], internship: ['Resume shortlist', 'Interview'], hackathon: ['Registration', 'Idea submission', 'Prototype round', 'Grand finale'], training: ['Enrolled', 'Completed'] };

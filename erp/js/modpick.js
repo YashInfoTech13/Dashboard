@@ -1,7 +1,7 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612132347';
-import { ALWAYS } from './tabpick.js?v=202612132347';
+import { S, esc } from './core.js?v=202612132359';
+import { ALWAYS } from './tabpick.js?v=202612132359';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
@@ -42,3 +42,30 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-modall]'); if (!b) return;
   b.closest('[data-modpick]').querySelectorAll('.modgrid input[type=checkbox]').forEach(i => { i.checked = b.dataset.modall === '1'; });
 });
+
+// "Under work": modules the Yash main admin marks as shown-but-locked until a set time (colleges/{cid}.soon = { keys, until }).
+// Past that time they open by themselves; nothing has to be switched back.
+export const soonOf = (c = S.college) => { const s = c && c.soon; return s && Array.isArray(s.keys) && +s.until > Date.now() ? s : null; };
+export const isSoon = (k, c = S.college) => { const s = soonOf(c); return !!s && s.keys.includes(STU[k] || k); };
+const when = t => new Date(t).toLocaleString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+const left = t => { const m = Math.max(0, Math.round((t - Date.now()) / 60000)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
+let tick = null;
+export function soonPage(el, k, title) {
+  const s = soonOf();
+  el.innerHTML = `<div class="soonpg"><div class="soonbadge" aria-hidden="true">⚙</div><p class="kick">Under work</p><h1>${esc(title || 'This module')}</h1>
+    <p class="mut">We are finishing and checking this module for your college. It opens here by itself on <b>${esc(when(s.until))}</b>.</p>
+    <div class="sooncount"><b data-soonleft>${left(s.until)}</b><span>to go</span></div>
+    ${S.isSuper ? '<p class="sm mut">Main admin: change or remove this in the Yash console → Edit college → Under work.</p>' : ''}<a class="btn" href="#home">Back to Home</a></div>`;
+  clearInterval(tick);
+  tick = setInterval(() => { const b = document.querySelector('[data-soonleft]'); if (!b) { clearInterval(tick); return; } if (+s.until <= Date.now()) { clearInterval(tick); window.__erpRender && window.__erpRender(); return; } b.textContent = left(s.until); }, 30000);
+}
+// Console picker: which modules are under work, and until when.
+const pad = n => String(n).padStart(2, '0');
+const local = t => { const d = new Date(t); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+export function soonField(c) {
+  const s = soonOf(c), on = new Set(s ? s.keys : []);
+  return `<fieldset class="modpick"><legend>Under work (shown with “Soon”, locked until a time)</legend>
+    <div class="chks">${groups().flatMap(g => g.items).map(([k, t]) => `<label class="chk"><input type="checkbox" name="soonK" value="${k}"${on.has(k) ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap"><label class="sm" for="soonU_${esc(c.id)}">Opens by itself on</label><input id="soonU_${esc(c.id)}" name="soonU" type="datetime-local" value="${s ? local(s.until) : local(Date.now() + 864e5)}" style="max-width:230px"><span class="sm mut">Untick everything to open them now.</span></div></fieldset>`;
+}
+export const readSoon = f => { const keys = [...f.querySelectorAll('[name=soonK]:checked')].map(i => i.value), u = f.soonU && f.soonU.value ? new Date(f.soonU.value).getTime() : 0; return keys.length && u > Date.now() ? { keys, until: u } : null; };

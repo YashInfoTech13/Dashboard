@@ -1,10 +1,10 @@
 // Research & development: one register for every research activity, filled by each staff member in their own login,
 // verified by the research head, and read by Accreditation (NBA Criterion 6, NIRF RP) without retyping.
 import { getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S } from './core.js?v=202612132347';
-import { has } from './money.js?v=202612132347';
-import { ayOf } from './accdata.js?v=202612132347';
-import { fyOf } from './money.js?v=202612132347';
+import { C, S } from './core.js?v=202612132359';
+import { has } from './money.js?v=202612132359';
+import { ayOf } from './accdata.js?v=202612132359';
+import { fyOf } from './money.js?v=202612132359';
 
 export const seesRnd = () => S.isSuper || has('rnd');
 // Field: [label, input kind, options]
