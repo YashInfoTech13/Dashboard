@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612131920';
+import qrcode from './vendor/qrcode.js?v=202612132213';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,6 +28,17 @@ export const cardName = col => col.cardName || col.name || '';
 const telUri = ph => { let d = String(ph || '').replace(/[^\d+]/g, ''); if (d.replace(/\D/g, '').length < 6 || /x/i.test(ph)) return ''; if (/^\d{10}$/.test(d)) d = '+91' + d; return 'tel:' + d; };
 // Printed numbers are masked (98XXXXXX21): the full number is only in the scan-to-call code.
 export const maskPhone = ph => { const d = String(ph || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''); return d.length < 6 ? String(ph || '') : d.slice(0, 2) + 'X'.repeat(d.length - 4) + d.slice(-2); };
+// The front shows the department only when it adds something: not "Admissions" under "Admission Manager",
+// and not the college's own name again (the department stays on the back).
+const stem = w => w.toLowerCase().replace(/[^a-z]/g, '').replace(/(ments|ment|ions|ion|ies|es|s)$/, '');
+const showDept = (c, col) => {
+  const d = String(c.dept || '').trim(); if (!d) return false;
+  const role = String(c.role || '').toLowerCase(), college = [col.short, col.name, cardName(col)].filter(Boolean).map(x => x.toLowerCase());
+  if (role === d.toLowerCase() || college.some(x => x === d.toLowerCase() || x.split(/\s+/)[0] === d.toLowerCase())) return false;
+  const roleStems = role.split(/[^a-z]+/).filter(Boolean).map(stem);
+  const same = w => { const t = stem(w).replace(/y$/, ''); return roleStems.some(r => r === t || (t.length >= 5 && r.startsWith(t))); };
+  return !d.split(/[^A-Za-z]+/).filter(w => w.length > 2 && !/^(of|and|the|dept|department)$/i.test(w)).every(same);
+};
 const collegePhone = col => col.phone || col.contactPhone || '';
 const fullName = col => [cardName(col), (col.cardSub || '').trim()].filter(Boolean).join(', ');
 export const showValid = col => (col.cardValid ?? col.netValid ?? true) !== false;
@@ -49,7 +60,7 @@ export function cardFront(c, col = {}) {
     <span class="idc-slot" aria-hidden="true"></span>
     <div class="idc-top"><span class="idc-tile">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}</span>${orgBlock(col)}${okImg(powerOf(col)) ? `<span class="idc-tile idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></span>` : '<span class="idc-tile idc-void" aria-hidden="true"></span>'}</div>
     <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
-    <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
+    <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span>${showDept(c, col) ? `<span>${esc(c.dept)}</span>` : ''}</div>
     <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.valid && showValid(col) ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
     <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }

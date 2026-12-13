@@ -3,12 +3,12 @@
 // Dean approves and assigns a program lead → IT registers the thumb → ID card is made automatically and handed over →
 // the college admin switches on full access → ready. Everyone involved sees the same status and gets an email when it is their turn.
 import { doc, getDoc, getDocs, updateDoc, writeBatch, collection, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612131920';
-import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612131920';
-import { pubOf } from '../data.js?v=202612131920';
-import { myDocs, docSummary } from './documents.js?v=202612131920';
-import { issueStaffCard } from './idcards.js?v=202612131920';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, withNet, loadNet } from '../cardkit.js?v=202612131920';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isApprover, lvlOf, LEVELS, activeStaff, av, showId, nextEmpId, today, fmt, toEmp, genPw, loginFor, loginKey, appUrl, missingRequired, isLead, lvlName } from '../core.js?v=202612132213';
+import { has, PERMS, PRESETS, stamp, tabs, pill, empty, rr, confirm2 } from '../money.js?v=202612132213';
+import { pubOf } from '../data.js?v=202612132213';
+import { myDocs, docSummary } from './documents.js?v=202612132213';
+import { issueStaffCard } from './idcards.js?v=202612132213';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, withNet, loadNet } from '../cardkit.js?v=202612132213';
 
 export const STAGES = [
   { k: 'entry', n: 'HR entry', d: 'Basic details entered and submitted', who: 'HR' },
@@ -125,7 +125,7 @@ function entryForm() {
   return `<form id="obForm" class="card"><div class="row" style="justify-content:space-between"><h2>New staff entry</h2><button type="button" data-ob="new">Close</button></div>
     <p class="sm mut">Submitting creates their ERP login and emails the ID, one-time password and link straight away. They get limited access (profile, documents, ID card) until the admin activates full access.</p>
     <div class="fgrid"><div><label for="obName">Full name *</label><input id="obName" required maxlength="80"></div><div><label for="obEmail">Email *</label><input id="obEmail" type="email" required maxlength="120"></div>
-    <div><label for="obId">Employee ID *</label><input id="obId" required maxlength="40" placeholder="e.g. EMP012"></div><div><label for="obPhone">Mobile</label><input id="obPhone" type="tel" maxlength="15"></div>
+    <div><label for="obId">Employee ID *</label><input id="obId" required maxlength="40" value="${esc(nextEmpId([...(S.roster || []), ...(S.staff || [])]))}" placeholder="e.g. EMP012"></div><div><label for="obPhone">Mobile</label><input id="obPhone" type="tel" maxlength="15"></div>
     <div><label for="obDept">Department *</label><select id="obDept" required><option value="">Choose…</option>${ds.map(d => `<option>${esc(d)}</option>`).join('')}</select></div>
     <div><label for="obRole">Designation *</label><input id="obRole" required maxlength="80" placeholder="e.g. Assistant Professor"></div>
     <div><label for="obLevel">Level</label><select id="obLevel">${lv.map(l => `<option value="${l.k}"${l.k === 'faculty' ? ' selected' : ''}>${l.n}</option>`).join('')}</select></div>

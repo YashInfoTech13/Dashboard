@@ -116,6 +116,12 @@ export const colOf = id => { let h = 0; for (const c of String(id)) h = (h * 31 
 export const initials = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 export const av = (key, name, size) => `<span class="av" style="background:${colOf(key)}${size ? `;width:${size}px;height:${size}px;font-size:${Math.round(size / 2.6)}px` : ''}">${esc(initials(name))}</span>`;
 export const showId = s => s ? (s.empId || s.emp) : '';
+// The next free employee ID in the college's own series (e.g. SNBPU03 → SNBPU04), from the staff already on the roster.
+export const nextEmpId = list => {
+  const by = {}; for (const x of list || []) { const m = String(showId(x) || '').match(/^([A-Za-z]+)(\d+)$/); if (m) { const k = m[1].toUpperCase(); by[k] = by[k] || { n: 0, w: m[2].length, max: 0 }; by[k].n++; by[k].max = Math.max(by[k].max, +m[2]); } }
+  const best = Object.entries(by).sort((a, b) => b[1].n - a[1].n || b[1].max - a[1].max)[0];
+  return best ? best[0] + String(best[1].max + 1).padStart(best[1].w, '0') : '';
+};
 export const toEmp = id => { id = String(id || '').trim().toLowerCase(); return id.includes('@') ? id : id.replace(/[^a-z0-9._-]/g, ''); };
 export const pseudoEmail = emp => `${emp}@${DOMAIN}`;
 export const realEmail = s => s && s.email && !String(s.email).endsWith('@' + DOMAIN) ? s.email : '';
