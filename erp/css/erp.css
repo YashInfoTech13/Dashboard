@@ -796,3 +796,7 @@ table.acc td.ed{position:relative}table.acc td.ed:after{content:"";position:abso
 table.acc td[contenteditable]{background:light-dark(#FFFBEA,#2a2615);outline:1px dashed var(--gold);outline-offset:-3px}
 .accnarr{margin:10px 0}.accnarr label{display:block;font-weight:700;margin-bottom:4px}.accnarr textarea{width:100%}
 .accbar{display:inline-block;width:120px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;overflow:hidden}.accbar i{display:block;height:100%}.accbar i.ok{background:var(--teal)}.accbar i.mid{background:var(--gold)}.accbar i.low{background:var(--cla)}
+.obecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:14px}.obec{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;white-space:normal;height:auto;font-weight:400;padding:12px 14px}.obecards>.card{margin:0}.obec.on{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal)}
+.obeco{display:flex;gap:8px;align-items:center;margin:6px 0}.obeco input{flex:1}
+table.obem select{min-width:58px;width:auto;min-height:34px;padding:4px 6px}table.obem td,table.obem th{text-align:center}table.obem td:first-child{text-align:left;font-weight:700}
+.hrf{flex-wrap:wrap}.hrf>div{min-width:150px}

@@ -2,15 +2,17 @@
 // corrected where needed, and printed as a clean A4 copy. For the college admin, the principal and staff given the
 // Accreditation switch.
 import { setDoc, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612132256';
-import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612132256';
-import { className } from '../academics.js?v=202612132256';
-import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612132256';
+import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612132323';
+import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612132323';
+import { className } from '../academics.js?v=202612132323';
+import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612132323';
+import { examName } from '../academics.js?v=202612132323';
+import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612132323';
 
 export const seesAcc = () => S.isSuper || isApprover(S.me) || has('iqac');
 const canEdit = () => S.isSuper || isManager(S.me) || has('iqac');
-let A = null, busy = false, tab = 'home', prog = 'all', edit = '', open = new Set(['c5']), key = '';
-const reload = async () => { if (busy) return; busy = true; try { A = await loadAcc(); key = S.cid; } catch (x) { toast(errMsg(x), true); } busy = false; rr(); };
+let O = null, A = null, busy = false, tab = 'home', prog = 'all', edit = '', open = new Set(['c5']), key = '';
+const reload = async () => { if (busy) return; busy = true; try { [A, O] = await Promise.all([loadAcc(), loadObe()]); key = S.cid; } catch (x) { toast(errMsg(x), true); } busy = false; rr(); };
 const cfg = () => (A && A.cfg) || {};
 const save = async patch => { await setDoc(D('accred', 'main'), { ...patch, at: Date.now(), by: S.uid }, { merge: true }); Object.assign(A.cfg, patch); };
 const progs = () => [...new Set((S.classes || []).map(c => c.program).filter(Boolean))].sort();
@@ -36,6 +38,18 @@ const durOf = c => prog === 'all' ? Math.max(3, ...progs().map(p => durationOf(p
 // NBA criterion → tables. Each table: { id, no, title, head, rows, note }
 function nba(x) {
   const { c, studs, allStuds, fac, staff, offers } = x, dur = durOf(c), T = {};
+  // ---- Criterion 3: CO–PO (from the faculty's mapping, marks, results and feedback)
+  const PC = programCalc(S.classes || [], O, prog), outs = PC.outs, oc = O.cfg, f2 = v => v === null || v === undefined ? '—' : (+v).toFixed(2);
+  T['3.1'] = { no: '3.1', title: 'Programme outcomes (POs) and programme specific outcomes (PSOs)', head: ['Code', 'Outcome'], rows: outs.map(o => [o.k, o.t]), note: 'Set in Accreditation → OBE settings.' };
+  T['3.1.2'] = { no: '3.1.2', title: 'CO–PO/PSO mapping of each course (3 strong, 2 medium, 1 slight)', head: ['Course', 'CO', 'Outcome statement', ...outs.map(o => o.k)],
+    rows: PC.list.filter(r => r.cos.length).flatMap(r => r.cos.map((t, i) => [i ? '' : `${r.sub.code} ${r.sub.name || ''}`, `CO${i + 1}`, t, ...outs.map(o => (r.doc.map || {})[`${i}|${o.k}`] || '–')])), note: 'Entered by each subject’s faculty in My courses · CO–PO.' };
+  T['3.2'] = { no: '3.2', title: 'CO attainment of each course', head: ['Course', 'CO', 'Internal %', 'External %', 'Direct %', 'Direct level', 'Indirect (exit survey)', 'CO attainment'],
+    rows: PC.list.filter(r => r.cos.length).flatMap(r => r.co.map((x, i) => [i ? '' : `${r.sub.code} ${r.sub.name || ''}`, x.k, n0(x.ia), n0(x.ea), n0(x.pct), n0(x.dl), n0(x.il), f2(x.fin)])),
+    note: `Students reaching ${oc.target}% marks; level 3 at ${oc.l3}%, 2 at ${oc.l2}%, 1 at ${oc.l1}% of students. Internal ${oc.int}% + external ${oc.ext}%; direct ${oc.direct}% + indirect ${oc.indirect}%. Marks from Marks & exams, results from the Exam cell, exit survey from Student feedback.` };
+  T['3.3.1'] = { no: '3.3.1', title: 'PO/PSO attainment from each course (direct)', head: ['Course', ...outs.map(o => o.k)], rows: [...PC.list.filter(r => r.cos.length).map(r => [`${r.sub.code} (${className(r.cls)})`, ...outs.map(o => f2(r.po[o.k]))]), ['Average (direct)', ...outs.map(o => f2(PC.direct[o.k]))]] };
+  T['3.3.2'] = { no: '3.3.2', title: 'PO/PSO attainment: direct, indirect and final', head: ['Assessment', ...outs.map(o => o.k)],
+    rows: [[`Direct (${oc.direct}%)`, ...outs.map(o => f2(PC.direct[o.k]))], [`Indirect (${oc.indirect}%)`, ...outs.map(o => f2(PC.indirect[o.k]))], ['Final attainment', ...outs.map(o => f2(PC.final[o.k]))], ['Final (%)', ...outs.map(o => PC.final[o.k] === null ? '—' : Math.round(PC.final[o.k] / 3 * 10000) / 100 + '%')], ['Status', ...outs.map(o => obeStatus(PC.final[o.k], oc))]],
+    note: `Indirect from the surveys in OBE settings (weighted, scaled to 3). Status: ${oc.bands[0]}–3 almost attained, ${oc.bands[1]}–${(oc.bands[0] - .01).toFixed(2)} partially, below ${oc.bands[1]} low.` };
   // ---- Criterion 5: students
   T['5A'] = { no: '5.A', title: 'Sanctioned intake and students admitted', head: ['Item', ...[0, 1, 2, 3, 4].map(k => `${ayLabel(Y(k))} (${Y(k)})`)],
     rows: [['Sanctioned intake (N)', ...[0, 1, 2, 3, 4].map(k => n0(intakeOf(c, Y(k)) || ''))], ['Students admitted in first year (N1)', ...[0, 1, 2, 3, 4].map(k => allStuds.filter(s => s.cohort === Y(k)).length)],
@@ -148,11 +162,11 @@ function tableHtml(id, t, editing) {
 }
 const CRIT = [
   ['c1', '1', 'Vision, Mission and Programme Educational Objectives', 50, []], ['c2', '2', 'Governance, Leadership and Financial Resources', 100, ['2.2.1', '2.2.1b']],
-  ['c3', '3', 'Programme Outcomes and Course Outcomes', 100, []], ['c4', '4', 'Curriculum and Learning Process', 125, []],
+  ['c3', '3', 'Programme Outcomes and Course Outcomes', 100, ['3.1', '3.1.2', '3.2', '3.3.1', '3.3.2']], ['c4', '4', 'Curriculum and Learning Process', 125, []],
   ['c5', '5', 'Student Quality and Performance', 100, ['5A', '5.1', '5.2', '5.3', '5.4.1', '5.4.2', '5.4.a', '5.5', '5.6']], ['c6', '6', 'Faculty Attributes and Contributions', 250, ['6.a', '6.1', '6.1.1', '6.2', '6.3', '6.4', '6.8', '6.9']],
   ['c7', '7', 'Industry and International Connect', 100, ['7.1']], ['c8', '8', 'Infrastructure', 75, ['8.2']], ['c9', '9', 'Alumni Performance and Connect', 50, []], ['c10', '10', 'Continuous Improvement', 50, ['10.3', 'SS']]];
 const NARR = { c1: [['vision', 'Vision'], ['mission', 'Mission (one statement per line: M1, M2 …)'], ['peos', 'Programme Educational Objectives (one per line: PEO1, PEO2 …)'], ['diss', '1.3 How the vision, mission and PEOs are shared with stakeholders'], ['proc', '1.4 Process for defining them']],
-  c2: [['gov', '2.1 Governance structure, service rules, policies, grievance redressal']], c3: [['pos', 'Programme Outcomes (one per line: PO1 …)'], ['psos', 'Programme Specific Outcomes (one per line)'], ['coatt', '3.2–3.3 How CO and PO attainment is measured, and the results']],
+  c2: [['gov', '2.1 Governance structure, service rules, policies, grievance redressal']], c3: [['coatt', '3.2–3.3 Assessment processes and tools (add anything beyond the automatic method below)']],
   c4: [['curr', '4.1 Curriculum structure and components'], ['learn', '4.2 Learning processes: methods, assisting weak and encouraging bright students']], c7: [['intl', '7.2 International connect']], c8: [['rooms', '8.1 Classrooms and learning facilities'], ['it', '8.3 IT infrastructure and LMS']],
   c9: [['alumni', '9.1–9.3 Alumni association, involvement and connect']], c10: [['ci', '10.1–10.2 Actions taken on outcomes; academic audit'], ['adm', '10.4 Quality of admitted students']] };
 
@@ -161,10 +175,10 @@ export default {
   render(el) {
     if (!seesAcc()) { el.innerHTML = empty('Accreditation reports are for the college admin, the principal and staff given the Accreditation switch in Roles & access.'); return; }
     if (!A || key !== S.cid) { el.innerHTML = '<p class="mut">Gathering data from every module…</p>'; reload(); return; }
-    const x = ctx(), TB = [['home', 'Readiness'], ['nba', 'NBA SAR'], ['nirf', 'NIRF data'], ['setup', 'Setup & registers']];
+    const x = ctx(), TB = [['home', 'Readiness'], ['nba', 'NBA SAR'], ['obe', 'CO–PO attainment'], ['nirf', 'NIRF data'], ['setup', 'Setup & registers']];
     el.innerHTML = `<div class="vhead"><div><h1>Accreditation · NBA &amp; NIRF</h1><p class="mut">Built from students, results, staff, finance, library, experts, mentoring, feedback and placement. Check, correct, print.</p></div>
       <div class="acts"><select id="acProg" aria-label="Program"><option value="all">All programs</option>${progs().map(p => `<option${prog === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select><button data-ac="reload">Refresh data</button><button class="pri" data-ac="print:${tab === 'nirf' ? 'nirf' : 'nba'}">Print ${tab === 'nirf' ? 'NIRF' : 'NBA SAR'}</button></div></div>
-      ${tabs(TB, tab, 'data-act')}${tab === 'home' ? readiness(x) : tab === 'nba' ? nbaView(x) : tab === 'nirf' ? nirfView(x) : setupView(x)}`;
+      ${tabs(TB, tab, 'data-act')}${tab === 'home' ? readiness(x) : tab === 'nba' ? nbaView(x) : tab === 'obe' ? obeView(x) : tab === 'nirf' ? nirfView(x) : setupView(x)}`;
   }
 };
 function readiness(x) {
@@ -175,7 +189,7 @@ function readiness(x) {
     ['Results published', f(studs.filter(s => resultOf(s.id, A.results).any).length, studs.length), 'examcell', 'Exam cell'], ['Faculty qualification in profile', f(fac.filter(s => s.pf.qualification).length, fac.length), 'people', 'Each faculty: My profile'],
     ['Faculty joining date and experience', f(fac.filter(s => s.pf.doj && s.pf.experience).length, fac.length), 'people', 'My profile'], ['Sanctioned intake entered', progs().length ? f(progs().filter(p => Object.keys((c.intake || {})[p] || {}).length).length, progs().length) : 0, 'setup', 'Setup'],
     ['Vision, mission, PEOs', ['vision', 'mission', 'peos'].filter(k => (c.narr || {})[k]).length * 33 + (((c.narr || {}).peos && (c.narr || {}).mission && (c.narr || {}).vision) ? 1 : 0), 'setup', 'NBA SAR → Criterion 1'],
-    ['Programme outcomes (POs)', (c.narr || {}).pos ? 100 : 0, 'nba', 'NBA SAR → Criterion 3'], ['Finance vouchers this year', A.vouchers.some(v => v.fy === fyNow()) ? 100 : 0, 'finance', 'Finance'], ['Placement offers recorded', A.tpapps.some(a => a.offer) ? 100 : 0, 'placement', 'Training & Placement'],
+    ['Programme outcomes set', outcomes(O.cfg).length ? 100 : 0, 'setup', 'Setup → OBE settings'], ['Courses with COs and mapping', (() => { const L = programCalc(S.classes || [], O, prog).list; return L.length ? Math.round(L.filter(r => r.ready).length / L.length * 100) : 0; })(), 'obe', 'Each faculty: My courses · CO–PO'], ['Finance vouchers this year', A.vouchers.some(v => v.fy === fyNow()) ? 100 : 0, 'finance', 'Finance'], ['Placement offers recorded', A.tpapps.some(a => a.offer) ? 100 : 0, 'placement', 'Training & Placement'],
     ['Research publications', A.pubs.length ? 100 : 0, 'setup', 'Setup → Research register'], ['Library catalogue', A.books.length ? 100 : 0, 'library', 'Library']];
   const avg = Math.round(items.reduce((a, i) => a + Math.min(100, i[1]), 0) / items.length);
   return `<div class="card tphero"><div class="tpring" style="--p:${avg};--s:96px"><b>${avg}</b><span>Ready</span></div><div><h2 style="margin:0">How complete the data is</h2><p class="mut">Each line shows how much of what NBA and NIRF ask for is already in the ERP. Fill the gaps in the module named, and the reports update by themselves.</p></div></div>
@@ -187,13 +201,21 @@ function nbaView(x) {
     ${CRIT.map(([id, no, name, marks, tids]) => `<details class="card acccrit" data-acc-c="${id}"${open.has(id) ? ' open' : ''}><summary><b>Criterion ${no}</b> ${esc(name)} <span class="tag">${marks} marks</span>${tids.length ? ` <span class="sm mut">${tids.length} table${tids.length > 1 ? 's' : ''} filled from the ERP</span>` : ''}</summary>
       ${(NARR[id] || []).map(([k, t]) => `<div class="accnarr"><label for="an_${k}">${esc(t)}</label>${canEdit() ? `<textarea id="an_${k}" data-narr="${k}" rows="${['vision'].includes(k) ? 2 : 4}">${esc(N[k] || '')}</textarea>` : `<p>${esc(N[k] || '—')}</p>`}</div>`).join('')}
       ${id === 'c1' ? peoMatrix(N) : ''}${tids.map(t => tableHtml(t, T[t], edit === t)).join('')}
-      ${canEdit() && (NARR[id] || []).length ? '<div class="acts"><button class="pri" data-ac="savenarr">Save text</button></div>' : ''}</details>`).join('')}`;
+      <div class="acts">${canEdit() && (NARR[id] || []).length ? '<button class="pri" data-ac="savenarr">Save text</button>' : ''}<button data-ac="pcrit:${id}">Print this criterion</button>${tids.length ? `<button data-ac="ccsv:${id}">Download sheet (CSV)</button>` : ''}</div></details>`).join('')}`;
 }
 function peoMatrix(N) {
   const peos = String(N.peos || '').split('\n').filter(Boolean), ms = String(N.mission || '').split('\n').filter(Boolean); if (!peos.length || !ms.length) return '<p class="sm mut">Write the mission and PEOs (one per line) to get Table 1.5.1.</p>';
   const m = cfg().peoMap || {};
   return `<div class="acctab"><h4><span class="accno">Table 1.5.1</span> Mapping of PEOs with mission elements (3 high, 2 medium, 1 low, – none)</h4><div class="scroll"><table class="staff acc"><thead><tr><th>PEO</th>${ms.map((_, j) => `<th>M${j + 1}</th>`).join('')}</tr></thead><tbody>
     ${peos.map((_, i) => `<tr><td>PEO${i + 1}</td>${ms.map((_, j) => `<td>${canEdit() ? `<select data-peo="${i}_${j}" aria-label="PEO${i + 1} M${j + 1}">${['–', '1', '2', '3'].map(v => `<option${(m[`${i}_${j}`] || '–') === v ? ' selected' : ''}>${v}</option>`).join('')}</select>` : esc(m[`${i}_${j}`] || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+function obeView(x) {
+  const T = nba(x), PC = programCalc(S.classes || [], O, prog);
+  return `<div class="card"><h2>Courses</h2><p class="sm mut">Each faculty member fills COs and mapping for their subjects in My courses · CO–PO. Everything else is calculated.</p>
+    <div class="scroll"><table class="staff"><thead><tr><th>Course</th><th>Class</th><th>Faculty</th><th>COs</th><th>Mapped</th><th>Marks found</th></tr></thead><tbody>
+    ${PC.list.map(r => `<tr><td><b>${esc(r.sub.code)}</b> ${esc(r.sub.name || '')}</td><td class="sm">${esc(className(r.cls))}</td><td class="sm">${esc(((S.staff || []).find(s => s.id === r.sub.faculty) || {}).name || '—')}</td><td>${r.cos.length}</td><td>${r.ready ? pill('Yes', 'tl') : pill('Not yet', 'wip')}</td><td class="sm">${r.comps.filter(k => r.A[k]).map(k => esc(examName(k))).join(', ') || '—'}</td></tr>`).join('') || '<tr><td colspan="6" class="mut">No subjects in Classes & subjects yet.</td></tr>'}</tbody></table></div>
+    ${canEdit() ? '<div class="acts"><button data-ac="nudge">Remind faculty who have not mapped</button></div>' : ''}</div>
+    ${['3.3.2', '3.3.1', '3.2', '3.1.2'].map(id => `<div class="card">${tableHtml(id, T[id], edit === id)}</div>`).join('')}`;
 }
 function nirfView(x) {
   const T = nirf(x);
@@ -202,7 +224,20 @@ function nirfView(x) {
 }
 function setupView(x) {
   const c = cfg(), P = progs(), yrs = [0, 1, 2, 3, 4, 5].map(Y), ce = canEdit() ? '' : ' disabled';
-  return `<form id="acSetup" class="card fgrid"><h2 class="wide">Institution and programmes</h2>
+  const oc = O.cfg, types = Object.keys(oc.comps), outs = outcomes(oc);
+  const obeForm = `<form id="acObe" class="card fgrid"><h2 class="wide">OBE settings (CO–PO attainment)</h2>
+    <div class="wide"><label>Programme outcomes (one per line)</label><textarea name="pos" rows="6"${ce}>${esc((oc.pos.length ? oc.pos : []).join('\n'))}</textarea>${!oc.pos.length && canEdit() ? '<button type="button" class="link sm" data-ac="pos-mgmt">Fill NBA management POs</button>' : ''}</div>
+    <div class="wide"><label>Programme specific outcomes (one per line)</label><textarea name="psos" rows="3"${ce}>${esc(oc.psos.join('\n'))}</textarea></div>
+    <div class="wide"><label>Exams: internal or external</label><div class="chks">${types.map(k => `<label>${esc(examName(k))} <select name="comp_${esc(k)}"${ce}>${[['int', 'Internal'], ['ext', 'External'], ['off', 'Not used']].map(([v, t]) => `<option value="${v}"${oc.comps[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`).join('')}</div></div>
+    <div><label>Internal weightage %</label><input name="int" type="number" min="0" max="100" value="${oc.int}"${ce}></div><div><label>External weightage %</label><input name="ext" type="number" min="0" max="100" value="${oc.ext}"${ce}></div>
+    <div><label>Target marks %</label><input name="target" type="number" min="1" max="100" value="${oc.target}"${ce}></div>
+    <div><label>Level 3 if at least … % of students reach it</label><input name="l3" type="number" min="1" max="100" value="${oc.l3}"${ce}></div><div><label>Level 2 at … %</label><input name="l2" type="number" min="1" max="100" value="${oc.l2}"${ce}></div><div><label>Level 1 at … %</label><input name="l1" type="number" min="1" max="100" value="${oc.l1}"${ce}></div>
+    <div><label>Direct %</label><input name="direct" type="number" min="0" max="100" value="${oc.direct}"${ce}></div><div><label>Indirect %</label><input name="indirect" type="number" min="0" max="100" value="${oc.indirect}"${ce}></div>
+    <div><label>“Almost attained” from</label><input name="b0" type="number" min="0" max="3" step="0.01" value="${oc.bands[0]}"${ce}></div><div><label>“Partially attained” from</label><input name="b1" type="number" min="0" max="3" step="0.01" value="${oc.bands[1]}"${ce}></div>
+    <div class="wide"><label>Surveys for indirect attainment (% satisfied for each outcome, and weight)</label><div class="scroll"><table class="staff"><thead><tr><th>Survey</th><th>Weight</th>${outs.map(o => `<th>${o.k}</th>`).join('')}</tr></thead><tbody>
+      ${[...(oc.surveys.length ? oc.surveys : [{ n: 'Programme exit survey', w: .5 }, { n: 'Alumni survey', w: 1 }, { n: 'Employer survey', w: 1 }, { n: 'Parent survey', w: .5 }])].map((sv, i) => `<tr><td><input name="sv_n_${i}" value="${esc(sv.n || '')}"${ce}></td><td><input name="sv_w_${i}" type="number" step="0.1" min="0" max="5" value="${esc(sv.w ?? 1)}" style="width:70px"${ce}></td>${outs.map(o => `<td><input name="sv_${i}_${o.k}" type="number" min="0" max="100" value="${esc((sv.po || {})[o.k] ?? '')}" style="width:64px"${ce}></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="sm mut">Course exit surveys come from Student feedback automatically; these are the programme-level surveys.</p></div>
+    ${canEdit() ? '<div class="wide"><button class="pri">Save OBE settings</button></div>' : ''}</form>`;
+  return obeForm + `<form id="acSetup" class="card fgrid"><h2 class="wide">Institution and programmes</h2>
     <div><label>Home state (for students from outside the state)</label><input name="homeState" value="${esc(c.homeState || 'Maharashtra')}"${ce}></div>
     <div><label>NBA / NIRF coordinator</label><input name="coord" value="${esc(c.coord || '')}" placeholder="Name, designation, mobile, email"${ce}></div>
     <div class="wide"><label>Sanctioned (approved) intake per year</label><div class="scroll"><table class="staff"><thead><tr><th>Program</th><th>Years</th>${yrs.map(y => `<th>${y}</th>`).join('')}</tr></thead><tbody>
@@ -217,7 +252,7 @@ function setupView(x) {
 }
 
 /* ---------- print: an A4 copy laid out like the NBA / NIRF formats ---------- */
-function printReport(kind) {
+function printReport(kind, only) {
   const x = ctx(), c = cfg(), col = S.college || {}, N = c.narr || {}, T = kind === 'nirf' ? nirf(x) : nba(x), head = (S.staff || []).find(s => s.level === 'principal') || (S.staff || []).find(s => s.level === 'admin') || {};
   const logo = col.logo && /^data:image\//.test(col.logo) ? `<img src="${col.logo}" alt="" class="lg">` : '';
   const tbl = (id, t) => { const rows = applyOv(id, t); return `<table><caption>Table ${esc(t.no)}: ${esc(t.title)}</caption><thead><tr>${t.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map(r => `<tr>${r.map(v => `<td>${esc(n0(v.v))}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${t.head.length}">No records</td></tr>`}</tbody></table>${t.note ? `<p class="src">Source: ${esc(t.note)}</p>` : ''}`; };
@@ -229,10 +264,10 @@ function printReport(kind) {
   if (kind === 'nirf') body += `<section><h2>Part A: Institutional information</h2><table><tbody><tr><th>Name of the institution</th><td>${esc(col.name || '')}</td></tr><tr><th>Address</th><td>${esc([col.address, col.city].filter(Boolean).join(', '))}</td></tr><tr><th>Head of the institution</th><td>${esc(head.name || '')}</td></tr><tr><th>Coordinator</th><td>${esc(c.coord || '')}</td></tr></tbody></table></section>
     <section><h2>Part B: Parameters</h2>${Object.entries(T).map(([id, t]) => tbl(id, t)).join('')}<p class="src">Perception (PR) is collected by NIRF directly from employers and academic peers.</p></section>`;
   else {
-    body += `<section><h2>Part A: Institutional information</h2><table><tbody><tr><th>Name and address of the institution</th><td>${esc(col.name || '')}, ${esc([col.address, col.city].filter(Boolean).join(', '))}</td></tr><tr><th>Type</th><td>${esc(col.type || '')}</td></tr><tr><th>Programmes</th><td>${esc(progs().join(', '))}</td></tr><tr><th>Head of the institution</th><td>${esc(head.name || '')} · ${esc(head.role || '')}</td></tr><tr><th>NBA coordinator</th><td>${esc(c.coord || '')}</td></tr><tr><th>Contact</th><td>${esc([col.phone, col.email, col.website].filter(Boolean).join(' · '))}</td></tr></tbody></table>
+    if (!only) body += `<section><h2>Part A: Institutional information</h2><table><tbody><tr><th>Name and address of the institution</th><td>${esc(col.name || '')}, ${esc([col.address, col.city].filter(Boolean).join(', '))}</td></tr><tr><th>Type</th><td>${esc(col.type || '')}</td></tr><tr><th>Programmes</th><td>${esc(progs().join(', '))}</td></tr><tr><th>Head of the institution</th><td>${esc(head.name || '')} · ${esc(head.role || '')}</td></tr><tr><th>NBA coordinator</th><td>${esc(c.coord || '')}</td></tr><tr><th>Contact</th><td>${esc([col.phone, col.email, col.website].filter(Boolean).join(' · '))}</td></tr></tbody></table>
       <h3>Criteria summary</h3><table><thead><tr><th>Criterion</th><th>Title</th><th>Marks</th></tr></thead><tbody>${CRIT.map(([, no, n, m]) => `<tr><td>${no}</td><td>${esc(n)}</td><td>${m}</td></tr>`).join('')}<tr><th></th><th>Total</th><th>1000</th></tr></tbody></table></section>`;
-    for (const [id, no, name, marks, tids] of CRIT) body += `<section><h2>Criterion ${no}: ${esc(name)} <small>(${marks})</small></h2>${(NARR[id] || []).map(([k, t]) => `<h3>${esc(t.replace(/ \(one.*\)$/, ''))}</h3>${para(k)}`).join('')}${id === 'c1' ? (() => { const peos = String(N.peos || '').split('\n').filter(Boolean), ms = String(N.mission || '').split('\n').filter(Boolean), m = c.peoMap || {}; return peos.length && ms.length ? `<table><caption>Table 1.5.1: Mapping of PEOs with mission elements</caption><thead><tr><th>PEO</th>${ms.map((_, j) => `<th>M${j + 1}</th>`).join('')}</tr></thead><tbody>${peos.map((_, i) => `<tr><td>PEO${i + 1}</td>${ms.map((_, j) => `<td>${esc(m[`${i}_${j}`] || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; })() : ''}${tids.map(t => tbl(t, T[t])).join('')}</section>`;
-    body += `<section class="decl"><h2>Declaration</h2><p>The head of the institution confirms that the information in this report is true to the best of their knowledge, and that the institution will make the supporting records available to the visiting team.</p><div class="sig"><div>NBA coordinator</div><div>Head of the institution<br>${esc(head.name || '')}</div></div></section>`;
+    for (const [id, no, name, marks, tids] of CRIT.filter(c => !only || c[0] === only)) body += `<section><h2>Criterion ${no}: ${esc(name)} <small>(${marks})</small></h2>${(NARR[id] || []).map(([k, t]) => `<h3>${esc(t.replace(/ \(one.*\)$/, ''))}</h3>${para(k)}`).join('')}${id === 'c1' ? (() => { const peos = String(N.peos || '').split('\n').filter(Boolean), ms = String(N.mission || '').split('\n').filter(Boolean), m = c.peoMap || {}; return peos.length && ms.length ? `<table><caption>Table 1.5.1: Mapping of PEOs with mission elements</caption><thead><tr><th>PEO</th>${ms.map((_, j) => `<th>M${j + 1}</th>`).join('')}</tr></thead><tbody>${peos.map((_, i) => `<tr><td>PEO${i + 1}</td>${ms.map((_, j) => `<td>${esc(m[`${i}_${j}`] || '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''; })() : ''}${tids.map(t => tbl(t, T[t])).join('')}</section>`;
+    if (!only) body += `<section class="decl"><h2>Declaration</h2><p>The head of the institution confirms that the information in this report is true to the best of their knowledge, and that the institution will make the supporting records available to the visiting team.</p><div class="sig"><div>NBA coordinator</div><div>Head of the institution<br>${esc(head.name || '')}</div></div></section>`;
   }
   const w = window.open('', '_blank'); if (!w) { toast('Allow pop-ups for this site to print.', true); return; }
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(kind === 'nirf' ? 'NIRF data' : 'NBA SAR')} · ${esc(col.short || col.name || '')}</title><style>
@@ -255,9 +290,15 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'reload') { A = null; rr(); }
     if (a === 'print') printReport(id);
+    if (a === 'pcrit') printReport('nba', id);
+    if (a === 'ccsv') { const cr = CRIT.find(c => c[0] === id), T = nba(ctx()), out = []; for (const t of cr[4]) { const tb = T[t], rows = applyOv(t, tb); out.push([`Table ${tb.no}: ${tb.title}`], tb.head, ...rows.map(r => r.map(v => n0(v.v))), []); } csv(`NBA-criterion-${cr[1]}.csv`, out); }
     if (a === 'edit') { edit = id; rr(); }
     if (a === 'done') { edit = ''; rr(); }
     if (a === 'savenarr') { const narr = { ...(cfg().narr || {}) }; for (const el of document.querySelectorAll('[data-narr]')) narr[el.dataset.narr] = el.value.trim().slice(0, 6000); await save({ narr }); toast('Saved.'); rr(); }
+    if (a === 'pos-mgmt') { const t = document.querySelector('#acObe [name=pos]'); if (t) t.value = NBA_POS_MGMT.join('\n'); }
+    if (a === 'nudge') { const L = programCalc(S.classes || [], O, prog).list.filter(r => !r.ready && r.sub.faculty), who = [...new Set(L.map(r => r.sub.faculty))];
+      if (!who.length) { toast('Every course with a faculty is mapped.'); return; }
+      const { postNews } = await import('../tpnews.js?v=202612132323'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
     if (a === 'delpub') { await deleteDoc(D('accpubs', id)); A.pubs = A.pubs.filter(p => p.id !== id); rr(); }
     if (a === 'pubcsv') csv('research-publications.csv', [['Faculty', 'Title', 'Journal / conference', 'Year', 'Indexed in', 'ISSN / ISBN'], ...A.pubs.map(p => [p.faculty, p.title, p.venue, p.year, p.index, p.issn])]);
   } catch (x) { toast(errMsg(x), true); }
@@ -282,6 +323,15 @@ document.addEventListener('submit', async e => {
       for (const i of f.querySelectorAll('[name^=dur_]')) dur[i.name.slice(4)] = +i.value || 3;
       for (const i of f.querySelectorAll('[name^=pcs_]')) pcs[i.name.slice(4)] = i.value;
       await save({ homeState: f.homeState.value.trim() || 'Maharashtra', coord: f.coord.value.trim().slice(0, 200), intake, dur, pcs }); toast('Setup saved. The reports use it now.'); rr();
+    }
+    if (f.id === 'acObe') {
+      e.preventDefault(); const num = k => +f[k].value || 0, lines = k => f[k].value.split('\n').map(t => t.trim()).filter(Boolean).slice(0, 20);
+      const comps = {}; for (const i of f.querySelectorAll('[name^=comp_]')) comps[i.name.slice(5)] = i.value;
+      const pos = lines('pos'), psos = lines('psos'), outs = [...pos.map((_, i) => 'PO' + (i + 1)), ...psos.map((_, i) => 'PSO' + (i + 1))], surveys = [];
+      for (let i = 0; f['sv_n_' + i]; i++) { const n = f['sv_n_' + i].value.trim(); if (!n) continue; const po = {}; for (const k of outs) { const el = f[`sv_${i}_${k}`]; if (el && el.value !== '') po[k] = +el.value; } surveys.push({ n, w: +f['sv_w_' + i].value || 0, po }); }
+      if (num('int') + num('ext') !== 100 || num('direct') + num('indirect') !== 100) { toast('Internal + external, and direct + indirect, must each add up to 100.', true); return; }
+      const rec = { pos, psos, comps, int: num('int'), ext: num('ext'), target: num('target'), l3: num('l3'), l2: num('l2'), l1: num('l1'), direct: num('direct'), indirect: num('indirect'), bands: [+f.b0.value || 2.81, +f.b1.value || 2.41], surveys, at: Date.now(), by: S.uid };
+      await setDoc(D('accred', 'obe'), rec); O.cfg = cfgOf(rec); O.raw = rec; toast('OBE settings saved. Every course recalculates now.'); rr();
     }
     if (f.id === 'acPub') {
       e.preventDefault(); const p = { faculty: f.faculty.value, title: f.title.value.trim(), venue: f.venue.value.trim(), year: f.year.value, index: f.index.value, issn: f.issn.value.trim(), at: Date.now(), by: S.uid };

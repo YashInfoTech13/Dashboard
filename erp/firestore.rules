@@ -364,7 +364,7 @@ service cloud.firestore {
       // Spotlight pop-ups: each post lists the audience tags it is for; a person reads it only when one of their tags is on it.
       match /spot/{id} {
         allow read: if isManager(cid) || (isStaff(cid) && (resource.data.by == request.auth.uid
-            || resource.data.aud.hasAny(['all', 'staff', 'lvl:' + lvl(cid), 'dept:' + me(cid).get('dept', '')])))
+            || resource.data.aud.hasAny(['all', 'staff', 'lvl:' + lvl(cid), 'uid:' + request.auth.uid, 'dept:' + me(cid).get('dept', '')])))
           || (stu(cid) && resource.data.aud.hasAny(['all', 'students', 'cls:' + myClass(cid),
             'prog:' + get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('program', '-'),
             'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
@@ -375,7 +375,12 @@ service cloud.firestore {
 
       // Accreditation (NBA / NIRF): the admin and the staff given the Accreditation switch keep the narrative, intake,
       // corrections and research registers here. Everything else in the reports is read live from the other modules.
-      match /accred/{id} { allow read: if isApprover(cid) || perm(cid, 'iqac'); allow write: if isManager(cid) || perm(cid, 'iqac'); }
+      match /accred/{id} { allow read: if isApprover(cid) || perm(cid, 'iqac') || (id == 'obe' && isStaff(cid)); allow write: if isManager(cid) || perm(cid, 'iqac'); }
+      // Course outcomes and CO–PO mapping: each faculty member writes their own subjects; the admin and NBA coordinator any.
+      match /obe/{id} {
+        allow read: if isStaff(cid);
+        allow write: if isManager(cid) || perm(cid, 'iqac') || (isTeacher(cid) && request.resource.data.faculty == request.auth.uid && (resource == null || resource.data.faculty == request.auth.uid));
+      }
       match /accpubs/{id} { allow read: if isStaff(cid); allow write: if isManager(cid) || perm(cid, 'iqac'); }
 
       // ---------- Training & Placement ----------

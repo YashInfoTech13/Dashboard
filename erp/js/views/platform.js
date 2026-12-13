@@ -1,10 +1,11 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612132256';
-import { createCollegeDocs } from '../main.js?v=202612132256';
-import { readLogo, logoImg, fitImage } from '../logo.js?v=202612132256';
-import { offerForm, readOffer } from './idcards.js?v=202612132256';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612132256';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612132323';
+import { createCollegeDocs } from '../main.js?v=202612132323';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612132323';
+import { offerForm, readOffer } from './idcards.js?v=202612132323';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612132323';
+import { modsField, readMods, readCrm, crmLink, allMods } from '../modpick.js?v=202612132323';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {
@@ -38,6 +39,7 @@ function editForm(c) {
     <div class="wide"><label>Validity and issue date on cards</label><select name="cardValid"><option value="default"${c.cardValid === undefined ? ' selected' : ''}>Network default</option><option value="show"${c.cardValid === true ? ' selected' : ''}>Show</option><option value="hide"${c.cardValid === false ? ' selected' : ''}>Hide</option></select></div>
     <div class="wide"><label>“Powered by” on cards</label><select name="powMode"><option value="default"${!c.cardPowerOff && !c.cardPower ? ' selected' : ''}>Network default</option><option value="own"${!c.cardPowerOff && c.cardPower ? ' selected' : ''}>College’s own logo</option><option value="none"${c.cardPowerOff ? ' selected' : ''}>None</option></select>
       <div class="row" style="margin-top:8px"><span class="edPowPrev">${c.cardPower ? `<img src="${c.cardPower}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">` : '<span class="sm mut">No own logo</span>'}</span><label class="btn up">Upload own logo<input type="file" accept="image/*" class="edPow" hidden></label></div></div>
+    <div class="wide">${modsField(c.mods, c.crmUrl || '', 'em')}</div>
     <div class="wide save"><button class="pri">Save changes</button><button type="button" data-edit="${esc(c.id)}">Cancel</button></div></form>`;
 }
 const powData = file => fitImage(file, 900, 145000);
@@ -71,13 +73,19 @@ document.addEventListener('submit', async e => {
   if (pm === 'own' && !(edPow || cur.cardPower)) { toast('Upload the college’s own logo, or choose Network default or None.', true); return; }
   upd.cardPowerOff = pm === 'none'; upd.cardPower = pm === 'own' ? (edPow || cur.cardPower) : '';
   if (edLogo) upd.logo = edLogo;
+  const mods = readMods(f, 'em'), crm = readCrm(f, 'em');
+  if (mods && !mods.length) { toast('Tick at least one module, or choose All modules.', true); return; }
+  if (f.emCrm.checked && !crm) { toast('Enter the full Admission CRM link (starting https://), or untick it.', true); return; }
+  upd.mods = mods || deleteField(); upd.crmUrl = crm || deleteField();
   const btn = f.querySelector('.pri'); btn.disabled = true;
   try {
     const c = S.colleges.find(x => x.id === cid), renamed = c && (c.short !== upd.short || c.name !== upd.name);
     await updateDoc(doc(db, 'colleges', cid), upd);
     // The college name in emails follows only an actual rename.
     if (renamed) { try { await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { orgName: upd.short || upd.name }, { merge: true }); } catch (_) {} }
-    if (c) { Object.assign(c, upd); if (cv === 'default') delete c.cardValid; }
+    // The CRM link lives with the college's other staff links; only its own entry changes.
+    if (crm !== ((c && c.crmUrl) || '')) { try { const sr = await getDoc(doc(db, 'colleges', cid, 'settings', 'main')); const L = ((sr.exists() && sr.data().extLinks) || []).filter(l => l.id !== 'admission-crm'); await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { extLinks: crm ? [crmLink(crm), ...L] : L }, { merge: true }); } catch (x) { toast(errMsg(x), true); } }
+    if (c) { Object.assign(c, upd); if (cv === 'default') delete c.cardValid; if (!mods) delete c.mods; else c.mods = mods; if (crm) c.crmUrl = crm; else delete c.crmUrl; }
     editing = ''; edLogo = null; edPow = null; toast(`${upd.short || upd.name} updated.`); window.__erpRender();
   } catch (x) { toast(errMsg(x), true); btn.disabled = false; }
 });
@@ -174,7 +182,7 @@ export default {
 };
 function form() {
   return `<form id="cgForm" class="card wizard" style="margin-top:16px"><div class="row" style="justify-content:space-between"><div><p class="kick">New college</p><h2>Open a college in one go</h2></div><button type="button" data-new="0">Close</button></div>
-   <div class="wsteps"><span>1 · College</span><span>2 · Contact</span><span>3 · Admin login</span></div>
+   <div class="wsteps"><span>1 · College</span><span>2 · Contact</span><span>3 · Modules</span><span>4 · Admin login</span></div>
    <fieldset><legend>College</legend><div class="fgrid">
     <div class="logoup"><label>Logo</label><label class="drop" for="cgLogo"><span id="cgLogoPrev">${logoData ? `<img src="${logoData}" alt="">` : '<b>+</b><small>Upload logo</small>'}</span></label><input id="cgLogo" type="file" accept="image/*" hidden></div>
     <div><label for="cgName">College name *</label><input id="cgName" required maxlength="100" placeholder="e.g. ABC College of Commerce"></div>
@@ -190,6 +198,7 @@ function form() {
     <div><label for="cgPhone">College phone</label><input id="cgPhone" type="tel" maxlength="20"></div>
     <div class="wide"><label for="cgCard">Name on ID cards</label><input id="cgCard" maxlength="70" placeholder="Same as the college name"></div>
     <div><label for="cgPow">“Powered by” on ID cards</label><select id="cgPow"><option value="default">Network default</option><option value="none">None</option></select></div></div></fieldset>
+   ${modsField(null, '', 'mp')}
    <fieldset><legend>College admin login — sent by email</legend><div class="fgrid">
     <div><label for="caName">Admin name *</label><input id="caName" required maxlength="80"></div>
     <div><label for="caEmail">Admin login email *</label><input id="caEmail" type="email" required maxlength="120" placeholder="admin@college.edu.in"></div>
@@ -263,10 +272,13 @@ document.addEventListener('submit', async e => {
   if (!cid) { m.textContent = 'Enter a college code.'; return; }
   if (S.colleges.some(c => c.id === cid)) { m.textContent = 'That college code is already used.'; return; }
   if (!emp || emp.includes('@')) { m.textContent = 'Employee ID: letters and numbers only.'; return; }
+  const mods = readMods(e.target, 'mp'), crm = readCrm(e.target, 'mp');
+  if (mods && !mods.length) { m.textContent = 'Tick at least one module, or choose All modules.'; return; }
+  if (e.target.mpCrm.checked && !crm) { m.textContent = 'Enter the full Admission CRM link (starting https://), or untick it.'; return; }
   btn.disabled = true; m.textContent = 'Creating…';
   try {
     const { uid, existing } = await loginFor(email, pw);
-    await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), cardName: (document.getElementById('cgCard').value || '').trim(), cardPowerOff: document.getElementById('cgPow').value === 'none', email },
+    await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), cardName: (document.getElementById('cgCard').value || '').trim(), cardPowerOff: document.getElementById('cgPow').value === 'none', email, mods, crmUrl: crm },
       { uid, existing, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: !existing });
     const url = loginUrl(cid);
     const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: existing ? '' : pw, existing, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();

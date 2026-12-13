@@ -1,14 +1,14 @@
 // Which pages a staff member sees. HR picks them at joining (suggested from the designation, level and roles),
 // the college admin can change them later in Roles & access. Admins always see everything.
 // staff.tabs = [view keys] → only those (plus the few every person needs); no staff.tabs → whatever their level and roles allow.
-import { S, esc } from './core.js?v=202612132256';
+import { S, esc } from './core.js?v=202612132323';
 
 export const ALWAYS = ['home', 'profile', 'notices', 'helpdesk', 'idcards', 'documents'];
 const BASIC = [...ALWAYS, 'daily', 'tasks', 'leave', 'directory', 'payslips', 'certs', 'appraisal'];
-const TEACH = ['students', 'classes', 'attendance', 'marks', 'tests', 'feedback', 'timetable', 'mentoring', 'experts'];
+const TEACH = ['students', 'classes', 'attendance', 'marks', 'obe', 'tests', 'feedback', 'timetable', 'mentoring', 'experts'];
 const LEAD = ['approvals', 'team', 'reports'];
 const BYPERM = { accounts: ['fees', 'finance'], payroll: ['payroll', 'finance'], purchase: ['purchase'], admissions: ['admissions', 'students'], library: ['library'],
-  hr: ['people', 'recruitment', 'onboarding'], hrhead: ['onboarding', 'recruitment'], dean: ['onboarding'], it: ['onboarding'], idcard: ['idcards'], exams: ['examcell', 'tests', 'marks', 'students'], tp: ['placement', 'students'], iqac: ['accred'] };
+  hr: ['people', 'recruitment', 'onboarding', 'hrreports'], hrhead: ['onboarding', 'recruitment', 'hrreports'], dean: ['onboarding'], it: ['onboarding'], idcard: ['idcards'], exams: ['examcell', 'tests', 'marks', 'students'], tp: ['placement', 'students'], iqac: ['accred', 'obe'] };
 const HIDE = ['platform', 'settings', 'roles'];
 export function suggestTabs(level, perms, role = '') {
   const t = new Set(BASIC);
@@ -18,7 +18,7 @@ export function suggestTabs(level, perms, role = '') {
   for (const p of perms || []) (BYPERM[p] || []).forEach(k => t.add(k));
   return [...t];
 }
-const groups = () => { const out = []; let cur = null; for (const n of S.navList || []) { if (n.length === 1) { cur = { name: n[0], items: [] }; out.push(cur); continue; } if (!HIDE.includes(n[0]) && cur) cur.items.push(n); } return out.filter(g => g.items.length); };
+const groups = () => { const out = []; let cur = null; for (const n of S.navList || []) { if (n.length === 1) { cur = { name: n[0], items: [] }; out.push(cur); continue; } if (!HIDE.includes(n[0]) && cur && (!S.modOk || S.modOk(n[0]))) cur.items.push(n); } return out.filter(g => g.items.length); };
 
 // The picker. mode 'custom' shows the ticked pages; 'auto' means level and roles decide.
 export function tabsField(tabs, level, perms, role, mode) {
