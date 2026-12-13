@@ -1,11 +1,12 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
 import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612121332';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612121332';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612121332';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612121332';
-import { thumb } from '../files.js?v=202612121332';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl } from '../core.js?v=202612131855';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612131855';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612131855';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612131855';
+import { thumb } from '../files.js?v=202612131855';
+import { fitImage } from '../logo.js?v=202612131855';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;
@@ -111,6 +112,7 @@ function designView() {
   const prev = { ...col(), ...design };
   return `<div class="cards2"><form id="cdForm" class="card fgrid"><h2 class="wide" style="margin:0">Card design</h2>
     <div class="wide"><label for="cdName">College name on the card</label><input id="cdName" maxlength="70" value="${esc(design.cardName ?? c.cardName ?? c.name ?? '')}" placeholder="${esc(c.name || '')}"><span class="sm mut">Printed on the blue strip, the back and the scan page.</span></div>
+    <div class="wide"><label for="cdSub">Second line (optional)</label><input id="cdSub" maxlength="40" value="${esc(design.cardSub ?? c.cardSub ?? '')}" placeholder="e.g. Wakad Campus, Pune"><span class="sm mut">Bold, under the name, spread to the same width.</span></div>
     <div class="wide"><label for="cdValid">Validity and issue date on cards</label><select id="cdValid">${[['default', `Network default (${NET && NET.valid === false ? 'hidden' : 'shown'})`], ['show', 'Show'], ['hide', 'Hide']].map(([v, t]) => `<option value="${v}"${vmode(prev) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></div>
     <div class="wide"><label for="cdMode">“Powered by” on cards</label><select id="cdMode"><option value="default"${mode(prev) === 'default' ? ' selected' : ''}>Network default${NET && NET.power ? '' : ' (none set)'}</option><option value="own"${mode(prev) === 'own' ? ' selected' : ''}>Our own logo</option><option value="none"${mode(prev) === 'none' ? ' selected' : ''}>None</option></select>
       ${mode(prev) === 'own' ? `<div class="row" style="margin-top:8px">${prev.cardPower ? `<img src="${prev.cardPower}" alt="" style="height:44px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px">` : '<span class="sm mut">No logo yet</span>'}<label class="btn up">${prev.cardPower ? 'Change' : 'Upload'}<input type="file" accept="image/*" id="cdPow" hidden></label></div>` : ''}
@@ -121,12 +123,7 @@ function designView() {
 let design = {};
 const vmode = c => c.cardValid === true ? 'show' : c.cardValid === false ? 'hide' : 'default';
 const mode = c => c.cardPowerOff ? 'none' : c.cardPower ? 'own' : 'default';
-async function logoData(file) {
-  const u = URL.createObjectURL(file), im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That picture could not be opened.')); i.src = u; });
-  const w = Math.min(520, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
-  let d = cv.toDataURL('image/png'); if (d.length > 140000) d = cv.toDataURL('image/jpeg', .9); if (d.length > 140000) throw new Error('That logo is too large. Use a smaller image.'); return d;
-}
+const logoData = file => fitImage(file, 900, 145000);
 function gateView() {
   if (glog === null) { glog = []; getDocs(query(C('gatelog'), where('day', '==', gday))).then(sn => { glog = sn.docs.map(d => d.data()).sort((a, b) => a.at - b.at); rr(); }).catch(x => { toast(errMsg(x), true); }); }
   const by = {}; for (const g of glog) { const k = g.ref || g.idNo; (by[k] = by[k] || { ...g, ins: [], outs: [] })[g.dir === 'out' ? 'outs' : 'ins'].push(g.at); }
@@ -184,7 +181,7 @@ document.addEventListener('click', async e => {
     if (a === 'copy') { const u = cardBase() + 'card.html?scan=1&c=' + encodeURIComponent(S.cid); try { await navigator.clipboard.writeText(u); toast('Link copied.'); } catch (_) { prompt('Copy this link:', u); } }
   } catch (x2) { toast(errMsg(x2), true); b.disabled = false; }
 });
-document.addEventListener('input', e => { if (S.view === 'idcards' && e.target.id === 'cdName') { design.cardName = e.target.value; clearTimeout(window.__cdT); window.__cdT = setTimeout(() => { const f = document.activeElement; rr(); const n = document.getElementById('cdName'); if (n && f && f.id === 'cdName') { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 500); } });
+document.addEventListener('input', e => { if (S.view === 'idcards' && (e.target.id === 'cdName' || e.target.id === 'cdSub')) { design[e.target.id === 'cdName' ? 'cardName' : 'cardSub'] = e.target.value; clearTimeout(window.__cdT); window.__cdT = setTimeout(() => { const f = document.activeElement; rr(); const n = document.getElementById('cdName'); if (n && f && f.id === 'cdName') { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 500); } });
 document.addEventListener('change', e => {
   if (S.view !== 'idcards') return;
   if (e.target.id === 'cdValid') { const v = e.target.value; design.cardValid = v === 'default' ? undefined : v === 'show'; rr(); }
@@ -192,7 +189,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', async e => {
   if (S.view !== 'idcards' || e.target.id !== 'cdForm') return; e.preventDefault();
-  const upd = { cardName: document.getElementById('cdName').value.trim().slice(0, 70), cardValid: { default: deleteField(), show: true, hide: false }[document.getElementById('cdValid').value], updatedAt: Date.now() };
+  const upd = { cardName: document.getElementById('cdName').value.trim().slice(0, 70), cardSub: document.getElementById('cdSub').value.trim().slice(0, 40), cardValid: { default: deleteField(), show: true, hide: false }[document.getElementById('cdValid').value], updatedAt: Date.now() };
   if ('cardPower' in design) upd.cardPower = design.cardPower || '';
   if ('cardPowerOff' in design) upd.cardPowerOff = !!design.cardPowerOff;
   if (document.getElementById('cdMode').value === 'own' && !(design.cardPower ?? (S.college || {}).cardPower)) { toast('Upload your logo, or choose Network default or None.', true); return; }

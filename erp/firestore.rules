@@ -88,7 +88,7 @@ service cloud.firestore {
       allow create, delete: if isSuper();
       // A college's own admin can keep its profile (logo, website, contact) up to date.
       allow update: if isSuper() || (isManager(cid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt', 'cardName', 'cardValid', 'cardPower', 'cardPowerOff', 'examCode'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'website', 'phone', 'address', 'short', 'contactName', 'contactPhone', 'email', 'updatedAt', 'cardName', 'cardValid', 'cardPower', 'cardPowerOff', 'examCode', 'cardSub'])
         && (!('logo' in request.resource.data) || request.resource.data.logo.size() < 200000)
         && (!('cardPower' in request.resource.data) || request.resource.data.cardPower.size() < 150000));
     }

@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612121332';
+import qrcode from './vendor/qrcode.js?v=202612131855';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -24,7 +24,21 @@ const okImg = u => typeof u === 'string' && /^data:image\/(png|jpe?g|gif|webp);b
 // Per-college card settings (kept on the college record): name on the card, whether to print validity/dates, and a powered-by logo.
 // A college without its own setting follows the network defaults (col.netPower / col.netValid, from meta/cards).
 export const cardName = col => col.cardName || col.name || '';
+// A phone number as a tel: link (10-digit Indian mobiles get +91), so the emergency QR dials it when scanned.
+const telUri = ph => { let d = String(ph || '').replace(/[^\d+]/g, ''); if (d.replace(/\D/g, '').length < 6 || /x/i.test(ph)) return ''; if (/^\d{10}$/.test(d)) d = '+91' + d; return 'tel:' + d; };
+// Printed numbers are masked (98XXXXXX21): the full number is only in the scan-to-call code.
+export const maskPhone = ph => { const d = String(ph || '').replace(/\D/g, '').replace(/^91(?=\d{10}$)/, ''); return d.length < 6 ? String(ph || '') : d.slice(0, 2) + 'X'.repeat(d.length - 4) + d.slice(-2); };
+const collegePhone = col => col.phone || col.contactPhone || '';
+const fullName = col => [cardName(col), (col.cardSub || '').trim()].filter(Boolean).join(', ');
 export const showValid = col => (col.cardValid ?? col.netValid ?? true) !== false;
+// The name block: either one name with the city under it, or (when the college sets a second line, e.g. "Wakad Campus, Pune")
+// a large first line with the second line spread to exactly the same width under it.
+const spread = t => [...String(t)].map(ch => ch === ' ' ? '<i class="sp"></i>' : `<i>${esc(ch)}</i>`).join('');
+function orgBlock(col) {
+  const n = cardName(col), sub = (col.cardSub || '').trim();
+  if (sub) return `<div class="idc-org two"><div class="idc-lock"><b>${esc(n)}</b><span class="idc-sub" aria-label="${esc(sub)}">${spread(sub)}</span></div></div>`;
+  return `<div class="idc-org${n.length > 44 ? ' xl' : n.length > 30 ? ' lg' : ''}"><b>${esc(n)}</b>${col.city ? `<span>${esc(col.city)}</span>` : ''}</div>`;
+}
 export const powerOf = col => col.cardPowerOff ? '' : (col.cardPower || col.netPower || '');
 
 // c: { kind, no, name, role, dept, idNo, blood, photo, valid, token, em: { name, rel, phone }, med }   col: college { name, short, city, logo, phone, address }
@@ -33,10 +47,10 @@ export function cardFront(c, col = {}) {
   const k = KINDS[c.kind] || KINDS.staff;
   return `<div class="idc idc-f" style="--kc:${k.c}"><div class="idc-in">
     <span class="idc-slot" aria-hidden="true"></span>
-    <div class="idc-top"><span class="idc-tile">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}</span><div class="idc-org${cardName(col).length > 44 ? ' xl' : cardName(col).length > 30 ? ' lg' : ''}"><b>${esc(cardName(col))}</b>${col.city ? `<span>${esc(col.city)}</span>` : ''}</div>${okImg(powerOf(col)) ? `<span class="idc-tile idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></span>` : '<span class="idc-tile idc-void" aria-hidden="true"></span>'}</div>
+    <div class="idc-top"><span class="idc-tile">${okImg(col.logo) ? `<img src="${col.logo}" alt="">` : `<span class="idc-mono">${esc(initials(col.short || col.name))}</span>`}</span>${orgBlock(col)}${okImg(powerOf(col)) ? `<span class="idc-tile idc-pow"><i>Powered by</i><img src="${powerOf(col)}" alt="Powered by"></span>` : '<span class="idc-tile idc-void" aria-hidden="true"></span>'}</div>
     <div class="idc-ph">${okImg(c.photo) ? `<img src="${c.photo}" alt="">` : `<span>${esc(initials(c.name))}</span>`}</div>
     <div class="idc-tx"><b class="idc-nm">${esc(c.name || '')}</b><span>${esc(c.role || '')}</span><span>${esc(c.dept || '')}</span></div>
-    <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.blood ? `<span class="idc-blood"><i>Blood</i><b>${esc(c.blood)}</b></span>` : ''}${c.valid && showValid(col) ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
+    <div class="idc-row"><div class="idc-ids"><span class="idc-kv"><i>ID</i><b>${esc(c.idNo || '')}</b></span>${c.valid && showValid(col) ? `<span class="idc-val"><i>Valid till</i><b>${esc(c.valid)}</b></span>` : ''}</div><div class="idc-qr">${c.token ? qrSvg(cardUrl(c.token), 120) : ''}</div></div>
     <div class="idc-foot"><span class="idc-kind">${k.n}</span><span class="idc-no">${esc(c.no || '')}</span></div></div></div>`;
 }
 export function cardBack(c, col = {}) {
@@ -49,13 +63,13 @@ export function cardBack(c, col = {}) {
     <span class="idc-slot" aria-hidden="true"></span>
     <section class="idc-em"><b class="idc-bh">In an emergency</b>
       <div class="idc-emg"><span class="idc-bl${c.blood ? '' : ' none'}"><i>Blood group</i><b>${esc(c.blood || 'Not given')}</b></span>
-        <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2${em.phone ? '' : ' none'}">${esc(em.phone || 'Not given')}</b></span></div>
+        <span><i>Call</i>${who ? `<b>${esc(who)}</b>` : ''}${rel ? `<small>${esc(rel)}</small>` : ''}<b class="idc-ph2${em.phone ? '' : ' none'}">${esc(em.phone ? maskPhone(em.phone) : 'Not given')}</b></span>${telUri(em.phone) ? `<span class="idc-callqr">${qrSvg(telUri(em.phone), 80, '#8E1F26')}<i>Scan to call</i></span>` : ''}</div>
       ${c.med ? `<p class="idc-med"><i>Medical</i> ${esc(c.med)}</p>` : ''}</section>
     <section class="idc-hold"><b class="idc-bh sm">Card holder</b><dl>
       ${row(c.kind === 'student' ? 'Student ID' : 'Employee ID', c.idNo)}${row(c.kind === 'student' ? 'Class' : 'Department', c.kind === 'student' ? c.role : c.dept)}
       ${row('Card number', c.no)}${showValid(col) ? row('Issued', issued) + row('Valid till', c.valid) : ''}</dl></section>
-    <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(cardName(col) || col.short || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
-      <p class="idc-ret">If found, please return to <b>${esc(cardName(col))}</b>${col.address ? ', ' + esc(col.address) : col.city ? ', ' + esc(col.city) : ''}${col.phone ? ' · ' + esc(col.phone) : ''}.</p></section>
+    <section class="idc-foot2"><ul class="idc-rules"><li>This card is the property of ${esc(fullName(col) || col.short || 'the college')} and is not transferable.</li><li>Wear it visibly on campus and show it when asked.</li><li>Report a lost card to the office at once; the old QR stops working when a new card is issued.</li></ul>
+      <p class="idc-ret">If found, please return to <b>${esc(fullName(col))}</b>${col.address ? ', ' + esc(col.address) : col.city && !(col.cardSub || '').includes(col.city) ? ', ' + esc(col.city) : ''}.${collegePhone(col) ? `<br>Mobile: <b>${esc(collegePhone(col))}</b>` : ''}</p></section>
     <div class="idc-sig"><span>Holder</span><span>Issuing authority</span></div></div></div>`;
 }
 
@@ -69,12 +83,15 @@ export const CARD_CSS = `
 .idc-top{position:static;width:100%;color:#fff;text-align:center}
 .idc-org{position:relative;z-index:1;min-width:0;min-height:18cqw;display:flex;flex-direction:column;justify-content:center}.idc-org b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:5.6cqw;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}.idc-org span{display:block;margin-top:1cqw;font-size:3.4cqw;color:#B9C6E8;letter-spacing:.04em}
 .idc-org.lg b{font-size:4.6cqw}.idc-org.xl b{font-size:3.8cqw}
-/* College logo and "Powered by" logo: round badges sitting on the coloured line, either side of the photo */
-.idc-tile{position:absolute;top:37.5cqw;z-index:2;width:20cqw;height:20cqw;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 0 0 1.2cqw #fff,0 2cqw 4cqw -1cqw rgba(15,30,74,.45)}
-.idc-top>.idc-tile:first-child{left:5cqw}.idc-top>.idc-tile:last-child{right:5cqw}
-.idc-tile>img{width:100%;height:100%;object-fit:contain;padding:2.2cqw;box-sizing:border-box}
+.idc-org.two{min-height:18cqw;align-items:center}.idc-lock{display:inline-flex;flex-direction:column;align-items:stretch;max-width:100%}
+.idc-lock b{font-size:7.4cqw;line-height:1.05;letter-spacing:-.01em;white-space:nowrap;-webkit-line-clamp:unset;display:block}
+.idc-org .idc-sub{display:flex;justify-content:space-between;margin-top:1.8cqw;font-size:3.9cqw;font-weight:800;color:#fff;line-height:1;text-transform:uppercase}.idc-sub i{font-style:normal}.idc-sub .sp{width:2.4cqw;flex:none}
+/* College logo and "Powered by" logo: square tiles resting on the coloured line, either side of the photo */
+.idc-tile{position:absolute;top:29cqw;z-index:2;width:19cqw;height:19cqw;border-radius:3.2cqw;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 1.4cqw 3cqw -1cqw rgba(0,0,0,.45)}
+.idc-top>.idc-tile:first-child{left:5.5cqw}.idc-top>.idc-tile:last-child{right:5.5cqw}
+.idc-tile>img{width:100%;height:100%;object-fit:contain;display:block}
 .idc-mono{display:grid;place-items:center;color:#0F1E4A;font-weight:800;font-size:6cqw;width:100%;height:100%}
-.idc-pow{justify-content:center;gap:.6cqw;padding:3.6cqw 1.4cqw 3cqw;box-sizing:border-box}.idc-pow i{font-style:normal;font-weight:700;font-size:1.7cqw;line-height:1;color:#0F1E4A;letter-spacing:.08em;text-transform:uppercase;opacity:.7}.idc-pow img{width:100%;height:auto;max-height:10cqw;object-fit:contain;flex:1;min-height:0}
+.idc-pow{justify-content:center;gap:1cqw;padding:2cqw 1cqw 1.6cqw;box-sizing:border-box}.idc-pow i{font-style:normal;font-weight:700;font-size:1.75cqw;line-height:1;color:#0F1E4A;letter-spacing:.1em;text-transform:uppercase;opacity:.75}.idc-pow img{width:100%;height:auto;max-height:12cqw;object-fit:contain;flex:1;min-height:0}
 .idc-void{visibility:hidden}
 .idc-ph{position:relative;z-index:1;width:40cqw;height:48cqw;border-radius:4cqw;overflow:hidden;flex:none;background:#E9EEF9;display:grid;place-items:center;border:1.2cqw solid #fff;box-shadow:0 2cqw 5cqw -2cqw rgba(15,30,74,.45);margin-top:5cqw}
 .idc-ph img{width:100%;height:100%;object-fit:cover}.idc-ph span{font-size:13cqw;font-weight:800;color:#0F1E4A}
@@ -91,15 +108,16 @@ export const CARD_CSS = `
 .idc-b .idc-in{padding-top:13.5cqw;gap:2.2cqw;align-items:stretch;text-align:left;justify-content:space-between}
 .idc-bh{font-size:4.8cqw;color:#0F1E4A}.idc-bh.sm{font-size:4.4cqw;margin-top:1cqw}
 .idc-em{border:.6cqw solid #F3C7CB;background:#FFF5F5;border-radius:3cqw;padding:2.4cqw 3cqw}
-.idc-emg{display:grid;grid-template-columns:auto 1fr;gap:3.5cqw;margin-top:1.4cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
+.idc-emg{display:grid;grid-template-columns:auto 1fr auto;gap:3.5cqw;margin-top:1.4cqw;align-items:start}.idc-emg span{display:flex;flex-direction:column;min-width:0}
 .idc-bl b{font-size:9.5cqw;line-height:1;color:#C2333B;font-weight:800}.idc-bl.none b{font-size:4.4cqw;color:#7A86A8;font-weight:600;line-height:1.3}
 .idc-emg b{font-size:4.8cqw;line-height:1.2;overflow:hidden;text-overflow:ellipsis}.idc-emg small{font-size:3.6cqw;color:#7A86A8}.idc-emg .idc-ph2{font:700 5.2cqw/1.2 ui-monospace,Menlo,monospace;color:#0F1E4A}.idc-emg .idc-ph2.none{font:600 4.4cqw/1.3 inherit;font-family:inherit;color:#7A86A8}
+.idc-emg .idc-callqr{align-items:center;gap:.6cqw}.idc-callqr svg{width:17cqw;height:auto;display:block}.idc-emg .idc-callqr i{font-size:2.6cqw;color:#8E1F26;font-weight:700;white-space:nowrap}
 .idc-med{margin:1.4cqw 0 0;font-size:3.5cqw;line-height:1.3}
 .idc-off{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.6cqw}
 .idc-off li{font-size:3.8cqw;line-height:1.25;padding:1.8cqw 2.4cqw;border-radius:2cqw;background:#F4F6FB;border-left:1.2cqw solid var(--kc)}
 .idc-off i{font-style:normal;font-weight:700;color:#0F1E4A}
 .idc-none{font-size:3.8cqw;color:#4A5578;margin:0}
-.idc-hold dl{display:grid;grid-template-columns:auto 1fr;gap:.8cqw 4cqw;margin:1.4cqw 0 0;font-size:3.5cqw}.idc-hold dl div{display:contents}.idc-hold dt{color:#7A86A8}.idc-hold dd{margin:0;font-weight:700;color:#14203F;text-align:right;overflow-wrap:anywhere}.idc-hold{border-top:.4cqw solid #E3E8F4;border-bottom:.4cqw solid #E3E8F4;padding:2cqw 0 2.2cqw}.idc-foot2{display:flex;flex-direction:column;gap:1.4cqw}.idc-rules{margin:0;padding-left:4cqw;font-size:3.15cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.5cqw;text-align:justify;hyphens:auto}.idc-ret{font-size:3.15cqw;color:#5A6688;margin:0;line-height:1.35;text-align:justify;hyphens:auto}
+.idc-hold dl{display:grid;grid-template-columns:auto 1fr;gap:.8cqw 4cqw;margin:1.4cqw 0 0;font-size:3.5cqw}.idc-hold dl div{display:contents}.idc-hold dt{color:#7A86A8}.idc-hold dd{margin:0;font-weight:700;color:#14203F;text-align:right;overflow-wrap:anywhere}.idc-hold{border-top:.4cqw solid #E3E8F4;border-bottom:.4cqw solid #E3E8F4;padding:2cqw 0 2.2cqw}.idc-foot2{display:flex;flex-direction:column;gap:1.4cqw}.idc-rules{margin:0;padding-left:4cqw;font-size:3.15cqw;line-height:1.35;color:#4A5578;display:flex;flex-direction:column;gap:.5cqw;text-align:justify;hyphens:auto}.idc-ret{font-size:3.15cqw;color:#5A6688;margin:0;line-height:1.35;text-align:left}
 .idc-sig{display:flex;justify-content:space-between;font-size:3.1cqw;color:#7A86A8;padding:3cqw 0 5cqw;flex:none}.idc-sig span{border-top:.4cqw solid #B9C6E8;padding-top:.8cqw;min-width:36cqw;text-align:center}
 `;
 // Inject the card styles once into any page that shows cards.

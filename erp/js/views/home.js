@@ -1,17 +1,17 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { shownAs } from '../core.js?v=202612121332';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612121332';
-import { missingDays } from './daily.js?v=202612121332';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612121332';
-import { loadInbox, inboxCount } from './approvals.js?v=202612121332';
-import { todaysClasses } from './timetable.js?v=202612121332';
-import { pendingForMe } from './leave.js?v=202612121332';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612121332';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612121332';
-import { loadTasks, openCount } from './tasks.js?v=202612121332';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612121332';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612121332';
-import { rr } from '../money.js?v=202612121332';
+import { shownAs } from '../core.js?v=202612131855';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612131855';
+import { missingDays } from './daily.js?v=202612131855';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612131855';
+import { loadInbox, inboxCount } from './approvals.js?v=202612131855';
+import { todaysClasses } from './timetable.js?v=202612131855';
+import { pendingForMe } from './leave.js?v=202612131855';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612131855';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612131855';
+import { loadTasks, openCount } from './tasks.js?v=202612131855';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612131855';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612131855';
+import { rr } from '../money.js?v=202612131855';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],

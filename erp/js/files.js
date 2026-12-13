@@ -4,10 +4,11 @@ const load = file => new Promise((ok, bad) => { const u = URL.createObjectURL(fi
 const asData = blob => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(new Error('Could not read the file.')); r.readAsDataURL(blob); });
 
 // Center-crop to w×h (a passport photo is 4:5) and return a small JPEG data URL.
-export async function thumb(file, w = 240, h = 300, q = .82) {
+// Photos for ID cards: 480 × 600 (twice the old size) so printed cards stay sharp.
+export async function thumb(file, w = 480, h = 600, q = .9) {
   const i = await load(file), c = document.createElement('canvas'); c.width = w; c.height = h;
   const r = Math.max(w / i.naturalWidth, h / i.naturalHeight), sw = w / r, sh = h / r;
-  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
   g.drawImage(i, (i.naturalWidth - sw) / 2, (i.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
   return c.toDataURL('image/jpeg', q);
 }

@@ -1,10 +1,10 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612121332';
-import { createCollegeDocs } from '../main.js?v=202612121332';
-import { readLogo, logoImg } from '../logo.js?v=202612121332';
-import { offerForm, readOffer } from './idcards.js?v=202612121332';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612121332';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612131855';
+import { createCollegeDocs } from '../main.js?v=202612131855';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612131855';
+import { offerForm, readOffer } from './idcards.js?v=202612131855';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612131855';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {
@@ -32,19 +32,15 @@ function editForm(c) {
     <div><label>Contact phone</label><input name="contactPhone" type="tel" maxlength="20" value="${v('contactPhone')}"></div>
     <div class="wide"><label>Logo</label><div class="row"><span class="edLogoPrev">${c.logo ? `<img src="${c.logo}" alt="" style="height:44px;border-radius:8px;background:#fff">` : '<span class="sm mut">None</span>'}</span><label class="btn up">Change<input type="file" accept="image/*" class="edLogo" hidden></label></div></div>
     <h4 class="wide" style="margin:6px 0 0">ID card</h4>
-    <div class="wide"><label>Name on ID cards</label><input name="cardName" maxlength="70" value="${v('cardName')}" placeholder="${v('name')}"></div>
-    <div><label>Exam code (DivyaDrishti)</label><input name="examCode" maxlength="40" value="${esc(examCode(c))}" pattern="[a-z0-9-]+"><span class="sm mut">Exam link: ${esc(ddFor(c, net).exam)}</span></div>
+    <div class="wide"><label>Name on ID cards (large first line)</label><input name="cardName" maxlength="70" value="${v('cardName')}" placeholder="${v('name')}"></div>
+    <div class="wide"><label>Second line on ID cards (optional)</label><input name="cardSub" maxlength="40" value="${v('cardSub')}" placeholder="e.g. Wakad Campus, Pune"><span class="sm mut">Printed in bold under the name, spread to the same width.</span></div>
+    <div><label>Exam code (DivyaDrishti)</label><input name="examCode" maxlength="40" value="${esc(examCode(c))}" pattern="[a-z0-9]+(-[a-z0-9]+)*"><span class="sm mut">Exam link: ${esc(ddFor(c, net).exam)}</span></div>
     <div class="wide"><label>Validity and issue date on cards</label><select name="cardValid"><option value="default"${c.cardValid === undefined ? ' selected' : ''}>Network default</option><option value="show"${c.cardValid === true ? ' selected' : ''}>Show</option><option value="hide"${c.cardValid === false ? ' selected' : ''}>Hide</option></select></div>
     <div class="wide"><label>“Powered by” on cards</label><select name="powMode"><option value="default"${!c.cardPowerOff && !c.cardPower ? ' selected' : ''}>Network default</option><option value="own"${!c.cardPowerOff && c.cardPower ? ' selected' : ''}>College’s own logo</option><option value="none"${c.cardPowerOff ? ' selected' : ''}>None</option></select>
       <div class="row" style="margin-top:8px"><span class="edPowPrev">${c.cardPower ? `<img src="${c.cardPower}" alt="" style="height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px">` : '<span class="sm mut">No own logo</span>'}</span><label class="btn up">Upload own logo<input type="file" accept="image/*" class="edPow" hidden></label></div></div>
     <div class="wide save"><button class="pri">Save changes</button><button type="button" data-edit="${esc(c.id)}">Cancel</button></div></form>`;
 }
-async function powData(file) {
-  const u = URL.createObjectURL(file), im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => bad(new Error('That picture could not be opened.')); i.src = u; });
-  const w = Math.min(520, im.naturalWidth), h = Math.round(im.naturalHeight * w / im.naturalWidth), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h); URL.revokeObjectURL(u);
-  let d = cv.toDataURL('image/png'); if (d.length > 140000) d = cv.toDataURL('image/jpeg', .9); return d;
-}
+const powData = file => fitImage(file, 900, 145000);
 document.addEventListener('click', e => {
   if (S.view !== 'platform') return;
   const b = e.target.closest('[data-edit]'); if (b) { editing = editing === b.dataset.edit ? '' : b.dataset.edit; edLogo = null; edPow = null; window.__erpRender(); return; }
@@ -69,7 +65,7 @@ document.addEventListener('submit', async e => {
 document.addEventListener('submit', async e => {
   const f = e.target; if (S.view !== 'platform' || !f.dataset.edcid) return; e.preventDefault();
   const cid = f.dataset.edcid, g = n => (f[n].value || '').trim();
-  const upd = { name: g('name'), short: g('short'), type: f.type.value, city: g('city'), website: g('website'), address: g('address'), phone: g('phone'), email: g('email'), contactName: g('contactName'), contactPhone: g('contactPhone'), cardName: g('cardName'), examCode: examCode({ examCode: g('examCode'), id: cid }), updatedAt: Date.now() };
+  const upd = { name: g('name'), short: g('short'), type: f.type.value, city: g('city'), website: g('website'), address: g('address'), phone: g('phone'), email: g('email'), contactName: g('contactName'), contactPhone: g('contactPhone'), cardName: g('cardName'), cardSub: g('cardSub').slice(0, 40), examCode: examCode({ examCode: g('examCode'), id: cid }), updatedAt: Date.now() };
   const cv = f.cardValid.value; upd.cardValid = cv === 'default' ? deleteField() : cv === 'show';
   const pm = f.powMode.value, cur = S.colleges.find(x => x.id === cid) || {};
   if (pm === 'own' && !(edPow || cur.cardPower)) { toast('Upload the college’s own logo, or choose Network default or None.', true); return; }
