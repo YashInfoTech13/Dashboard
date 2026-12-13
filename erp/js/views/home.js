@@ -1,18 +1,18 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { newsBanner, mountNews } from '../tpnews.js?v=202612132248';
-import { shownAs } from '../core.js?v=202612132248';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132248';
-import { missingDays } from './daily.js?v=202612132248';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132248';
-import { loadInbox, inboxCount } from './approvals.js?v=202612132248';
-import { todaysClasses } from './timetable.js?v=202612132248';
-import { pendingForMe } from './leave.js?v=202612132248';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612132248';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132248';
-import { loadTasks, openCount } from './tasks.js?v=202612132248';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132248';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132248';
-import { rr } from '../money.js?v=202612132248';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612132256';
+import { shownAs } from '../core.js?v=202612132256';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612132256';
+import { missingDays } from './daily.js?v=202612132256';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612132256';
+import { loadInbox, inboxCount } from './approvals.js?v=202612132256';
+import { todaysClasses } from './timetable.js?v=202612132256';
+import { pendingForMe } from './leave.js?v=202612132256';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612132256';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612132256';
+import { loadTasks, openCount } from './tasks.js?v=202612132256';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612132256';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612132256';
+import { rr } from '../money.js?v=202612132256';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
