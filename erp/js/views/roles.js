@@ -1,12 +1,13 @@
 // Roles & access — the college admin gives each person a designation, a level and the roles they work in.
 // A role switches on its modules (HR gets recruitment, joining, logins and documents end to end).
-import { allLinks, linksPicker, readLinks } from '../extlinks.js?v=202612132359';
+import { allLinks, linksPicker, readLinks } from '../extlinks.js?v=202612140051';
+import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612140051';
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { tabsField, readTabs } from '../tabpick.js?v=202612132359';
+import { tabsField, readTabs } from '../tabpick.js?v=202612140051';
 import { writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, db, esc, LEVELS, lvlOf, isManager, activeStaff, av, showId, toast, errMsg } from '../core.js?v=202612132359';
-import { PERMS, PRESETS, pill, rr } from '../money.js?v=202612132359';
-import { pubOf } from '../data.js?v=202612132359';
+import { D, S, db, esc, LEVELS, lvlOf, isManager, activeStaff, av, showId, toast, errMsg } from '../core.js?v=202612140051';
+import { PERMS, PRESETS, pill, rr } from '../money.js?v=202612140051';
+import { pubOf } from '../data.js?v=202612140051';
 
 const DO = { hr: 'Recruitment, New staff joining, logins, documents', hrhead: 'Checks documents, approves joining step', dean: 'Approves new staff, assigns program lead', it: 'Thumb registration step', idcard: 'ID cards for staff and students, scanner',
   exams: 'Exam cell: schedule, seating, hall tickets, online tests, results', accounts: 'Fees, finance', payroll: 'Payroll', purchase: 'Purchase, vendors, assets', admissions: 'Admissions, student logins', library: 'Library, ID cards', tp: 'Training & Placement: drives, eligibility, rounds, offers, joining, reports', iqac: 'Accreditation: NBA SAR and NIRF reports from every module, print-ready' };
@@ -15,11 +16,12 @@ export default {
   keep: () => !!document.querySelector('#roleForm[data-dirty]'),
   render(el) {
     if (!isManager(S.me)) { el.innerHTML = '<p>Only the college admin can change roles.</p>'; return; }
+    if (!auditReady()) loadAudit().then(rr);
     const st = activeStaff().filter(s => !q || [s.name, s.role, s.dept, showId(s)].join(' ').toLowerCase().includes(q.toLowerCase()));
     const holders = k => activeStaff().filter(s => (s.perms || []).includes(k));
     el.innerHTML = `<div class="vhead"><div><h1>Roles & access</h1><p class="mut">Give each person their designation and the roles they work in. Each role opens its modules; admins already have everything.</p></div></div>
       <div class="rolegrid">${PERMS.map(([k, n]) => { const h = holders(k); return `<div class="card rcell${h.length ? '' : ' none'}"><b>${n}</b><span class="sm mut">${esc(DO[k] || '')}</span><span class="sm">${h.length ? h.map(s => esc(s.name)).join(', ') : '<i>Nobody yet: admins cover it</i>'}</span></div>`; }).join('')}</div>
-      ${linksAdmin()}
+      ${linksAdmin()}${auditCard()}
       <div class="ctl card"><div><label for="rlQ">Find a person</label><input id="rlQ" type="search" value="${esc(q)}" placeholder="Name, designation, department…"></div></div>
       <div class="scroll"><table class="staff stack"><thead><tr><th>Name</th><th>Designation · level</th><th>Roles</th><th></th></tr></thead><tbody>
       ${st.map(s => open === s.id ? `<tr><td colspan="4">${form(s)}</td></tr>` : `<tr><td><span class="ph">${av(s.emp, s.name, 30)}<span><b>${esc(s.name)}</b><span class="sm mut" style="display:block">${esc(showId(s))} · ${esc(s.dept || '')}</span></span></span></td>
@@ -62,5 +64,5 @@ document.addEventListener('submit', async e => {
   if (f.full && f.full.checked) upd.limited = false;
   if (f.querySelector('[data-tabpick]')) upd.tabs = readTabs(f) || deleteField();
   if (f.querySelector('[name=xlink]')) upd.extLinks = readLinks(f);
-  try { const bt = writeBatch(db); bt.update(D('staff', id), upd); bt.set(D('roster', id), pubOf({ ...s, ...upd })); await bt.commit(); open = ''; toast(`Roles saved for ${s.name}.`); rr(); } catch (x) { toast(errMsg(x), true); }
+  try { const bt = writeBatch(db); bt.update(D('staff', id), upd); bt.set(D('roster', id), pubOf({ ...s, ...upd })); auditIn(bt, 'Roles changed', s.name, `level ${upd.level || s.level || ''} · roles ${(upd.perms || []).join(', ') || 'none'}${upd.limited === false ? ' · full access' : ''}`); await bt.commit(); open = ''; toast(`Roles saved for ${s.name}.`); rr(); } catch (x) { toast(errMsg(x), true); }
 });

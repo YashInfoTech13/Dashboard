@@ -1,0 +1,12 @@
+Yash ERP
+Copyright (c) Yash Infotech. All rights reserved.
+
+This software, its source code, design, database rules, scripts and documentation are the
+proprietary property of Yash Infotech.
+
+No permission is granted to copy, modify, host, publish, distribute, sublicense, sell or reuse
+any part of this software, in whole or in part, without prior written permission from
+Yash Infotech. Viewing the code in a web browser does not grant any licence to use it.
+
+Colleges using Yash ERP do so under their agreement with Yash Infotech. Access to data is
+controlled by Yash Infotech's main administrators.

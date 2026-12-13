@@ -106,11 +106,35 @@ function patch_(path, o) {
   api_('patch', '/' + path + '?' + Object.keys(o).map(k => 'updateMask.fieldPaths=' + k).join('&'), { fields: f });
 }
 // Sets a new one-time password on one account and emails the login details. why: 'admin' (sent by an admin) or 'self' (forgot).
+// A secure "set a new password" link for one account. The password itself is not touched until the owner uses the link,
+// so nobody can lock a person out (or change a main admin's password) by pressing "Forgot password" on their ID.
+function resetLink_(uid) {
+  const h = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'x-goog-user-project': PROJECT_ID };
+  const lk = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT_ID + '/accounts:lookup', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ localId: [uid] }), headers: h, muteHttpExceptions: true });
+  const u = ((JSON.parse(lk.getContentText() || '{}').users) || [])[0]; if (!u || !u.email) throw new Error('No sign-in email for ' + uid);
+  const r = UrlFetchApp.fetch('https://identitytoolkit.googleapis.com/v1/projects/' + PROJECT_ID + '/accounts:sendOobCode', { method: 'post', contentType: 'application/json', payload: JSON.stringify({ requestType: 'PASSWORD_RESET', email: u.email, returnOobLink: true }), headers: h, muteHttpExceptions: true });
+  if (r.getResponseCode() >= 300) throw new Error('Reset link ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));
+  return JSON.parse(r.getContentText()).oobLink;
+}
+function selfReset_(cid, uid, S) {
+  const st = account_(cid, uid), to = realEmail_(st);
+  if (!st || !st.active || !to) { Logger.log('reset ' + uid + ': no active account with an email'); return; }
+  const props = PropertiesService.getScriptProperties(), k = 'rs_' + uid, last = Number(props.getProperty(k) || 0);
+  if (Date.now() - last < 15 * 60000) { Logger.log('reset ' + uid + ': sent moments ago, skipped'); return; }
+  const link = resetLink_(uid); props.setProperty(k, String(Date.now()));
+  const first = (st.name || '').split(' ')[0];
+  send_(to, 'Reset your ' + S.orgName + ' password', shell_(S, 'Reset your password, ' + first,
+    '<p style="margin:0 0 14px">Someone asked to reset the password for your account. If it was you, press the button below and choose a new password. The link works once and expires in one hour.</p>'
+    + '<p style="margin:0 0 18px"><a href="' + esc_(link) + '" style="background:#0F1E4A;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:700;display:inline-block">Choose a new password</a></p>'
+    + '<p style="margin:0;color:#4A5578;font-size:13px">If you did not ask for this, ignore this email: your password has not changed and nobody else can use this link.</p>'
+    + (st.empId || st.emp ? '<p style="margin:14px 0 0;font-size:13px">Your ' + (st.student ? 'Student' : 'Employee') + ' ID: <b>' + esc_(st.empId || String(st.emp || '').toUpperCase()) + '</b></p>' : '')), S);
+}
 function access_(cid, uid, S, why) {
+  if (why === 'self') return selfReset_(cid, uid, S);
   const st = account_(cid, uid), to = realEmail_(st);
   if (!st || !st.active || !to) { Logger.log('access ' + uid + ': no active account with an email'); return; }
   const props = PropertiesService.getScriptProperties(), k = 'pw_' + uid, last = Number(props.getProperty(k) || 0);
-  if (Date.now() - last < (why === 'self' ? 10 : 2) * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
+  if (Date.now() - last < 2 * 60000) { Logger.log('access ' + uid + ': sent moments ago, skipped'); return; }
   const pw = genPw_();
   setPassword_(uid, pw);
   patch_(accountPath_(cid, uid, st), cid && !st.student ? { mustChange: true, welcomedAt: Date.now() } : { mustChange: true });

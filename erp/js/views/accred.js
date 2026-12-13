@@ -2,14 +2,14 @@
 // corrected where needed, and printed as a clean A4 copy. For the college admin, the principal and staff given the
 // Accreditation switch.
 import { setDoc, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612132359';
-import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612132359';
-import { className } from '../academics.js?v=202612132359';
-import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612132359';
-import { examName } from '../academics.js?v=202612132359';
-import { askBox, askToggle } from '../askupdate.js?v=202612132359';
-import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612132359';
-import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612132359';
+import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612140051';
+import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612140051';
+import { className } from '../academics.js?v=202612140051';
+import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612140051';
+import { examName } from '../academics.js?v=202612140051';
+import { askBox, askToggle } from '../askupdate.js?v=202612140051';
+import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612140051';
+import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612140051';
 
 export const seesAcc = () => S.isSuper || isApprover(S.me) || has('iqac');
 const canEdit = () => S.isSuper || isManager(S.me) || has('iqac');
@@ -315,8 +315,8 @@ function printReport(kind, only) {
     table{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:10pt;page-break-inside:auto}tr{page-break-inside:avoid}th,td{border:1px solid #333;padding:4px 6px;text-align:left;vertical-align:top}th{background:#E8ECF5}
     caption{text-align:left;font-weight:700;font-size:10.5pt;padding:6px 0 4px}.src{font-size:9pt;color:#444;margin:0 0 10px}.para{text-align:justify}.todo{color:#999;font-style:italic}
     .sig{display:flex;justify-content:space-between;margin-top:60px}.sig div{border-top:1px solid #111;padding-top:6px;min-width:200px;text-align:center}
-    @media screen{body{max-width:190mm;margin:20px auto;background:#fff}section{border-top:1px dashed #bbb;padding-top:16px;margin-top:24px}}</style></head><body>${body}<script>setTimeout(()=>print(),400)<\/script></body></html>`);
-  w.document.close();
+    @media screen{body{max-width:190mm;margin:20px auto;background:#fff}section{border-top:1px dashed #bbb;padding-top:16px;margin-top:24px}}</style></head><body>${body}</body></html>`);
+  w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 400);
 }
 
 /* ---------- events ---------- */
@@ -337,7 +337,7 @@ document.addEventListener('click', async e => {
     if (a === 'pos-mgmt') { const t = document.querySelector('#acObe [name=pos]'); if (t) t.value = NBA_POS_MGMT.join('\n'); }
     if (a === 'nudge') { const L = programCalc(S.classes || [], O, prog).list.filter(r => !r.ready && r.sub.faculty), who = [...new Set(L.map(r => r.sub.faculty))];
       if (!who.length) { toast('Every course with a faculty is mapped.'); return; }
-      const { postNews } = await import('../tpnews.js?v=202612132359'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
+      const { postNews } = await import('../tpnews.js?v=202612140051'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
     if (a === 'delpub') { await deleteDoc(D('accpubs', id)); A.pubs = A.pubs.filter(p => p.id !== id); rr(); }
     if (a === 'pubcsv') csv('research-publications.csv', [['Faculty', 'Title', 'Journal / conference', 'Year', 'Indexed in', 'ISSN / ISBN'], ...A.pubs.map(p => [p.faculty, p.title, p.venue, p.year, p.index, p.issn])]);
   } catch (x) { toast(errMsg(x), true); }

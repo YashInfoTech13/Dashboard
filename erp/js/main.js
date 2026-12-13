@@ -1,62 +1,62 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612132359';
-import { shownAs } from './core.js?v=202612132359';
-import { startData, pubOf } from './data.js?v=202612132359';
-import { okLogo } from './logo.js?v=202612132359';
-import './cmdk.js?v=202612132359';
-import { resetInsights } from './insights.js?v=202612132359';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612132359';
-import home from './views/home.js?v=202612132359';
-import daily, { bindRerender } from './views/daily.js?v=202612132359';
-import team from './views/team.js?v=202612132359';
-import profile from './views/profile.js?v=202612132359';
-import leave from './views/leave.js?v=202612132359';
-import notices from './views/notices.js?v=202612132359';
-import directory from './views/directory.js?v=202612132359';
-import people from './views/people.js?v=202612132359';
-import settings from './views/settings.js?v=202612132359';
-import { navHtml, bindNav } from './nav.js?v=202612132359';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612132359';
-import platform from './views/platform.js?v=202612132359';
-import students from './views/students.js?v=202612132359';
-import classes from './views/classes.js?v=202612132359';
-import attendance from './views/attendance.js?v=202612132359';
-import marks from './views/marks.js?v=202612132359';
-import reports from './views/reports.js?v=202612132359';
-import appraisal from './views/appraisal.js?v=202612132359';
-import fees from './views/fees.js?v=202612132359';
-import finance from './views/finance.js?v=202612132359';
-import payroll, { payslips } from './views/payroll.js?v=202612132359';
-import purchase from './views/purchase.js?v=202612132359';
-import mentoring from './views/mentoring.js?v=202612132359';
-import experts from './views/experts.js?v=202612132359';
-import approvals from './views/approvals.js?v=202612132359';
-import timetable from './views/timetable.js?v=202612132359';
-import admissions from './views/admissions.js?v=202612132359';
-import library from './views/library.js?v=202612132359';
-import recruitment from './views/recruitment.js?v=202612132359';
-import { canFin, canPay, seesMoney, has } from './money.js?v=202612132359';
-import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612132359';
-import documents from './views/documents.js?v=202612132359';
-import idcards from './views/idcards.js?v=202612132359';
-import roles from './views/roles.js?v=202612132359';
-import examcell from './views/examcell.js?v=202612132359';
-import tests from './views/tests.js?v=202612132359';
-import tasks from './views/tasks.js?v=202612132359';
-import helpdesk from './views/helpdesk.js?v=202612132359';
-import feedback from './views/feedback.js?v=202612132359';
-import certs from './views/certs.js?v=202612132359';
-import placement, { seesTP } from './views/placement.js?v=202612132359';
-import accred, { seesAcc } from './views/accred.js?v=202612132359';
-import obe from './views/obe.js?v=202612132359';
-import hrreports, { seesHR } from './views/hrreports.js?v=202612132359';
-import research from './views/research.js?v=202612132359';
-import { ALWAYS } from './tabpick.js?v=202612132359';
-import { modOk, isSoon, soonPage } from './modpick.js?v=202612132359';
-import { myLinks } from './extlinks.js?v=202612132359';
-import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612132359';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612140051';
+import { shownAs } from './core.js?v=202612140051';
+import { startData, pubOf } from './data.js?v=202612140051';
+import { okLogo } from './logo.js?v=202612140051';
+import './cmdk.js?v=202612140051';
+import { resetInsights } from './insights.js?v=202612140051';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612140051';
+import home from './views/home.js?v=202612140051';
+import daily, { bindRerender } from './views/daily.js?v=202612140051';
+import team from './views/team.js?v=202612140051';
+import profile from './views/profile.js?v=202612140051';
+import leave from './views/leave.js?v=202612140051';
+import notices from './views/notices.js?v=202612140051';
+import directory from './views/directory.js?v=202612140051';
+import people from './views/people.js?v=202612140051';
+import settings from './views/settings.js?v=202612140051';
+import { navHtml, bindNav } from './nav.js?v=202612140051';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612140051';
+import platform from './views/platform.js?v=202612140051';
+import students from './views/students.js?v=202612140051';
+import classes from './views/classes.js?v=202612140051';
+import attendance from './views/attendance.js?v=202612140051';
+import marks from './views/marks.js?v=202612140051';
+import reports from './views/reports.js?v=202612140051';
+import appraisal from './views/appraisal.js?v=202612140051';
+import fees from './views/fees.js?v=202612140051';
+import finance from './views/finance.js?v=202612140051';
+import payroll, { payslips } from './views/payroll.js?v=202612140051';
+import purchase from './views/purchase.js?v=202612140051';
+import mentoring from './views/mentoring.js?v=202612140051';
+import experts from './views/experts.js?v=202612140051';
+import approvals from './views/approvals.js?v=202612140051';
+import timetable from './views/timetable.js?v=202612140051';
+import admissions from './views/admissions.js?v=202612140051';
+import library from './views/library.js?v=202612140051';
+import recruitment from './views/recruitment.js?v=202612140051';
+import { canFin, canPay, seesMoney, has } from './money.js?v=202612140051';
+import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612140051';
+import documents from './views/documents.js?v=202612140051';
+import idcards from './views/idcards.js?v=202612140051';
+import roles from './views/roles.js?v=202612140051';
+import examcell from './views/examcell.js?v=202612140051';
+import tests from './views/tests.js?v=202612140051';
+import tasks from './views/tasks.js?v=202612140051';
+import helpdesk from './views/helpdesk.js?v=202612140051';
+import feedback from './views/feedback.js?v=202612140051';
+import certs from './views/certs.js?v=202612140051';
+import placement, { seesTP } from './views/placement.js?v=202612140051';
+import accred, { seesAcc } from './views/accred.js?v=202612140051';
+import obe from './views/obe.js?v=202612140051';
+import hrreports, { seesHR } from './views/hrreports.js?v=202612140051';
+import research from './views/research.js?v=202612140051';
+import { ALWAYS } from './tabpick.js?v=202612140051';
+import { modOk, isSoon, soonPage } from './modpick.js?v=202612140051';
+import { myLinks } from './extlinks.js?v=202612140051';
+import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612140051';
 try { sessionStorage.removeItem('erpHeal'); } catch (_) {}
 
 const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal, mynotices: portal, myfeedback: portal, myhelp: helpdesk, mycerts: certs, helpdesk, feedback, certs, placement, myplace: placement, accred, obe, hrreports, research };
@@ -340,7 +340,7 @@ $('#fgForm').addEventListener('submit', async e => {
   btn.disabled = true;
   try {
     await addDoc(collection(db, 'outbox'), { kind: 'forgot', cid: loginCid || '', id: id.slice(0, 100), at: Date.now() });
-    m.textContent = 'Done. If this matches an account, a one-time password is on its way to its email within 5 minutes. Check spam too.';
+    m.textContent = 'Done. If this matches an account, a link to choose a new password is on its way to its email within 5 minutes. Check spam too. Your current password still works.';
     e.target.querySelector('input').value = '';
   } catch (x) { m.textContent = errMsg(x); }
   setTimeout(() => { btn.disabled = false; }, 30000);
@@ -379,6 +379,14 @@ $('#wzForm').addEventListener('submit', async e => {
   } catch (x) { m.textContent = errMsg(x); }
 });
 for (const b of document.querySelectorAll('.outBtn')) b.addEventListener('click', () => signOut(auth));
+// Signed in but idle for 30 minutes (no tap, click, key or scroll): sign out, so an unattended screen can't be used.
+{ const IDLE = 30 * 60000; let last = Date.now(), t = 0;
+  const seen = () => { const n = Date.now(); if (n - t > 5000) { t = n; last = n; try { localStorage.setItem('erpSeen', String(n)); } catch (_) {} } };
+  for (const ev of ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove']) addEventListener(ev, seen, { passive: true, capture: true });
+  setInterval(() => { if (!S.me || !auth || !auth.currentUser) return; let other = 0; try { other = +localStorage.getItem('erpSeen') || 0; } catch (_) {}
+    if (Date.now() - Math.max(last, other) > IDLE) { try { sessionStorage.setItem('erpIdleOut', '1'); } catch (_) {} signOut(auth).then(() => { const e = document.getElementById('liErr'); if (e) e.textContent = 'You were signed out after 30 minutes without activity. Sign in again.'; }); } }, 60000); }
+{ let w = ''; try { w = sessionStorage.getItem('erpIdleOut'); sessionStorage.removeItem('erpIdleOut'); } catch (_) {}
+  if (w) { const e = document.getElementById('liErr'); if (e) e.textContent = 'You were signed out after 30 minutes without activity. Sign in again.'; } }
 
 /* ---------- shell ---------- */
 function shellIfOpen() { if (!$('#shell').hidden) shell(); }

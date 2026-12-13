@@ -3,12 +3,12 @@
 // offers, documents and joining; T&P assessments with marks; and reports by company, round and student.
 // Students see the same module as "Placements": their readiness, matching openings, applications, offers and documents.
 import { addDoc, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher } from '../core.js?v=202612132359';
-import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612132359';
-import { className } from '../academics.js?v=202612132359';
-import { prepare, openData } from '../files.js?v=202612132359';
-import { audPicker, readAud, postNews } from '../tpnews.js?v=202612132359';
-import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612132359';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher, safeUrl } from '../core.js?v=202612140051';
+import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612140051';
+import { className } from '../academics.js?v=202612140051';
+import { prepare, openData } from '../files.js?v=202612140051';
+import { audPicker, readAud, postNews } from '../tpnews.js?v=202612140051';
+import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612140051';
 
 export const canTP = () => has('tp') || S.isSuper;
 export const seesTP = () => canTP() || isLead(S.me);
@@ -208,7 +208,7 @@ function studentCard(s) {
     <p>${s.readyParts.map(([n, v, w]) => `<span class="tag">${n} ${v}${n === 'Profile' ? '%' : n === 'Assessments' || n === 'Academics' || n === 'Attendance' ? '%' : ''} · weight ${w}</span>`).join(' ')}</p>
     ${s.weak.length ? `<p class="sm no">Weak subjects: ${esc(s.weak.join(', '))}</p>` : ''}${s.profMissing.length ? `<p class="sm mut">Profile missing: ${esc(s.profMissing.join(', '))}</p>` : ''}</div></div>
     <div class="cards2"><div><h3>Profile</h3><dl class="tpdl"><dt>Skills</dt><dd>${esc(skillsOf(s.prof.skills).join(', ') || '—')}</dd><dt>10th / 12th</dt><dd>${esc(s.prof.tenth ?? '—')}% / ${esc(s.prof.twelfth ?? '—')}%</dd><dt>Links</dt><dd>${[s.prof.linkedin, s.prof.github, s.prof.portfolio].filter(Boolean).map(u => `<a href="${esc(/^https?:/.test(u) ? u : 'https://' + u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, '').slice(0, 40))}</a>`).join('<br>') || '—'}</dd>
-      <dt>Resume</dt><dd>${s.prof.resume ? `<button class="link" data-tp="file:${s.prof.resume}">Open resume</button>` : s.prof.resumeLink ? `<a href="${esc(s.prof.resumeLink)}" target="_blank" rel="noopener">Open link</a>` : '—'}</dd>${s.optOut ? `<dt>Opted out</dt><dd>${esc(s.optOut)}</dd>` : ''}</dl></div>
+      <dt>Resume</dt><dd>${s.prof.resume ? `<button class="link" data-tp="file:${s.prof.resume}">Open resume</button>` : s.prof.resumeLink ? `<a href="${esc(safeUrl(s.prof.resumeLink))}" target="_blank" rel="noopener">Open link</a>` : '—'}</dd>${s.optOut ? `<dt>Opted out</dt><dd>${esc(s.optOut)}</dd>` : ''}</dl></div>
       <div><h3>Assessments</h3>${tasks.length ? `<table class="staff"><tbody>${tasks.sort((a, b) => String(b[1].date).localeCompare(String(a[1].date))).map(([, t]) => `<tr><td>${esc(t.title)}<span class="sm mut" style="display:block">${esc(t.kind || '')} · ${dt(t.date)}</span></td><td class="n">${esc(t.score)} / ${esc(t.max)}</td></tr>`).join('')}</tbody></table>` : '<p class="mut">No assessment marks yet.</p>'}</div></div>
     <h3>Applications</h3>${A.length ? `<table class="staff"><tbody>${A.map(a => { const d = byId(a.driveId) || {}, st = stage(a, d); return `<tr><td><button class="link" data-tp="open:${a.driveId}">${esc(d.company || '—')}</button><span class="sm mut" style="display:block">${esc(d.title || '')} · ${esc((TYPES[d.type] || [''])[0])}</span></td><td>${pill(st.t, st.cls)}</td></tr>`; }).join('')}</tbody></table>` : '<p class="mut">None yet.</p>'}
     <div class="acts"><button data-tp="report1:${s.id}">Print student report</button></div></div>`;

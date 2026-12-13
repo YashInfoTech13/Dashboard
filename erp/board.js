@@ -1,7 +1,12 @@
-// Yash ERP Team Board — public, read-only, live. Reads roster/* and days/* (no login needed).
+// Yash ERP Team Board — read-only and live, for signed-in staff of the college only (same sign-in as the ERP).
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, query, where, onSnapshot, documentId, getDocs, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
+// © Yash Infotech. All rights reserved. Proprietary software, licensed only for use at Yash Infotech's own address.
+// Copying, hosting elsewhere or reusing this code without written permission from Yash Infotech is not allowed.
+const HOSTS = ['yashinfotech13.github.io', 'localhost', '127.0.0.1'];
+if (!HOSTS.includes(location.hostname)) { document.body.innerHTML = '<p style="font:16px system-ui;margin:40px">This copy of Yash ERP is not licensed. Contact Yash Infotech.</p>'; throw new Error('Unlicensed copy'); }
 const CFG = window.SNBP_CONFIG || {};
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,9 +36,12 @@ const entry = (emp, d) => (S.days[d] || {})[emp];
 // Each college has its own board: index.html?c=<college code>. Without a code, pick a college.
 if (!CFG.firebase?.apiKey) { $('#headline').textContent = 'The board is not connected yet.'; $('#liveTag').hidden = true; }
 else (async () => {
-  const db = getFirestore(initializeApp(CFG.firebase));
+  const app = initializeApp(CFG.firebase), db = getFirestore(app);
   let cid = new URLSearchParams(location.search).get('c') || '';
   if (!cid) { picker(); return; }
+  // The board shows staff activity, so it opens only for someone signed in to this college's ERP in this browser.
+  const user = await new Promise(ok => { const off = onAuthStateChanged(getAuth(app), u => { off(); ok(u); }); });
+  if (!user) { picker('Sign in to the ERP first', 'The team board is private to the college’s staff. Sign in to the ERP in this browser, then open the board again.', cid); return; }
   let col = null;
   try { const sn = await getDoc(doc(db, 'colleges', cid)); col = sn.exists() && sn.data().active !== false ? { id: sn.id, ...sn.data() } : null; } catch (_) {}
   if (!col) { picker(); return; }
@@ -52,10 +60,10 @@ else (async () => {
   S.watch();
 })();
 // No college in the link: each college's board is private to its own link, so list nothing.
-function picker() {
-  document.querySelector('.hero').innerHTML = `<div class="wrap"><div class="score" style="grid-template-columns:1fr"><div><div class="kick">Yash ERP · team boards</div><h1 id="headline" style="margin-bottom:12px">Open your college's board link</h1>
-    <p style="opacity:.8;max-width:560px">Each college has its own live board. Ask your college admin for the link, or open it from the ERP sidebar after signing in.</p></div></div></div>`;
-  for (const a of document.querySelectorAll('a.login')) a.href = './';
+function picker(head, msg, cid) {
+  document.querySelector('.hero').innerHTML = `<div class="wrap"><div class="score" style="grid-template-columns:1fr"><div><div class="kick">Yash ERP · team boards</div><h1 id="headline" style="margin-bottom:12px">${esc(head || 'Open your college\'s board link')}</h1>
+    <p style="opacity:.8;max-width:560px">${esc(msg || 'Each college has its own live board. Ask your college admin for the link, or open it from the ERP sidebar after signing in.')}</p></div></div></div>`;
+  for (const a of document.querySelectorAll('a.login')) a.href = './' + (cid ? '?c=' + encodeURIComponent(cid) : '');
   for (const id of ['prev', 'next', 'todayBtn', 'day', 'tvBtn']) { const e = document.getElementById(id); if (e) e.hidden = true; }
   for (const s of document.querySelectorAll('section.spot, section.wall, section.wrap')) s.hidden = true;
   $('#liveTag').hidden = true;

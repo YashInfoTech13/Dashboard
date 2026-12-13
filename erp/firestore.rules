@@ -56,6 +56,13 @@ service cloud.firestore {
       return isSuper() || lvl(cid) == 'admin'
         || (request.resource.data.get('level', '') != 'admin' && (resource == null || resource.data.get('level', '') != 'admin'));
     }
+    // The account is really one of this college's staff or students.
+    function ownsAccount(cid, uid) {
+      return uid is string && uid != '' && (exists(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid))
+        || exists(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)));
+    }
+    // A login key is "<cid>~<id>" of the same college, or an email address.
+    function ownKey(key, d) { return key.matches(d.cid + '~[a-z0-9._-]+') || key.matches('[^@/~]+@[^@/~]+'); }
     function validEntry(cid, e, date) {
       return e is map && e.date == date && e.emp == me(cid).emp && e.tasks is list && e.tasks.size() <= 30;
     }
@@ -63,21 +70,15 @@ service cloud.firestore {
     /* ---------- platform ---------- */
     match /meta/platform {
       allow read: if true;
-      allow create: if signedIn() && !exists(/databases/$(database)/documents/meta/platform)
-        && existsAfter(/databases/$(database)/documents/supers/$(request.auth.uid));
-      allow update, delete: if false;
+      allow create, update, delete: if false;
     }
     match /meta/setup { allow read: if true; allow write: if false; }
     // ID-card defaults for every college on the network ("Powered by" logo, show validity). Each college can override.
     match /meta/cards { allow read: if true; allow write: if isSuper() && (!('power' in request.resource.data) || request.resource.data.power.size() < 150000); }
     match /supers/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper());
-      // The first main admin: an admin of the original single-college version, or anyone on a brand-new install.
-      allow create: if isSuper() || (signedIn() && uid == request.auth.uid
-        && !exists(/databases/$(database)/documents/meta/platform)
-        && existsAfter(/databases/$(database)/documents/meta/platform)
-        && (!exists(/databases/$(database)/documents/meta/setup)
-            || get(/databases/$(database)/documents/staff/$(uid)).data.get('level', get(/databases/$(database)/documents/staff/$(uid)).data.get('admin', false) == true ? 'admin' : '') == 'admin'));
+      // Only an existing main admin can add another main admin. Nobody can make themselves one.
+      allow create: if isSuper();
       allow delete: if isSuper() && uid != request.auth.uid;
       // A main admin can clear their own "set your password" flag; other main admins can edit name and email.
       allow update: if (signedIn() && uid == request.auth.uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false)
@@ -98,8 +99,9 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isSuper()
         || (resource.data.cid is string && isManager(resource.data.cid)));
-      allow create: if isSuper() || isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
-        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid));
+      allow create: if isSuper() || (request.resource.data.cid is string && ownsAccount(request.resource.data.cid, uid)
+        && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
       allow delete: if isSuper();
     }
@@ -107,10 +109,13 @@ service cloud.firestore {
     match /logins/{key} {
       allow get: if true;
       allow list: if false;
-      allow create: if isSuper() || isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
-        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid));
-      allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
-      allow delete: if isSuper() || isManager(resource.data.cid);
+      allow create: if isSuper() || (request.resource.data.cid is string && ownKey(key, request.resource.data)
+        && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', ''))
+        && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))));
+      allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid && ownKey(key, request.resource.data)
+        && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', '')));
+      allow delete: if isSuper() || (resource.data.cid is string && resource.data.cid != '' && isManager(resource.data.cid));
     }
     match /outbox/{id} {
       // "Forgot ID or password" works without signing in: only these four small fields, nothing else.
@@ -155,15 +160,25 @@ service cloud.firestore {
     match /settings/{id} { allow read: if true; allow write: if false; }
     match /entries/{id} { allow read: if isSuper(); allow write: if false; }
 
+    // Security log: who changed access, roles, modules or accounts. Written once, never edited or deleted.
+    match /audit/{id} {
+      allow read: if isSuper() || (resource.data.cid is string && resource.data.cid != '' && isManager(resource.data.cid));
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid && request.resource.data.at is int
+        && request.resource.data.keys().hasOnly(['cid', 'by', 'byName', 'act', 'target', 'detail', 'at'])
+        && request.resource.data.cid is string && (isSuper() || isStaff(request.resource.data.cid));
+      allow update, delete: if false;
+    }
+
     /* ---------- one college ---------- */
     match /colleges/{cid} {
       match /settings/{id} { allow read: if true; allow write: if isManager(cid); }
-      match /roster/{uid} { allow read: if true; allow write: if isManager(cid) || perm(cid, 'hr'); }
+      match /roster/{uid} { allow read: if isStaff(cid) || stu(cid); allow write: if isManager(cid) || perm(cid, 'hr'); }
 
       match /staff/{uid} {
         allow read: if isStaff(cid) || (signedIn() && request.auth.uid == uid);
         allow create: if (isManager(cid) && adminSafe(cid))
-          || (perm(cid, 'hr') && request.resource.data.get('level', '') in ['principal', 'hod', 'faculty', 'staff'] && request.resource.data.get('limited', false) == true);
+          || (perm(cid, 'hr') && request.resource.data.get('level', '') in ['principal', 'hod', 'faculty', 'staff'] && request.resource.data.get('limited', false) == true
+              && request.resource.data.get('perms', []).size() == 0);
         allow update: if (isManager(cid) && adminSafe(cid))
           || (signedIn() && request.auth.uid == uid && resource.data.active == true
               && onlyKeys(['mustChange', 'profilePct', 'phone', 'profileAt']));
@@ -175,7 +190,7 @@ service cloud.firestore {
         allow write: if (signedIn() && request.auth.uid == uid && member(cid)) || isManager(cid);
       }
       match /days/{date} {
-        allow read: if true;
+        allow read: if isStaff(cid);
         allow create: if isManager(cid) || (member(cid)
           && request.resource.data.keys().hasOnly([me(cid).emp])
           && validEntry(cid, request.resource.data[me(cid).emp], date));
@@ -209,7 +224,8 @@ service cloud.firestore {
       match /classes/{id} { allow read: if isStaff(cid) || (stu(cid) && id == myClass(cid)); allow write: if academicLead(cid); }
 
       // ---------- Finance: fees, vouchers, budget ----------
-      match /counters/{id} { allow read, write: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*')); }
+      match /counters/{id} { allow read: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*')); allow create: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*'));
+        allow update: if (isStaff(cid) || (stu(cid) && id.matches('tkt_.*'))) && request.resource.data.get('n', 0) is int && request.resource.data.get('n', 0) >= resource.data.get('n', 0); allow delete: if isSuper(); }
       match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
       match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac') || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
       match /vouchers/{id} {

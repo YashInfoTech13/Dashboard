@@ -1,9 +1,10 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { auditIn, audit } from '../audit.js?v=202612140051';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { PERMS } from '../money.js?v=202612132359';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, nextEmpId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612132359';
-import { pubOf } from '../data.js?v=202612132359';
+import { PERMS } from '../money.js?v=202612140051';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, nextEmpId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612140051';
+import { pubOf } from '../data.js?v=202612140051';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
@@ -83,8 +84,8 @@ document.addEventListener('click', async e => {
     if (b.dataset.close || b.dataset.open) {
       const on = !!b.dataset.open, bt = writeBatch(db);
       bt.update(D('staff', id), on ? { active: true } : { active: false, closedAt: Date.now() });
-      bt.set(D('roster', id), pubOf({ ...s, active: on })); await bt.commit(); toast(on ? 'Account reactivated.' : 'Account closed. Their history is kept.');
-    } else { await mailLogin([s]); b.textContent = 'Sent ✓'; }
+      bt.set(D('roster', id), pubOf({ ...s, active: on })); auditIn(bt, on ? 'Account reactivated' : 'Account closed', s.name); await bt.commit(); toast(on ? 'Account reactivated.' : 'Account closed. Their history is kept.');
+    } else { await mailLogin([s]); audit('Login details emailed', s.name); b.textContent = 'Sent ✓'; }
   } catch (x) { toast(errMsg(x), true); b.disabled = false; }
 });
 // Fresh login details by email: the mailer sets a new one-time password and emails it (nothing is stored here).
@@ -129,7 +130,7 @@ document.addEventListener('submit', async e => {
       if (S.staff.some(s => s.id === uid)) { m.textContent = 'This person already has an account in this college. Find them in the list and reactivate it.'; btn.disabled = false; return; }
       const rec = { name: name.slice(0, 80), emp, empId: empId.slice(0, 40), email, authEmail: email, level: g('aLevel').value, role: g('aRole').value.trim().slice(0, 80), dept: g('aDept').value, active: true, mustChange: !existing, createdAt: Date.now(), createdBy: S.uid };
       const bt = writeBatch(db);
-      bt.set(D('staff', uid), rec); bt.set(D('roster', uid), pubOf(rec));
+      bt.set(D('staff', uid), rec); bt.set(D('roster', uid), pubOf(rec)); auditIn(bt, 'Account created', rec.name, `${rec.level} · ${rec.role || ''}`);
       bt.set(doc(db, 'logins', loginKey(S.cid, emp)), { email, uid, cid: S.cid });
       // Someone who already has a Yash ERP login (another college) keeps their main record and password.
       if (!existing) { bt.set(doc(db, 'logins', email), { email, uid, cid: S.cid }); bt.set(doc(db, 'users', uid), { cid: S.cid }); }
@@ -147,7 +148,7 @@ document.addEventListener('submit', async e => {
     const newEmail = isLegacy(s) ? g('eEmail').value.trim().toLowerCase() : '';
     if (newEmail) { upd.email = newEmail; upd.legacy = true; }
     try {
-      const bt = writeBatch(db); bt.update(D('staff', id), upd); bt.set(D('roster', id), pubOf({ ...s, ...upd }));
+      const bt = writeBatch(db); bt.update(D('staff', id), upd); bt.set(D('roster', id), pubOf({ ...s, ...upd })); auditIn(bt, 'Account edited', s.name, `level ${upd.level || s.level || ''} · roles ${(upd.perms || []).join(', ') || 'none'}`);
       if (newEmail) bt.set(doc(db, 'logins', newEmail), { email: pseudoEmail(s.emp), uid: id, cid: S.cid });
       await bt.commit(); panel = ''; delete e.target.dataset.dirty; toast('Saved.'); rr();
     } catch (x) { m.textContent = errMsg(x); }

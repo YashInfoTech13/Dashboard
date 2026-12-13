@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612132359';
+import qrcode from './vendor/qrcode.js?v=202612140051';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -143,6 +143,6 @@ export function printCards(list, col, offersFor) {
     .pc{width:54mm;height:85.6mm}.pc .idc{max-width:none;width:54mm;height:85.6mm;box-shadow:0 0 0 .2mm #C9D2E6;border-radius:3mm}
     .note{font-size:12px;color:#4A5578;margin:0 0 6mm}@media print{.note{display:none}}</style></head><body>
     <p class="note">${list.length} card${list.length === 1 ? '' : 's'} · front and back at real size (54 × 85.6 mm, portrait). Print on A4 at 100% scale, cut, and laminate or use a PVC card printer.</p>
-    <main>${rows.join('')}</main><script>setTimeout(()=>print(),400)<\/script></body></html>`);
-  w.document.close();
+    <main>${rows.join('')}</main></body></html>`);
+  w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (_) {} }, 400);
 }

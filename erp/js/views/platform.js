@@ -1,11 +1,12 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612132359';
-import { createCollegeDocs } from '../main.js?v=202612132359';
-import { readLogo, logoImg, fitImage } from '../logo.js?v=202612132359';
-import { offerForm, readOffer } from './idcards.js?v=202612132359';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612132359';
-import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon } from '../modpick.js?v=202612132359';
+import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612140051';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612140051';
+import { createCollegeDocs } from '../main.js?v=202612140051';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612140051';
+import { offerForm, readOffer } from './idcards.js?v=202612140051';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612140051';
+import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon } from '../modpick.js?v=202612140051';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {
@@ -82,7 +83,7 @@ document.addEventListener('submit', async e => {
   const btn = f.querySelector('.pri'); btn.disabled = true;
   try {
     const c = S.colleges.find(x => x.id === cid), renamed = c && (c.short !== upd.short || c.name !== upd.name);
-    await updateDoc(doc(db, 'colleges', cid), upd);
+    await updateDoc(doc(db, 'colleges', cid), upd); audit('College edited', upd.short || upd.name, `modules ${mods ? mods.length + ' chosen' : 'all'}${soon ? ' · under work: ' + soon.keys.join(', ') : ''}`, cid);
     // The college name in emails follows only an actual rename.
     if (renamed) { try { await setDoc(doc(db, 'colleges', cid, 'settings', 'main'), { orgName: upd.short || upd.name }, { merge: true }); } catch (_) {} }
     // The CRM link lives with the college's other staff links; only its own entry changes.
@@ -145,6 +146,7 @@ export default {
     const hour = +new Date().toLocaleString('en-GB', { hour: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
     const status = c => c.active === false ? ['paused', 'Paused'] : !n(c, 'staff') ? ['idle', 'Setting up'] : share(c) >= 70 ? ['ok', 'On time'] : hour < 17 ? ['wait', 'Log opens 5 PM'] : ['late', 'Running late'];
     const mark = c => logoImg(c, 'smark img') || `<span class="smark" style="--h:${[...c.id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 360}">${esc((c.short || c.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 3).toUpperCase())}</span>`;
+    if (!auditReady()) loadAudit().then(rr);
     el.innerHTML = `<section class="netmap">
       <div class="nmhead"><div><h1>Yash network</h1>
         <p>${S.colleges.length} college${S.colleges.length === 1 ? '' : 's'} on the line, ${tot('staff')} staff, ${tot('students')} students. ${tot('filed')} daily logs filed today.</p></div>
@@ -169,7 +171,7 @@ export default {
       <div class="clink"><label class="sm mut" for="mf_${esc(c.id)}">Emails sent from</label><div class="row"><input id="mf_${esc(c.id)}" class="mfIn" data-cid="${esc(c.id)}" type="email" value="${esc(c.mailFrom || '')}" placeholder="yashinfotech13@gmail.com (default)" aria-label="Gmail that sends this college's emails"></div><p class="sm mut" style="margin:6px 0 0">That Gmail must run the Yash ERP mailer. Leave empty to send from Yash Infotech.</p></div>
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
       <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-edit="${esc(c.id)}">${editing === c.id ? 'Close editing' : 'Edit details'}</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
-    ${netSection()}${offersSection()}
+    ${netSection()}${offersSection()}${auditCard(Object.fromEntries((S.colleges || []).map(c => [c.id, c.short || c.name])))}
     <section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Main admins</h2><p class="sm mut">They see every college and can open new ones. Yash Infotech's own team.</p></div>
       <button type="button" data-supnew="1">${supOpen ? 'Cancel' : 'Add a main admin'}</button></div>
       ${supOpen ? `<form id="supForm" class="fgrid" style="margin-top:12px"><div><label for="spName">Full name</label><input id="spName" required maxlength="80" placeholder="e.g. Yash Infotech"></div>
@@ -239,7 +241,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.open) { window.__erpOpenCollege(b.dataset.open); return; }
   if (b.dataset.supdel) {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to remove'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
-    try { await deleteDoc(doc(db, 'supers', b.dataset.supdel)); supers = null; toast('Removed from main admins. Their college account, if any, is unchanged.'); rr(); } catch (x) { toast(errMsg(x), true); }
+    try { await deleteDoc(doc(db, 'supers', b.dataset.supdel)); audit('Main admin removed', b.dataset.supdel, '', ''); supers = null; toast('Removed from main admins. Their college account, if any, is unchanged.'); rr(); } catch (x) { toast(errMsg(x), true); }
     return;
   }
   if (b.dataset.supnew) { supOpen = !supOpen; supMsg = ''; rr(); return; }
@@ -264,7 +266,7 @@ document.addEventListener('click', async e => {
   }
   if (b.dataset.closeqr) { document.getElementById('qrDlg').close(); return; }
   if (b.dataset.copytxt) { try { await navigator.clipboard.writeText(b.dataset.copytxt); toast('Copied.'); } catch (_) { toast(b.dataset.copytxt); } return; }
-  if (b.dataset.toggle) { const c = S.colleges.find(x => x.id === b.dataset.toggle); try { await updateDoc(doc(db, 'colleges', c.id), { active: c.active === false }); toast(c.active === false ? 'College reactivated.' : 'College paused: it disappears from the login list.'); } catch (x) { toast(errMsg(x), true); } }
+  if (b.dataset.toggle) { const c = S.colleges.find(x => x.id === b.dataset.toggle); try { await updateDoc(doc(db, 'colleges', c.id), { active: c.active === false }); audit(c.active === false ? 'College reactivated' : 'College paused', c.short || c.name, '', c.id); toast(c.active === false ? 'College reactivated.' : 'College paused: it disappears from the login list.'); } catch (x) { toast(errMsg(x), true); } }
 });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'cgForm') return; e.preventDefault();
@@ -282,6 +284,7 @@ document.addEventListener('submit', async e => {
     const { uid, existing } = await loginFor(email, pw);
     await createCollegeDocs({ cid, name: g('cgName'), short: g('cgShort'), city: g('cgCity'), type: g('cgType'), logo: logoData, website: g('cgWeb'), address: g('cgAddr'), phone: g('cgPhone'), contactName: g('ccName'), contactPhone: g('ccPhone'), cardName: (document.getElementById('cgCard').value || '').trim(), cardPowerOff: document.getElementById('cgPow').value === 'none', email, mods, crmUrl: crm },
       { uid, existing, name: g('caName'), emp, empId, email, role: 'College admin', dept: 'Administration', mustChange: !existing });
+    audit('College opened', g('cgName'), `admin ${email} · modules ${mods ? mods.join(', ') : 'all'}`, cid);
     const url = loginUrl(cid);
     const b = writeBatch(db); b.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid, data: { tempPw: existing ? '' : pw, existing, loginUrl: url, empId, email, name: g('caName'), college: g('cgName'), role: 'College admin' }, at: Date.now() }); await b.commit();
     const text = `Hi ${g('caName')},\n\n"${g('cgName')}" is now live on Yash ERP and you are its admin.\nLogin: ${url}\nEmployee ID: ${empId}  (or use ${email})\n${existing ? 'Password: your existing Yash ERP password' : 'One-time password: ' + pw}\n\n${existing ? 'You already have a Yash ERP login, so the same password works here.' : "At first login you'll set your own password."} Then add your departments, staff, classes and students.\n\n— Yash Infotech`;
@@ -300,7 +303,7 @@ document.addEventListener('submit', async e => {
   try {
     const pw = genPw(), { uid, existing } = await loginFor(email, pw);
     const bt = writeBatch(db);
-    bt.set(doc(db, 'supers', uid), { name, email, mustChange: !existing, at: Date.now(), by: S.uid });
+    bt.set(doc(db, 'supers', uid), { name, email, mustChange: !existing, at: Date.now(), by: S.uid }); auditIn(bt, 'Main admin added', name + ' <' + email + '>', '', '');
     if (!existing) bt.set(doc(db, 'logins', email), { email, uid, cid: '' });
     bt.set(doc(collection(db, 'outbox')), { kind: 'welcome', toUid: uid, cid: '', data: { tempPw: existing ? '' : pw, existing, name, email, empId: '', role: 'Main admin', college: 'the Yash ERP network' }, at: Date.now() });
     await bt.commit();

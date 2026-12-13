@@ -2,6 +2,10 @@
 import { initializeApp, deleteApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, collection, doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+// © Yash Infotech. All rights reserved. Proprietary software, licensed only for use at Yash Infotech's own address.
+// Copying, hosting elsewhere or reusing this code without written permission from Yash Infotech is not allowed.
+const HOSTS = ['yashinfotech13.github.io', 'localhost', '127.0.0.1'];
+if (!HOSTS.includes(location.hostname)) { document.body.innerHTML = '<p style="font:16px system-ui;margin:40px">This copy of Yash ERP is not licensed. Contact Yash Infotech.</p>'; throw new Error('Unlicensed copy'); }
 
 export const CFG = window.SNBP_CONFIG || {};
 export const configured = !!(CFG.firebase && CFG.firebase.apiKey && CFG.firebase.projectId);
@@ -94,6 +98,8 @@ export const missingRequired = p => REQUIRED.filter(f => !filled(p, f[0]));
 
 /* ---------- helpers ---------- */
 export const $ = s => document.querySelector(s);
+// Only web links (http/https) can become clickable: anything else (javascript:, data:) is dropped.
+export const safeUrl = u => { const v = String(u || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(v) ? v : '#'; };
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

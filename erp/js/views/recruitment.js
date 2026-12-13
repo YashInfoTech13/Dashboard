@@ -1,7 +1,7 @@
 // Recruitment: openings → applicants → shortlist → interview (panel scores) → offer → joined (opens a staff account form, prefilled).
 import { getDocs, addDoc, updateDoc, arrayUnion, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, setting, LEVELS, activeStaff, isApprover } from '../core.js?v=202612132359';
-import { has, rs, num, nextNo, stamp, tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612132359';
+import { C, D, S, esc, today, toast, errMsg, fmt, setting, LEVELS, activeStaff, isApprover, safeUrl } from '../core.js?v=202612140051';
+import { has, rs, num, nextNo, stamp, tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612140051';
 
 let O = null, A = null, sel = '', form = '', aForm = false, open = '';
 export const STAGES = [['applied', 'Applied'], ['shortlisted', 'Shortlisted'], ['interview', 'Interview'], ['offered', 'Offered'], ['joined', 'Joined'], ['rejected', 'Not selected']];
@@ -51,7 +51,7 @@ function applicant(a, panelOnly) {
   if (!a) return ''; const o = O.find(x => x.id === a.opening) || {};
   const mineDone = (a.scores || []).some(s => s.by === S.uid), onPanel = (a.panel || []).includes(S.uid);
   return `<div class="card adet"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(a.name)} <span class="sm mut">${esc(a.no || '')} · ${esc(o.title || '')}</span></h2>${pill(stName(a.stage), a.stage === 'rejected' ? 'cl' : 'tl')}</div>
-    <p>${esc(a.email || '')} · ${esc(a.phone || '')} · ${esc(a.qual || '')} · ${esc(a.exp || '0')} years${a.current ? ' · now at ' + esc(a.current) : ''}${a.ctc ? ' · expects ' + esc(a.ctc) : ''}</p>${a.cv ? `<p><a href="${esc(a.cv)}" target="_blank" rel="noopener">Open CV</a></p>` : ''}
+    <p>${esc(a.email || '')} · ${esc(a.phone || '')} · ${esc(a.qual || '')} · ${esc(a.exp || '0')} years${a.current ? ' · now at ' + esc(a.current) : ''}${a.ctc ? ' · expects ' + esc(a.ctc) : ''}</p>${a.cv ? `<p><a href="${esc(safeUrl(a.cv))}" target="_blank" rel="noopener">Open CV</a></p>` : ''}
     ${a.interview ? `<p class="sm"><b>Interview:</b> ${fmt(a.interview.date, { weekday: 'short', day: 'numeric', month: 'short' })} ${esc(a.interview.time || '')} · ${esc(a.interview.mode || '')} · panel ${(a.panel || []).map(u => esc((S.staff.find(s => s.id === u) || {}).name || '')).join(', ')}</p>` : ''}
     ${(a.scores || []).length ? `<table class="mini"><thead><tr><th>Panel member</th><th class="r">Score / 10</th><th>Note</th></tr></thead><tbody>${a.scores.map(s => `<tr><td>${esc(s.byName)}</td><td class="r">${s.score}</td><td>${esc(s.note || '')}</td></tr>`).join('')}<tr class="tot"><td>Average</td><td class="r">${avg(a).toFixed(1)}</td><td></td></tr></tbody></table>` : ''}
     ${onPanel && a.stage === 'interview' && !mineDone ? `<form class="fgrid card inset" data-score="${a.id}"><div><label>Your score (out of 10)</label><input name="s" inputmode="decimal" required></div><div class="wide"><label>Note</label><input name="n" maxlength="200" placeholder="Subject knowledge, teaching demo, communication"></div><div class="wide"><button class="pri">Submit score</button></div></form>` : ''}

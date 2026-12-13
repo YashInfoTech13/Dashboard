@@ -1,8 +1,8 @@
 // "Ask for an update": the NBA/NIRF in-charge or the research head picks people and writes what is missing.
 // Each person gets a task (tracked in Tasks), an email, and a pop-up on their next login that opens the right page.
 import { doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, C, S, esc, toast, errMsg, activeStaff, isTeacher, today } from './core.js?v=202612132359';
-import { postNews } from './tpnews.js?v=202612132359';
+import { db, C, S, esc, toast, errMsg, activeStaff, isTeacher, today } from './core.js?v=202612140051';
+import { postNews } from './tpnews.js?v=202612140051';
 
 const OPEN = new Map(); // key → { title, link, msg, pre:[uids] }
 export const askOpen = k => OPEN.has(k);

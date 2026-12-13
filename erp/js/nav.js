@@ -1,3 +1,4 @@
+import { safeUrl } from './core.js?v=202612140051';
 // Switchboard menu: Home and Approvals pinned; every other section is one group row that opens a panel of its pages
 // on hover (mouse), click or keyboard. On phones the groups sit in the bottom bar and open as a sheet.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,7 +22,7 @@ const PINNED = ['home', 'approvals'];
 
 // groups: [{ name, items: [{ k, t, i, badge }] }], view: current page key
 // ext: links to outside systems (e.g. Admission CRM) for this person, shown right after Home; they open in a new tab.
-const extA = (x, cls) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" class="${cls} ext" title="Opens in a new tab"><i aria-hidden="true">↗</i><span>${esc(x.title)}</span></a>`;
+const extA = (x, cls) => `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer" class="${cls} ext" title="Opens in a new tab"><i aria-hidden="true">↗</i><span>${esc(x.title)}</span></a>`;
 export function navHtml(groups, view, ext = []) {
   const pins = groups.flatMap(g => g.items).filter(x => PINNED.includes(x.k));
   const link = (x, cls = '') => `<a href="#${x.k}" data-v="${x.k}" class="${cls}${view === x.k ? ' on' : ''}" role="menuitem"><i aria-hidden="true">${x.i}</i><span><b>${esc(x.t)}</b><small>${esc(DESC[x.k] || '')}</small></span>${x.badge || ''}</a>`;

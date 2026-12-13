@@ -1,0 +1,4 @@
+// Never run inside someone else's frame (clickjacking), and only from Yash Infotech's own address.
+(function(){try{if(window.top!==window.self){window.top.location=window.self.location.href;}}catch(_){document.documentElement.innerHTML='';}})();
+// If an update was half-loaded from the browser's saved copy (a script missing something new), reload once with fresh files.
+(function(){var k='erpHeal';addEventListener('error',function(e){var m=String((e&&e.message)||'');if(!/does not provide an export|Importing a module script failed|Failed to fetch dynamically imported module|error loading dynamically imported module/i.test(m))return;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(_){}var u=new URL(location.href);u.searchParams.set('r',Date.now().toString(36));location.replace(u.toString())},true)})();
