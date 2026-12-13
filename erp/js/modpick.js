@@ -1,7 +1,7 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612132339';
-import { ALWAYS } from './tabpick.js?v=202612132339';
+import { S, esc } from './core.js?v=202612132347';
+import { ALWAYS } from './tabpick.js?v=202612132347';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
