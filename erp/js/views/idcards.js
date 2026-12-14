@@ -1,13 +1,13 @@
 // Smart ID cards — made automatically when a new staff member joins (or in bulk), printed at real size,
 // and scannable: the QR opens the person's card page with a sign-in box under it. Offers show on every card.
 import { doc, getDoc, getDocs, setDoc, updateDoc, addDoc, deleteDoc, query, where, writeBatch, collection, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl, safeUrl } from '../core.js?v=202612140112';
-import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612140112';
-import { className, classById, studentsOf, forget } from '../academics.js?v=202612140112';
-import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612140112';
-import { thumb } from '../files.js?v=202612140112';
-import { fitImage } from '../logo.js?v=202612140112';
-import { signData } from '../photo.js?v=202612140112';
+import { C, D, S, db, esc, setting, toast, errMsg, isManager, isLead, activeStaff, av, showId, today, lvlName, realEmail, appUrl, safeUrl } from '../core.js?v=202612141013';
+import { has, nextNo, tabs, pill, empty, rr, confirm2, csv } from '../money.js?v=202612141013';
+import { className, classById, studentsOf, forget } from '../academics.js?v=202612141013';
+import { cardFront, cardBack, cardStyles, printCards, loadOffers, newToken, cardUrl, cardBase, qrSvg, cardName, powerOf, loadNet, withNet, NET } from '../cardkit.js?v=202612141013';
+import { thumb } from '../files.js?v=202612141013';
+import { fitImage } from '../logo.js?v=202612141013';
+import { signData } from '../photo.js?v=202612141013';
 
 export const canCards = () => has('idcard') || has('library') || has('hr') || has('it') || isManager(S.me);
 let photos = null, gday = today(), glog = null, tab = '', cards = null, offers = null, cls = '', studs = [], sel = new Set(), oForm = false;

@@ -1,74 +1,77 @@
 // SNBP ERP — boot, sign-in (per college), first-login steps, main-admin platform, navigation.
 import { signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { doc, getDoc, getDocs, addDoc, collection, onSnapshot, writeBatch, setDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612140112';
-import { shownAs } from './core.js?v=202612140112';
-import { startData, pubOf } from './data.js?v=202612140112';
-import { okLogo } from './logo.js?v=202612140112';
-import './cmdk.js?v=202612140112';
-import { resetInsights } from './insights.js?v=202612140112';
-import { fieldsHtml, readFields } from './views/profile.js?v=202612140112';
-import home from './views/home.js?v=202612140112';
-import daily, { bindRerender } from './views/daily.js?v=202612140112';
-import team from './views/team.js?v=202612140112';
-import profile from './views/profile.js?v=202612140112';
-import leave from './views/leave.js?v=202612140112';
-import notices from './views/notices.js?v=202612140112';
-import directory from './views/directory.js?v=202612140112';
-import people from './views/people.js?v=202612140112';
-import settings from './views/settings.js?v=202612140112';
-import { navHtml, bindNav } from './nav.js?v=202612140112';
-import { flapRow, flapDate, flapTime } from './flap.js?v=202612140112';
-import platform from './views/platform.js?v=202612140112';
-import students from './views/students.js?v=202612140112';
-import classes from './views/classes.js?v=202612140112';
-import attendance from './views/attendance.js?v=202612140112';
-import marks from './views/marks.js?v=202612140112';
-import reports from './views/reports.js?v=202612140112';
-import appraisal from './views/appraisal.js?v=202612140112';
-import fees from './views/fees.js?v=202612140112';
-import finance from './views/finance.js?v=202612140112';
-import payroll, { payslips } from './views/payroll.js?v=202612140112';
-import purchase from './views/purchase.js?v=202612140112';
-import mentoring from './views/mentoring.js?v=202612140112';
-import experts from './views/experts.js?v=202612140112';
-import approvals from './views/approvals.js?v=202612140112';
-import timetable from './views/timetable.js?v=202612140112';
-import admissions from './views/admissions.js?v=202612140112';
-import library from './views/library.js?v=202612140112';
-import recruitment from './views/recruitment.js?v=202612140112';
-import { canFin, canPay, seesMoney, has } from './money.js?v=202612140112';
-import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612140112';
-import documents from './views/documents.js?v=202612140112';
-import idcards from './views/idcards.js?v=202612140112';
-import roles from './views/roles.js?v=202612140112';
-import examcell from './views/examcell.js?v=202612140112';
-import tests from './views/tests.js?v=202612140112';
-import tasks from './views/tasks.js?v=202612140112';
-import helpdesk from './views/helpdesk.js?v=202612140112';
-import feedback from './views/feedback.js?v=202612140112';
-import certs from './views/certs.js?v=202612140112';
-import placement, { seesTP } from './views/placement.js?v=202612140112';
-import accred, { seesAcc } from './views/accred.js?v=202612140112';
-import obe from './views/obe.js?v=202612140112';
-import hrreports, { seesHR } from './views/hrreports.js?v=202612140112';
-import research from './views/research.js?v=202612140112';
-import naac from './views/naac.js?v=202612140112';
-import curriculum from './views/curriculum.js?v=202612140112';
-import surveys from './views/surveys.js?v=202612140112';
-import returns, { seesReturns } from './views/returns.js?v=202612140112';
-import { VIEWS as ADDV } from './addons.js?v=202612140112';
-import { ALWAYS } from './tabpick.js?v=202612140112';
-import { modOk, isSoon, soonPage } from './modpick.js?v=202612140112';
-import { myLinks } from './extlinks.js?v=202612140112';
-import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612140112';
+import { C, D, CFG, configured, auth, db, S, $, esc, toEmp, pseudoEmail, realEmail, loginKey, slug, errMsg, toast, bus, setting, lvlName, lvlOf, isManager, isApprover, isHod, isTeacher, isLead, missingRequired, REQUIRED, profilePct, today, entry, av, DEFAULT_SETTINGS, virtual } from './core.js?v=202612141013';
+import { shownAs } from './core.js?v=202612141013';
+import { startData, pubOf } from './data.js?v=202612141013';
+import { okLogo } from './logo.js?v=202612141013';
+import './cmdk.js?v=202612141013';
+import { resetInsights } from './insights.js?v=202612141013';
+import { fieldsHtml, readFields } from './views/profile.js?v=202612141013';
+import home from './views/home.js?v=202612141013';
+import daily, { bindRerender } from './views/daily.js?v=202612141013';
+import team from './views/team.js?v=202612141013';
+import profile from './views/profile.js?v=202612141013';
+import leave from './views/leave.js?v=202612141013';
+import notices from './views/notices.js?v=202612141013';
+import directory from './views/directory.js?v=202612141013';
+import people from './views/people.js?v=202612141013';
+import settings from './views/settings.js?v=202612141013';
+import { navHtml, bindNav } from './nav.js?v=202612141013';
+import { flapRow, flapDate, flapTime } from './flap.js?v=202612141013';
+import platform from './views/platform.js?v=202612141013';
+import students from './views/students.js?v=202612141013';
+import classes from './views/classes.js?v=202612141013';
+import attendance from './views/attendance.js?v=202612141013';
+import marks from './views/marks.js?v=202612141013';
+import reports from './views/reports.js?v=202612141013';
+import appraisal from './views/appraisal.js?v=202612141013';
+import fees from './views/fees.js?v=202612141013';
+import finance from './views/finance.js?v=202612141013';
+import payroll, { payslips } from './views/payroll.js?v=202612141013';
+import purchase from './views/purchase.js?v=202612141013';
+import mentoring from './views/mentoring.js?v=202612141013';
+import experts from './views/experts.js?v=202612141013';
+import approvals from './views/approvals.js?v=202612141013';
+import timetable from './views/timetable.js?v=202612141013';
+import admissions from './views/admissions.js?v=202612141013';
+import library from './views/library.js?v=202612141013';
+import recruitment from './views/recruitment.js?v=202612141013';
+import { canFin, canPay, seesMoney, has } from './money.js?v=202612141013';
+import onboarding, { canSeeAll as obSees } from './views/onboarding.js?v=202612141013';
+import documents from './views/documents.js?v=202612141013';
+import idcards from './views/idcards.js?v=202612141013';
+import roles from './views/roles.js?v=202612141013';
+import examcell from './views/examcell.js?v=202612141013';
+import tests from './views/tests.js?v=202612141013';
+import tasks from './views/tasks.js?v=202612141013';
+import helpdesk from './views/helpdesk.js?v=202612141013';
+import feedback from './views/feedback.js?v=202612141013';
+import certs from './views/certs.js?v=202612141013';
+import placement, { seesTP } from './views/placement.js?v=202612141013';
+import accred, { seesAcc } from './views/accred.js?v=202612141013';
+import obe from './views/obe.js?v=202612141013';
+import hrreports, { seesHR } from './views/hrreports.js?v=202612141013';
+import research from './views/research.js?v=202612141013';
+import naac from './views/naac.js?v=202612141013';
+import learn from './views/learn.js?v=202612141013';
+import mylearn, { resetMyLearn } from './views/mylearn.js?v=202612141013';
+import { mountAssistant, hideAssistant } from './assistant.js?v=202612141013';
+import curriculum from './views/curriculum.js?v=202612141013';
+import surveys from './views/surveys.js?v=202612141013';
+import returns, { seesReturns } from './views/returns.js?v=202612141013';
+import { VIEWS as ADDV } from './addons.js?v=202612141013';
+import { ALWAYS } from './tabpick.js?v=202612141013';
+import { modOk, isSoon, soonPage } from './modpick.js?v=202612141013';
+import { myLinks } from './extlinks.js?v=202612141013';
+import portal, { SNAV, SVIEWS, resetPortal } from './views/portal.js?v=202612141013';
 try { sessionStorage.removeItem('erpHeal'); } catch (_) {}
 
-const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal, mynotices: portal, myfeedback: portal, myhelp: helpdesk, mycerts: certs, helpdesk, feedback, certs, placement, myplace: placement, accred, obe, hrreports, research, naac, curriculum, surveys, returns, ...ADDV };
+const VIEWS = { home, daily, team, leave, notices, directory, profile, people, settings, platform, students, classes, attendance, marks, reports, appraisal, fees, finance, payroll, payslips, purchase, mentoring, experts, approvals, timetable, admissions, library, recruitment, onboarding, documents, idcards, roles, examcell, tests, tasks, my: portal, mycard: portal, mytests: portal, myexams: portal, myresults: portal, myfees: portal, mynotices: portal, myfeedback: portal, myhelp: helpdesk, mycerts: certs, helpdesk, feedback, certs, placement, myplace: placement, accred, obe, hrreports, research, naac, curriculum, surveys, returns, ...ADDV, learn, mynotes: mylearn, myassign: mylearn, mytt: mylearn, mylib: mylearn, mymentor: mylearn };
 // [key, label, icon, who]
 const NAV = [
   ['Every day'], ['home', 'Home', '⌂'], ['approvals', 'Approvals', '✔', 'lead'], ['daily', 'Daily activity', '✎', 'self'], ['tasks', 'Tasks', '☑'], ['helpdesk', 'Helpdesk', '?'], ['team', 'Team activity', '▦'], ['leave', 'Leave', '◷', 'self'], ['notices', 'Notices', '✉'], ['directory', 'Directory', '☰'],
-  ['Academics'], ['students', 'Students', '◎'], ['classes', 'Classes & subjects', '▤'], ['attendance', 'Attendance', '✓', 'teacher'], ['marks', 'Marks & exams', '✚', 'teacher'], ['obe', 'My courses · CO–PO', '◇', 'teacher'], ['curriculum', 'Curriculum & teaching plan', '▦', 'teacher'], ['vac', 'Value-added courses', '✚', 'ed:vac'], ['examcell', 'Exam cell', '✍', 'exam'], ['tests', 'Online tests', '⌨', 'teacher'], ['feedback', 'Student feedback', '☆', 'teacher'], ['timetable', 'Timetable', '▥'], ['mentoring', 'Mentor–mentee', '☍', 'teacher'], ['experts', 'Visiting experts', '✦'], ['reports', 'Reports', '❏'],
+  ['Academics'], ['students', 'Students', '◎'], ['classes', 'Classes & subjects', '▤'], ['attendance', 'Attendance', '✓', 'teacher'], ['marks', 'Marks & exams', '✚', 'teacher'], ['obe', 'My courses · CO–PO', '◇', 'teacher'], ['learn', 'Notes & assignments', '❐', 'teacher'], ['curriculum', 'Curriculum & teaching plan', '▦', 'teacher'], ['vac', 'Value-added courses', '✚', 'ed:vac'], ['examcell', 'Exam cell', '✍', 'exam'], ['tests', 'Online tests', '⌨', 'teacher'], ['feedback', 'Student feedback', '☆', 'teacher'], ['timetable', 'Timetable', '▥'], ['mentoring', 'Mentor–mentee', '☍', 'teacher'], ['experts', 'Visiting experts', '✦'], ['reports', 'Reports', '❏'],
   ['Careers'], ['placement', 'Training & Placement', '⚑', 'tp'],
   ['Student life'], ['activities', 'Student activities', '★'], ['support', 'Scholarships & support', '₹', 'ed:support'], ['alumni', 'Alumni', '◉', 'ed:alumni'],
   ['Quality'], ['accred', 'Accreditation · NBA & NIRF', '✪', 'acc'], ['research', 'Research & development', '✧'], ['naac', 'NAAC & AQAR', '✪', 'acc'], ['surveys', 'Stakeholder surveys', '☷', 'acc'], ['returns', 'Government returns', '▤', 'ret'],
@@ -87,6 +90,10 @@ const LIMITED = ['home', 'documents', 'profile', 'idcards', 'onboarding', 'notic
 const tabOk = k => !S.me || S.isSuper || isManager(S.me) || !Array.isArray(S.me.tabs) || ALWAYS.includes(k) || S.me.tabs.includes(k);
 const okKey = k => S.me && S.me.student ? okStu(k) : !SVIEWS.includes(k) && (!S.me || !S.me.limited || LIMITED.includes(k)) && tabOk(k) && (!S.cid || modOk(k));
 const okStu = k => SVIEWS.includes(k) && modOk(k);
+// For the help assistant: the pages this person can open, with their labels.
+S.canOpen = k => { const n = (S.me && S.me.student ? SNAV : NAV).find(x => x[0] === k); return !!n && n.length > 1 && allowed(n[3]) && okKey(k); };
+S.allPages = () => (S.me && S.me.student ? SNAV : NAV).filter(n => n.length > 1).map(n => [n[0], n[1]]);
+S.pageList = () => { const seen = new Set(); return (S.me && S.me.student ? SNAV : NAV).filter(n => n.length > 1 && !seen.has(n[0]) && seen.add(n[0]) && S.canOpen(n[0])).map(n => [n[0], n[1]]); };
 const SOON = ['Recruitment', 'Admissions', 'Timetable', 'Fees', 'Library', 'Payroll'];
 
 /* ---------- gates ---------- */
@@ -225,7 +232,7 @@ export function enterCollege(cid) {
 
 // Students: their own small portal (card, tests, exams, results, fees), nothing from the staff side.
 function enterStudent(cid) {
-  off(unsubCollege); off(S.unsub); resetPortal();
+  off(unsubCollege); off(S.unsub); resetPortal(); resetMyLearn(); hideAssistant();
   Object.assign(S, { cid, college: null, settings: null, me: null, profile: {}, staff: [], days: {}, leaves: [], notices: [], classes: [], mineLoaded: true });
   if (urlCid() !== cid) { try { history.replaceState(null, '', '?c=' + encodeURIComponent(cid) + location.hash); } catch (_) {} }
   unsubCollege.push(onSnapshot(doc(db, 'colleges', cid), sn => { S.college = sn.exists() ? { id: sn.id, ...sn.data() } : null; brand(); shellIfOpen(); }, () => {}));
@@ -397,6 +404,7 @@ for (const b of document.querySelectorAll('.outBtn')) b.addEventListener('click'
 /* ---------- shell ---------- */
 function shellIfOpen() { if (!$('#shell').hidden) shell(); }
 function shell() {
+  try { mountAssistant(); } catch (_) {}
   const me = S.me; if (!me) return;
   brand();
   const who = shownAs();

@@ -1,22 +1,22 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
-import { newsBanner, mountNews } from '../tpnews.js?v=202612140112';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612141013';
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612140112';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612140112';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612140112';
-import { myCard, myCardHtml } from './idcards.js?v=202612140112';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612140112';
-import { loadOffers } from '../cardkit.js?v=202612140112';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612140112';
-import { ticket, dd } from './examcell.js?v=202612140112';
-import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612140112';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612141013';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612141013';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612141013';
+import { myCard, myCardHtml } from './idcards.js?v=202612141013';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612141013';
+import { loadOffers } from '../cardkit.js?v=202612141013';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612141013';
+import { ticket, dd } from './examcell.js?v=202612141013';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612141013';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
 const loading = '<p class="mut">Loading…</p>';
-export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts', 'myplace'];
-export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['Careers'], ['myplace', 'Placements', '⚑'], ['More'], ['mycard', 'ID card', '▭'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['myhelp', 'Helpdesk', '?']];
+export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts', 'myplace', 'mynotes', 'myassign', 'mytt', 'mylib', 'mymentor'];
+export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['mytt', 'Timetable', '▦'], ['Learning'], ['mynotes', 'Notes & material', '❐'], ['myassign', 'Assignments', '✎'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['Results'], ['myresults', 'Results', '◎'], ['Careers'], ['myplace', 'Placements', '⚑'], ['More'], ['mycard', 'ID card', '▭'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['mylib', 'Library', '❒'], ['mymentor', 'My mentor', '◉'], ['myhelp', 'Helpdesk', '?']];
 const cls = () => classById(S.me.classId);
 
 export default {

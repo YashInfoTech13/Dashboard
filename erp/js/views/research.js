@@ -3,13 +3,13 @@
 // note when something is wrong, sees the whole college at a glance, asks people for missing entries, and prints a
 // report. Accreditation reads the same register for NBA Criterion 6 and NIRF Research (RP), so nothing is typed twice.
 import { addDoc, updateDoc, deleteDoc, setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, activeStaff, isTeacher } from '../core.js?v=202612140112';
-import { tabs, pill, empty, csv, printDoc, confirm2, rs, rr } from '../money.js?v=202612140112';
-import { prepare, openData } from '../files.js?v=202612140112';
-import { CAY, ayAdd, ayLabel } from '../accdata.js?v=202612140112';
-import { postNews } from '../tpnews.js?v=202612140112';
-import { askBox, askToggle } from '../askupdate.js?v=202612140112';
-import { seesRnd, FIELDS, TYPES, label, points, isPub, counts, withYears, loadRnd, STATE } from '../rnd.js?v=202612140112';
+import { C, D, S, esc, toast, errMsg, today, activeStaff, isTeacher } from '../core.js?v=202612141013';
+import { tabs, pill, empty, csv, printDoc, confirm2, rs, rr } from '../money.js?v=202612141013';
+import { prepare, openData } from '../files.js?v=202612141013';
+import { CAY, ayAdd, ayLabel } from '../accdata.js?v=202612141013';
+import { postNews } from '../tpnews.js?v=202612141013';
+import { askBox, askToggle } from '../askupdate.js?v=202612141013';
+import { seesRnd, FIELDS, TYPES, label, points, isPub, counts, withYears, loadRnd, STATE } from '../rnd.js?v=202612141013';
 export { seesRnd };
 
 let R = null, busy = false, key = '', tab = '', form = null, ret = '', ay = '', proof = null;

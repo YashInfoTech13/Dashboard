@@ -1,8 +1,8 @@
 // Public card page: what a phone shows after scanning an ID card's QR — the card, emergency details, offers,
 // and a button to that college's ERP sign-in. It reads with plain web requests (no Firebase library), so it opens
 // quickly on any phone browser. ?scan=1&c=<college> is the scan station; ?v=<code> checks a certificate.
-import { cardFront, cardStyles, KINDS, esc, cardName, showValid, maskPhone } from './cardface.js?v=202612140112';
-import { safeUrl } from './core.js?v=202612140112';
+import { cardFront, cardStyles, KINDS, esc, cardName, showValid, maskPhone } from './cardface.js?v=202612141013';
+import { safeUrl } from './core.js?v=202612141013';
 try { sessionStorage.removeItem('erpHeal'); } catch (_) {}
 
 const P = new URLSearchParams(location.search), app = document.getElementById('app');
@@ -65,7 +65,7 @@ async function station(cid) {
   const hist = [], res = document.getElementById('res'); let dir = 'in', rec = null;
   document.querySelectorAll('[data-dir]').forEach(b => b.addEventListener('click', () => { dir = b.dataset.dir; document.querySelectorAll('[data-dir]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }));
   // The gate log needs a signed-in account, so the Firebase library loads here only.
-  import('./core.js?v=202612140112').then(async core => {
+  import('./core.js?v=202612141013').then(async core => {
     const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'), fs = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     onAuthStateChanged(core.auth, u => {
       rec = u ? (x => fs.addDoc(fs.collection(core.db, 'colleges', cid, 'gatelog'), { ...x, by: u.uid })) : null;

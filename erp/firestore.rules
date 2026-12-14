@@ -258,7 +258,7 @@ service cloud.firestore {
       match /vendors/{id} { allow read: if isStaff(cid); allow write: if isBuy(cid) || isFin(cid); }
       match /assets/{id} { allow read: if isStaff(cid); allow create, update: if isBuy(cid); allow delete: if isManager(cid); }
       // ---------- Mentoring ----------
-      match /mentees/{sid} { allow read: if isStaff(cid); allow write: if academicLead(cid); }
+      match /mentees/{sid} { allow read: if isStaff(cid) || (stu(cid) && sid == mySid(cid)); allow write: if academicLead(cid); }
       match /meetings/{id} {
         allow read: if academicLead(cid) || perm(cid, 'iqac') || (signedIn() && resource.data.mentor == request.auth.uid);
         allow create: if isTeacher(cid) && request.resource.data.mentor == request.auth.uid;
@@ -269,7 +269,7 @@ service cloud.firestore {
       match /enquiries/{id} { allow read, create, update: if perm(cid, 'admissions') || isApprover(cid); allow delete: if isManager(cid); }
       match /books/{id} { allow read: if isStaff(cid); allow write: if perm(cid, 'library'); }
       match /loans/{id} {
-        allow read: if perm(cid, 'library') || (signedIn() && resource.data.whoId == request.auth.uid);
+        allow read: if perm(cid, 'library') || (signedIn() && resource.data.whoId == request.auth.uid) || (stu(cid) && resource.data.whoId == mySid(cid));
         allow create, update: if perm(cid, 'library'); allow delete: if false;
       }
       match /openings/{id} { allow read: if isStaff(cid); allow write: if perm(cid, 'hr') || isApprover(cid); }
@@ -393,7 +393,8 @@ service cloud.firestore {
             'prog:' + get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('program', '-'),
             'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
         allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.aud is list && request.resource.data.aud.size() <= 30
-          && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams') || perm(cid, 'iqac') || perm(cid, 'rnd') || isFin(cid) || isPay(cid) || isBuy(cid));
+          && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams') || perm(cid, 'iqac') || perm(cid, 'rnd') || isFin(cid) || isPay(cid) || isBuy(cid)
+          || (isTeacher(cid) && request.resource.data.aud.size() == 1 && request.resource.data.aud[0].matches('cls:.*')));
         allow delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
       }
 
@@ -455,6 +456,40 @@ service cloud.firestore {
           && request.resource.data.comment is string && request.resource.data.comment.size() <= 1000 && request.resource.data.who is string && request.resource.data.who.size() <= 80
           && get(/databases/$(database)/documents/colleges/$(cid)/surveys/$(request.resource.data.sid)).data.open == true;
         allow update, delete: if isManager(cid);
+      }
+
+      // ---------- Notes & assignments (add-on "learning") ----------
+      // Teachers share material and set assignments for a class; that class's students read them and hand in their own work.
+      match /material/{id} {
+        allow read: if addon(cid, 'learning') && (isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)));
+        allow create: if addon(cid, 'learning') && isTeacher(cid) && request.resource.data.faculty == request.auth.uid;
+        allow update, delete: if isTeacher(cid) && (resource.data.faculty == request.auth.uid || academicLead(cid));
+      }
+      match /assign/{id} {
+        allow read: if addon(cid, 'learning') && (isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)));
+        allow create: if addon(cid, 'learning') && isTeacher(cid) && request.resource.data.faculty == request.auth.uid;
+        allow update, delete: if isTeacher(cid) && (resource.data.faculty == request.auth.uid || academicLead(cid));
+      }
+      match /matfiles/{id} {
+        allow read: if addon(cid, 'learning') && (isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)));
+        allow create, update: if addon(cid, 'learning') && isTeacher(cid) && request.resource.data.by == request.auth.uid && request.resource.data.data.size() < 980000;
+        allow delete: if isTeacher(cid);
+      }
+      match /subs/{id} {
+        allow read: if addon(cid, 'learning') && (isTeacher(cid) || academicLead(cid) || (stu(cid) && resource.data.sid == mySid(cid)));
+        // A student hands in (or changes) their own work until it is graded; the id is "<assignment>_<student>".
+        allow create, update: if addon(cid, 'learning') && stu(cid) && request.resource.data.sid == mySid(cid) && id == request.resource.data.aid + '_' + mySid(cid)
+          && request.resource.data.classId == myClass(cid) && request.resource.data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['aid', 'sid', 'uid', 'name', 'roll', 'classId', 'text', 'file', 'at', 'late'])
+          && request.resource.data.text.size() <= 5000 && (resource == null || !('marks' in resource.data) || resource.data.marks == '');
+        allow update: if addon(cid, 'learning') && isTeacher(cid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['marks', 'fb', 'gradedAt', 'gradedBy']);
+        allow delete: if academicLead(cid);
+      }
+      match /subfiles/{id} {
+        allow read: if addon(cid, 'learning') && (isTeacher(cid) || academicLead(cid) || (stu(cid) && resource.data.sid == mySid(cid)));
+        allow create, update: if addon(cid, 'learning') && stu(cid) && request.resource.data.sid == mySid(cid) && id.matches('.*_' + mySid(cid))
+          && request.resource.data.data.size() < 980000;
+        allow delete: if academicLead(cid);
       }
 
       // ---------- Training & Placement ----------

@@ -1,11 +1,11 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612140112';
-import { ALWAYS } from './tabpick.js?v=202612140112';
+import { S, esc } from './core.js?v=202612141013';
+import { ALWAYS } from './tabpick.js?v=202612141013';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
-const STU = { mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home' };
+const STU = { mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home', mytt: 'timetable', mylib: 'library', mymentor: 'mentoring' };
 // Add-on modules: off for every college until the Yash main admin switches them on (colleges/{cid}.addons).
 export const ADDONS = {
   naac: ['NAAC & AQAR', 'Seven criteria, metrics with proof, AQAR print'], surveys: ['Stakeholder surveys', 'Exit, alumni, employer, parent feedback by link; feeds CO–PO'],
@@ -13,9 +13,10 @@ export const ADDONS = {
   alumni: ['Alumni', 'Records, meets, contributions'], support: ['Scholarships & student support', 'Scholarships, skill programmes, exams, higher studies'],
   fdp: ['Staff development', 'FDPs and workshops attended and organised'], committees: ['Committees & meetings', 'Members, minutes, action taken'],
   infra: ['Infrastructure & labs', 'Rooms, labs, ICT, maintenance'], green: ['Green campus & SDG', 'Environment, energy, gender equity, audits'],
-  returns: ['Government returns', 'AISHE / AICTE / UGC figures from the ERP']
+  returns: ['Government returns', 'AISHE / AICTE / UGC figures from the ERP'],
+  learning: ['Notes & assignments', 'Teachers share notes and set assignments; students download, hand in and see marks']
 };
-export const addonOf = k => (k === 'vac' ? 'curriculum' : k);
+export const addonOf = k => (k === 'vac' ? 'curriculum' : ['learn', 'mynotes', 'myassign'].includes(k) ? 'learning' : k);
 export const addonsOf = c => (c && Array.isArray(c.addons) ? c.addons : []);
 export const modsOf = c => (c && Array.isArray(c.mods) ? c.mods : null);
 export function modOk(k, c = S.college) {

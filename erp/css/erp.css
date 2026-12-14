@@ -829,3 +829,28 @@ table.obem select{min-width:58px;width:auto;min-height:34px;padding:4px 6px}tabl
 .svqr{display:flex;align-items:center;justify-content:center}.svqr svg{width:132px;height:132px;background:#fff;border-radius:10px;padding:6px;border:1px solid var(--line)}
 table.cpt input,table.cpt select{min-height:34px;padding:4px 8px}table.cpt input[name=pt]{min-width:200px}
 tr.sel td{background:light-dark(#eef3ff,#1c2540)}
+/* Notes, assignments and student learning pages */
+.mlist{display:grid;gap:10px}.mitem{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin:0}.mitem>div:first-child{flex:1;min-width:240px}.mitem h3{margin:6px 0 4px}.mitem.on{border-color:var(--teal)}
+.chips{flex-wrap:wrap;gap:6px}.chip{border-radius:999px;padding:6px 14px;min-height:36px;font-weight:600}.chip.on{background:var(--navy,#0F1E4A);color:#fff;border-color:transparent}
+.ttgrid td,.ttgrid th{text-align:center;min-width:110px}.ttgrid td:first-child{text-align:left;min-width:60px}
+.mentorc{display:flex;gap:16px;align-items:center}.mentorc .av{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;background:light-dark(#e6efff,#1f2b4d);color:light-dark(#1d4ed8,#a5c3ff);flex:none}
+/* Sahayak help assistant */
+.astbtn{position:fixed;right:22px;bottom:22px;z-index:60;width:58px;height:58px;border-radius:50%;border:0;padding:0;display:grid;place-items:center;font-size:24px;color:#fff;background:conic-gradient(from 200deg,#2F6FED,#7C3AED,#E0457B,#2F6FED);box-shadow:0 10px 28px rgba(47,111,237,.38);cursor:pointer}
+.astbtn span{display:grid;place-items:center;width:50px;height:50px;border-radius:50%;background:#0F1E4A}
+.astbtn:hover span{background:#162a63}.astbtn[aria-expanded=true] span{background:#2F6FED}
+.astpanel{position:fixed;right:22px;bottom:92px;z-index:61;width:min(400px,calc(100vw - 24px));height:min(560px,calc(100vh - 130px));display:flex;flex-direction:column;background:var(--card,#fff);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 60px rgba(15,30,74,.28);overflow:hidden}
+.astpanel[hidden]{display:none}
+.astpanel header{display:flex;align-items:center;gap:8px;padding:12px 14px;background:#0F1E4A;color:#fff}.astpanel header b{flex:1}
+.astpanel header select{width:auto;min-height:32px;padding:2px 8px;background:#1c2b5e;color:#fff;border-color:#2c3f7c}.astx{background:none;border:0;color:#fff;font-size:22px;min-height:32px;padding:0 6px}
+.astlog{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.astbot,.astme{max-width:88%;padding:10px 12px;border-radius:14px;font-size:14px;line-height:1.5}
+.astbot{background:light-dark(#F1F4FB,#1f2740);align-self:flex-start;border-bottom-left-radius:4px}.astbot p{margin:0}.astbot ol{margin:0;padding-left:20px}.astbot li{margin:2px 0}.astbot>.pri{margin-top:8px}
+.astme{background:#2F6FED;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.astchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.astchips button{border-radius:999px;padding:5px 11px;min-height:32px;font-size:13px;font-weight:600}
+.astin{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}.astin input{flex:1;min-width:0}
+.astmic{width:44px;flex:none;padding:0;border-radius:12px;font-size:18px}.astmic.on{background:#E0457B;color:#fff;border-color:#E0457B;animation:astpulse 1.2s ease-in-out infinite}
+@keyframes astpulse{50%{box-shadow:0 0 0 8px rgba(224,69,123,.18)}}
+.astvoice{padding:0 12px 10px;font-size:13px}
+@media (max-width:900px){.astbtn{bottom:calc(env(safe-area-inset-bottom) + 82px);right:14px;width:52px;height:52px}.astbtn span{width:44px;height:44px}.astpanel{right:12px;bottom:calc(env(safe-area-inset-bottom) + 142px);height:min(520px,calc(100vh - 200px))}}
+@media (prefers-reduced-motion:reduce){.astmic.on{animation:none}}
+@media print{.astbtn,.astpanel{display:none!important}}
