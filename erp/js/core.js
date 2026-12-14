@@ -137,7 +137,7 @@ export const appUrl = (cid = S.cid) => (setting('appUrl') || baseUrl()).replace(
 
 export const errMsg = e => ({
   'auth/invalid-credential': 'Wrong login or password.', 'auth/wrong-password': 'Wrong password.', 'auth/user-not-found': 'No account with that login.',
-  'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'auth/email-already-in-use': 'That email already has a login.',
+  'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'auth/password-does-not-meet-requirements': 'Your password is shorter than the new 8-character rule. Press “Forgot ID or password” below: a link comes to your email to set a new one.', 'auth/email-already-in-use': 'That email already has a login.',
   'auth/weak-password': 'Password must be at least 8 characters.', 'auth/invalid-email': 'That email address is not valid.',
   'auth/network-request-failed': 'No internet connection.', 'permission-denied': 'You do not have permission to do that.',
   'auth/operation-not-allowed': 'Email/Password sign-in is not turned on in Firebase.', 'auth/requires-recent-login': 'Please sign in again, then retry.'
