@@ -2,11 +2,11 @@
 // assignments with a due date; students of that class get a pop-up, download the material, submit their work, and see
 // marks and feedback. Data: material/{id} (+ matfiles/{id}), assign/{id} (+ matfiles/a_{id}), subs/{aid}_{sid} (+ subfiles/…).
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, getDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager } from '../core.js?v=202612141013';
-import { tabs, empty, csv, confirm2, pill, rr } from '../money.js?v=202612141013';
-import { prepare, openData } from '../files.js?v=202612141013';
-import { className } from '../academics.js?v=202612141013';
-import { postNews } from '../tpnews.js?v=202612141013';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager } from '../core.js?v=202612141014';
+import { tabs, empty, csv, confirm2, pill, rr } from '../money.js?v=202612141014';
+import { prepare, openData } from '../files.js?v=202612141014';
+import { className } from '../academics.js?v=202612141014';
+import { postNews } from '../tpnews.js?v=202612141014';
 
 const lead = () => S.isSuper || isManager(S.me) || isApprover(S.me) || isHod(S.me);
 const mySubs = () => (S.classes || []).flatMap(c => (c.subjects || []).filter(s => s.code && (s.faculty === S.uid || lead())).map(s => ({ c, s, k: `${c.id}|${s.code}` })));

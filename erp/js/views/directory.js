@@ -1,5 +1,5 @@
 // Directory — everyone at the institute, by level and department.
-import { S, esc, activeStaff, lvlOf, lvlName, LEVELS, av, showId, realEmail } from '../core.js?v=202612141013';
+import { S, esc, activeStaff, lvlOf, lvlName, LEVELS, av, showId, realEmail } from '../core.js?v=202612141014';
 
 const F = { q: '', dept: 'all', lvl: 'all' };
 export default {

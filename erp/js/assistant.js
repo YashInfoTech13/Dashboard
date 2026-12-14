@@ -1,8 +1,8 @@
 // Sahayak: the ERP's help assistant, by voice or typing, in English, Hindi and Marathi. It knows the person's role and
 // the pages they can open, explains common tasks step by step, and takes them to the right page. It runs entirely in
 // the browser (the browser's own speech recognition and voices); nothing is sent to an outside AI service.
-import { S, esc } from './core.js?v=202612141013';
-import { DESC } from './nav.js?v=202612141013';
+import { S, esc } from './core.js?v=202612141014';
+import { DESC } from './nav.js?v=202612141014';
 
 const LANGS = { en: ['English', 'en-IN'], hi: ['हिन्दी', 'hi-IN'], mr: ['मराठी', 'mr-IN'] };
 const T = {
@@ -49,7 +49,7 @@ try { lang = localStorage.getItem('asstLang') || (/^hi/.test(navigator.language)
 const L = () => T[lang] || T.en;
 const isStu = () => !!(S.me && S.me.student);
 const pages = () => (S.pageList ? S.pageList() : []);
-const label = k => (pages().find(p => p[0] === k) || [k, k])[1];
+const label = k => ((S.allPages ? S.allPages() : pages()).find(p => p[0] === k) || [k, k.charAt(0).toUpperCase() + k.slice(1)])[1];
 const can = k => (S.canOpen ? S.canOpen(k) : false);
 const allPages = () => (S.allPages ? S.allPages() : pages());
 const norm = s => ' ' + String(s || '').toLowerCase().replace(/[?.!,;:“”"'’()]/g, ' ').replace(/\s+/g, ' ') + ' ';
