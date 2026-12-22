@@ -4,10 +4,10 @@
 // milestone (link + note), get the mentor's feedback, marks and, for hackathons, the leaderboard.
 // Data: projects/{id} (teams, teamOf, scores, results inside), psubs/{pid}_{team}_{milestone}.
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, query, where, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff } from '../core.js?v=202612221951';
-import { tabs, empty, csv, confirm2, pill, printDoc, rr } from '../money.js?v=202612221951';
-import { className, classById } from '../academics.js?v=202612221951';
-import { postNews } from '../tpnews.js?v=202612221951';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff } from '../core.js?v=202612222039';
+import { tabs, empty, csv, confirm2, pill, printDoc, rr } from '../money.js?v=202612222039';
+import { className, classById } from '../academics.js?v=202612222039';
+import { postNews } from '../tpnews.js?v=202612222039';
 
 export const KINDS = ['Mini project', 'Major project', 'Capstone project', 'Hackathon', 'Internship project', 'Research project', 'Group assignment'];
 const RUBRIC = { Hackathon: [['innov', 'Innovation & idea', 25], ['tech', 'Technical build', 30], ['impact', 'Impact & usefulness', 20], ['demo', 'Demo & pitch', 15], ['team', 'Teamwork', 10]],
@@ -147,7 +147,7 @@ document.addEventListener('click', async e => {
     if (a === 'live') { const st = p.status === 'live' ? 'draft' : 'live'; await save(p, { status: st }, st === 'live' ? 'Published. Students of these classes get a pop-up.' : 'Hidden from students.');
       if (st === 'live') for (const id of p.classIds || []) await postNews({ kind: p.kind === 'Hackathon' ? 'hackathon' : 'class', title: `${p.kind}: ${p.title}`.slice(0, 120), text: `Teams, problems and milestones are in your login. Ends ${D0(p.end)}.`, link: '#myprojects', aud: ['cls:' + id] }); }
     if (a === 'results') { await save(p, { resultsOut: !p.resultsOut }, p.resultsOut ? 'Results hidden.' : 'Results published to students.');
-      if (p.resultsOut && p.kind === 'Hackathon') { const w = ranked(p)[0]; if (w) for (const id of p.classIds || []) await postNews({ kind: 'class', title: `Winner: ${w.t.name} · ${p.title}`.slice(0, 120), text: `${Object.values(w.t.names || {}).join(', ')}`.slice(0, 200), link: '#myprojects', aud: ['cls:' + id] }); } }
+      if (p.resultsOut && p.kind === 'Hackathon') { const w = ranked(p)[0]; if (w) for (const id of p.classIds || []) await postNews({ kind: 'result', title: `Winner: ${w.t.name} · ${p.title}`.slice(0, 120), text: `${Object.values(w.t.names || {}).join(', ')}`.slice(0, 200), link: '#myprojects', aud: ['cls:' + id] }); } }
     if (a === 'del') { if (!confirm2(b)) return; await deleteDoc(D('projects', p.id)); P = P.filter(q => q.id !== p.id); open = ''; toast('Deleted.'); rr(); }
     if (a === 'mcsv') csv(`${p.title} marks.csv`, [['Team', 'Members', 'Problem', ...rub(p).map(r => `${r[1]} (/${r[2]})`), 'Total', 'Rank', 'Feedback'], ...(p.teams || []).map(t => { const sc = (p.scores || {})[t.id] || {}, pos = ranked(p).findIndex(z => z.t.id === t.id); return [t.name, Object.values(t.names || {}).join('; '), t.problem || '', ...rub(p).map(([k]) => (sc.r || {})[k] ?? ''), sc.r ? total(p, sc) : '', pos >= 0 ? pos + 1 : '', sc.fb || '']; })]);
     if (a === 'cert') { const rk = ranked(p); printDoc('Certificates', (p.teams || []).flatMap(t => (t.members || []).map(sid => { const pos = rk.findIndex(z => z.t.id === t.id); return `<div style="border:6px double #0F1E4A;padding:40px;text-align:center;margin-bottom:20px;break-after:page"><h1 style="margin:0">Certificate of ${pos >= 0 && pos < 3 && p.kind === 'Hackathon' ? ['Winning', 'Excellence (1st runner-up)', 'Merit (2nd runner-up)'][pos] : 'Participation'}</h1><p style="font-size:18px">This is to certify that <b>${esc((t.names || {})[sid] || '')}</b> of ${esc(t.name)} took part in <b>${esc(p.title)}</b> (${esc(p.kind)})${t.problem ? `, working on “${esc(t.problem)}”` : ''}, ${D0(p.start)} – ${D0(p.end)}.</p><div class="sig"><div>Mentor</div><div>Head of Institution</div></div></div>`; })).join('')); }

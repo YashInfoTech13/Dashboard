@@ -1,12 +1,12 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612221951';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612221951';
-import { createCollegeDocs } from '../main.js?v=202612221951';
-import { readLogo, logoImg, fitImage } from '../logo.js?v=202612221951';
-import { offerForm, readOffer } from './idcards.js?v=202612221951';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612221951';
-import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon, addonField, readAddons } from '../modpick.js?v=202612221951';
+import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612222039';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612222039';
+import { createCollegeDocs } from '../main.js?v=202612222039';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612222039';
+import { offerForm, readOffer } from './idcards.js?v=202612222039';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612222039';
+import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon, addonField, readAddons } from '../modpick.js?v=202612222039';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {

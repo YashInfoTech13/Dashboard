@@ -1,9 +1,9 @@
 // Security log: every change to access (accounts, roles, levels, modules, main admins) is written once to /audit and
 // can never be edited or deleted. Main admins read all of it; a college admin reads their own college's entries.
 import { doc, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S } from './core.js?v=202612221951';
+import { db, S } from './core.js?v=202612222039';
 import { getDocs, query, where, orderBy, limit } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { esc } from './core.js?v=202612221951';
+import { esc } from './core.js?v=202612222039';
 export const auditRec = (act, target = '', detail = '', cid = S.cid || '') => ({ cid, by: S.uid, byName: (S.me && S.me.name) || '', act: String(act).slice(0, 60), target: String(target).slice(0, 120), detail: String(detail).slice(0, 400), at: Date.now() });
 // Add the entry to a batch that is about to be committed (so the change and its log entry land together).
 // Written on its own (not inside the change's batch), so a missing log rule can never block the change itself.

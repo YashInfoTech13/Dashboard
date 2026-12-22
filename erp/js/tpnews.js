@@ -4,11 +4,11 @@
 // all · staff · students · lvl:<level> · dept:<department> · cls:<classId> · prog:<program> · year:<year>.
 // The security rules let a person read a post only when one of their own tags is on it.
 import { getDocs, query, where, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, esc } from './core.js?v=202612221951';
-import { classById } from './academics.js?v=202612221951';
+import { C, S, esc } from './core.js?v=202612222039';
+import { classById } from './academics.js?v=202612222039';
 
 let news = null, key = '', idx = 0, timer = null, shown = '';
-const kinds = { notice: ['Announcement', '#0F1E4A'], event: ['Event', '#D98A00'], drive: ['New opening', '#2D6BFF'], internship: ['Internship', '#0E9F8E'], hackathon: ['Hackathon', '#8A4DFF'], training: ['Training', '#D98A00'], offer: ['Placed', '#E0457B'], result: ['Winner', '#E0457B'], ask: ['Action needed', '#C2410C'], research: ['Research', '#6D28D9'], budget: ['Budget alert', '#B91C1C'] };
+const kinds = { notice: ['Announcement', '#0F1E4A'], event: ['Event', '#D98A00'], drive: ['New opening', '#2D6BFF'], internship: ['Internship', '#0E9F8E'], hackathon: ['Hackathon', '#8A4DFF'], training: ['Training', '#D98A00'], offer: ['Placed', '#E0457B'], result: ['Winner', '#E0457B'], ask: ['Action needed', '#C2410C'], research: ['Research', '#6D28D9'], budget: ['Budget alert', '#B91C1C'], class: ['Class update', '#0B6E70'] };
 // The tags that describe the signed-in person (must match the rules).
 export function myTags() {
   const me = S.me || {};

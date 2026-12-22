@@ -1,8 +1,8 @@
 // Finance: the college's money in and out for a financial year (April–March), budget vs actual, expense approval, day book.
 import { getDocs, getDoc, query, where, setDoc, updateDoc, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, isApprover, fmt, setting, activeStaff } from '../core.js?v=202612221951';
-import { spentOf, levelOf, forecast, warnPct, budgetWatch } from '../budgetwatch.js?v=202612221951';
-import { rs, num, fyOf, fyRange, monthName, INCOME_HEADS, EXPENSE_HEADS, MODES, postVoucher, nextNo, stamp, tabs, pill, empty, csv, printDoc, confirm2, canFin, seesMoney, rr } from '../money.js?v=202612221951';
+import { C, D, S, esc, today, toast, errMsg, isApprover, fmt, setting, activeStaff } from '../core.js?v=202612222039';
+import { spentOf, levelOf, forecast, warnPct, budgetWatch } from '../budgetwatch.js?v=202612222039';
+import { rs, num, fyOf, fyRange, monthName, INCOME_HEADS, EXPENSE_HEADS, MODES, postVoucher, nextNo, stamp, tabs, pill, empty, csv, printDoc, confirm2, canFin, seesMoney, rr } from '../money.js?v=202612222039';
 
 let newLines = [], tab = 'overview', fy = '', V = null, budget = null, adding = '', fType = '', fHead = '', fMonth = '', loadingFy = '';
 export const approveAbove = () => +setting('expenseApproveAbove') || 25000;

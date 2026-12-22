@@ -1,10 +1,10 @@
 // People & accounts — managers open, edit, promote and close accounts. New staff get a welcome email with a one-time password.
 import { doc, writeBatch, collection, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { auditIn, audit } from '../audit.js?v=202612221951';
+import { auditIn, audit } from '../audit.js?v=202612222039';
 import { sendPasswordResetEmail } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { PERMS } from '../money.js?v=202612221951';
-import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, nextEmpId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612221951';
-import { pubOf } from '../data.js?v=202612221951';
+import { PERMS } from '../money.js?v=202612222039';
+import { C, D, loginKey, db, auth, S, esc, LEVELS, lvlOf, lvlName, lvlShort, isManager, setting, av, showId, nextEmpId, toEmp, genPw, createLogin, loginFor, toast, errMsg, fmt, appUrl, DOMAIN, pseudoEmail, realEmail } from '../core.js?v=202612222039';
+import { pubOf } from '../data.js?v=202612222039';
 
 let panel = '', credsHtml = '', F = { q: '', show: 'active' };
 const authEmailOf = s => s.authEmail || (realEmail(s) && !s.legacy ? s.email : pseudoEmail(s.emp));
