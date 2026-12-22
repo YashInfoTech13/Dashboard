@@ -1,10 +1,12 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
-import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612141025';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612141025';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612141025';
-import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612141025';
+import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { postNews } from '../tpnews.js?v=202612221744';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612221744';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612221744';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612221744';
+import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612221744';
+import { REL, ST, roomName, dutyRows, doneBy, loadIns, checkedIn, suggest, myDuties, dutyLine, loadExams, loadMyIns, dutyStats, startOf, hm, reportMins, resetDuty } from '../examduty.js?v=202612221744';
 
 export const canExam = () => has('exams') || isApprover(S.me);
 // Exam DivyaDrishti links follow each college: <exam server>/<college's exam code>. The server is set once for the network
@@ -15,7 +17,9 @@ export const ddFor = (c, net) => { const base = ((net && net.examBase) || DD_DEF
 export const dd = () => { if (!NET) loadNet().then(() => rr()); const own = setting('divya') || {}; return { ...ddFor({ id: S.cid, ...(S.college || {}) }, NET), ...(own.exam ? own : {}) }; };
 const sessions = () => setting('examSessions') || ['Morning 10:00–13:00', 'Afternoon 14:00–17:00'];
 let tab = '', list = null, cur = '', form = false, students = {}, imp = null;
-async function load() { try { const sn = await getDocs(C('examsched')); list = sn.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (b.at || 0) - (a.at || 0)); if (!cur && list[0]) cur = list[0].id; } catch (x) { list = list || []; toast(errMsg(x), true); } rr(); }
+async function load() { try { resetDuty(); list = (await loadExams(true)).slice().sort((a, b) => (b.at || 0) - (a.at || 0)); if (!cur && list[0]) cur = list[0].id; await (canExam() ? loadIns() : loadMyIns()); } catch (x) { list = list || []; toast(errMsg(x), true); } rr(); }
+let chart = { date: '', st: '' }, fscope = 'all';
+window.addEventListener('click', e => { const a = e.target.closest('[data-exgo]'); if (a) tab = a.dataset.exgo; }, true);
 async function roll(ids) { for (const id of ids) if (!students[id]) students[id] = await studentsOf(id); }
 const ex = () => (list || []).find(x => x.id === cur);
 const pKey = p => `${p.date}|${p.session}`;
@@ -23,16 +27,17 @@ const pKey = p => `${p.date}|${p.session}`;
 export default {
   render(el) {
     const T = [];
-    if (canExam()) T.push(['sched', 'Schedule'], ['seat', 'Seating'], ['hall', 'Hall tickets'], ['duty', 'Invigilation']);
-    T.push(['online', 'Online exams · DivyaDrishti'], ['import', 'Import marks']);
+    if (canExam()) T.push(['sched', 'Schedule'], ['seat', 'Seating'], ['hall', 'Hall tickets'], ['duty', 'Duty allocation'], ['chart', 'Duty chart'], ['fac', 'Faculty duties']);
+    const md = myDuties(), up = md.filter(r => r.date >= today()).length;
+    T.push(['mine', `My exam duties${up ? ` <b class="nb">${up}</b>` : ''}`], ['online', 'Online exams · DivyaDrishti'], ['import', 'Import marks']);
     if (canExam()) T.push(['publish', 'Results to students']);
     if (!T.some(t => t[0] === tab)) tab = T[0][0];
     if (list === null) { list = []; load(); }
     const e = ex();
-    const pick = ['sched', 'seat', 'hall', 'duty'].includes(tab) ? `<div class="ctl card"><div><label for="exPick">Exam</label><select id="exPick">${list.map(x => `<option value="${x.id}"${x.id === cur ? ' selected' : ''}>${esc(x.name)}${x.status === 'published' ? ' · published' : ' · draft'}</option>`).join('') || '<option value="">No exams yet</option>'}</select></div>${canExam() ? '<div style="flex:0 0 auto;align-self:end"><button class="pri" data-ex="new">+ New exam</button></div>' : ''}</div>` : '';
+    const pick = ['sched', 'seat', 'hall', 'duty', 'chart'].includes(tab) ? `<div class="ctl card"><div><label for="exPick">Exam</label><select id="exPick">${list.map(x => `<option value="${x.id}"${x.id === cur ? ' selected' : ''}>${esc(x.name)}${x.status === 'published' ? ' · published' : ' · draft'}</option>`).join('') || '<option value="">No exams yet</option>'}</select></div>${canExam() ? '<div style="flex:0 0 auto;align-self:end"><button class="pri" data-ex="new">+ New exam</button></div>' : ''}</div>` : '';
     el.innerHTML = `<div class="vhead"><div><h1>Exam cell</h1><p class="mut">Offline exams end to end, online exams and paper checking on Exam DivyaDrishti, and results back to every student.</p></div></div>${tabs(T, tab, 'data-ext')}
       ${form ? newForm() : ''}${pick}
-      ${tab === 'online' ? online() : tab === 'import' ? importView() : tab === 'publish' ? publishView() : !e ? empty('No exam set up yet. Create one: choose the exam and the classes, then set the date of each paper.') : tab === 'sched' ? sched(e) : tab === 'seat' ? seating(e) : tab === 'hall' ? hall(e) : duty(e)}`;
+      ${tab === 'mine' ? mineView(md) : tab === 'fac' ? facView() : tab === 'online' ? online() : tab === 'import' ? importView() : tab === 'publish' ? publishView() : !e ? empty('No exam set up yet. Create one: choose the exam and the classes, then set the date of each paper.') : tab === 'sched' ? sched(e) : tab === 'seat' ? seating(e) : tab === 'hall' ? hall(e) : tab === 'chart' ? chartView(e) : duty(e)}`;
   }
 };
 function newForm() {
@@ -63,12 +68,56 @@ function hall(e) {
   return `<div class="card"><h2 style="margin-top:0">Hall tickets</h2><p class="sm mut">Each ticket carries the student’s photo, papers, dates, seat and a QR that proves it is genuine. Students also see and print their own from their login once the exam is published.</p>
     ${(e.classIds || []).map(id => `<div class="row" style="justify-content:space-between;border-top:1px solid var(--line);padding:8px 0"><span>${esc(className(classById(id)))}</span><button data-ex="ht:${id}">Print hall tickets</button></div>`).join('')}</div>`;
 }
+const onLeave = (uid, date) => (S.leaves || []).some(l => l.uid === uid && l.status === 'approved' && l.from <= date && l.to >= date);
+const dutyStaff = () => { const all = activeStaff(); return [...all.filter(s => isTeacher(s)), ...all.filter(s => !isTeacher(s))]; };
 function duty(e) {
-  const slots = [...new Set((e.papers || []).filter(p => p.date).map(pKey))].sort(), rooms = e.rooms || [], d = e.duty || {}, t = activeStaff().filter(s => isTeacher(s));
-  if (!slots.length || !rooms.length) return empty('Set paper dates and rooms first.');
-  return `<form id="exDuty" class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Invigilation</h2><div class="row"><button type="button" data-ex="autoduty">Auto-assign fairly</button><button type="button" data-ex="dutyprint">Print duty chart</button></div></div>
-    <div class="scroll"><table class="mini"><thead><tr><th>Date · session</th>${rooms.map(r => `<th>${esc(r.n)}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => { const [dt, ss] = sl.split('|'); return `<tr><td><b>${fmt(dt, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span class="sm mut" style="display:block">${esc(ss)}</span></td>${rooms.map(r => `<td><select name="${esc(sl + '|' + r.n)}"><option value="">—</option>${t.map(s => `<option value="${s.id}"${d[sl + '|' + r.n] === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
-    <div class="save"><button class="pri">Save duties</button></div></form>`;
+  const slots = [...new Set((e.papers || []).filter(p => p.date).map(pKey))].sort(), rooms = [...(e.rooms || []).map(r => r.n), REL], d = e.duty || {}, t = dutyStaff();
+  if (!slots.length || !(e.rooms || []).length) return empty('Set paper dates and rooms first.');
+  const opt = (sl, sel) => { const date = sl.split('|')[0]; return `<option value="">—</option><optgroup label="Teaching">${t.filter(s => isTeacher(s)).map(s => `<option value="${s.id}"${sel === s.id ? ' selected' : ''}>${esc(s.name)}${onLeave(s.id, date) ? ' (on leave)' : ''}</option>`).join('')}</optgroup><optgroup label="Non-teaching">${t.filter(s => !isTeacher(s)).map(s => `<option value="${s.id}"${sel === s.id ? ' selected' : ''}>${esc(s.name)}${onLeave(s.id, date) ? ' (on leave)' : ''}</option>`).join('')}</optgroup>`; };
+  const n = Object.values(d).filter(Boolean).length, need = slots.length * (e.rooms || []).length;
+  return `<form id="exDuty" class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Duty allocation</h2><p class="sm mut" style="margin:2px 0 0">${n - Object.keys(d).filter(k => k.endsWith('|' + REL) && d[k]).length} of ${need} rooms covered. Saving tells each person: it appears in their login under <b>My exam duties</b> and on their Home, with a pop-up and an email.</p></div><div class="row"><button type="button" data-ex="autoduty">Auto-assign fairly</button><button type="button" data-ex="dutyprint">Print duty chart</button></div></div>
+    <div class="scroll"><table class="mini"><thead><tr><th>Date · session</th>${rooms.map(r => `<th>${esc(roomName(r))}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => { const [dt, ss] = sl.split('|'); return `<tr><td><b>${fmt(dt, { weekday: 'short', day: 'numeric', month: 'short' })}</b><span class="sm mut" style="display:block">${esc(ss)}</span></td>${rooms.map(r => `<td><select name="${esc(sl + '|' + r)}">${opt(sl, d[sl + '|' + r])}</select></td>`).join('')}</tr>`; }).join('')}</tbody></table></div>
+    <p class="sm mut">Auto-assign skips anyone on approved leave that day, never gives one person two rooms in a session, and evens out duties across every exam this year.</p>
+    <div class="save"><button class="pri">Save and notify staff</button></div></form>`;
+}
+// Duty chart: the exam in-charge marks each invigilator as they report.
+function chartView(e) {
+  const rows = dutyRows(e), dates = [...new Set(rows.map(r => r.date))].sort();
+  if (!rows.length) return empty('No duties allotted yet. Allot them under Duty allocation.');
+  if (!chart.date || (chart.date !== '*' && !dates.includes(chart.date))) chart.date = dates.includes(today()) ? today() : dates.find(d => d >= today()) || dates[dates.length - 1];
+  const R = rows.filter(r => (chart.date === '*' || r.date === chart.date) && (!chart.st || (chart.st === 'open' ? !(r.att && r.att.st) : r.att && r.att.st === chart.st)))
+    .sort((a, b) => (a.date + hm(startOf(a.session))).localeCompare(b.date + hm(startOf(b.session))) || a.room.localeCompare(b.room));
+  const all = rows.filter(r => chart.date === '*' || r.date === chart.date), c = k => all.filter(r => k === 'open' ? !(r.att && r.att.st) : r.att && r.att.st === k).length, pc = k => all.length ? Math.round(c(k) / all.length * 100) + '%' : '';
+  const sug = all.filter(r => !(r.att && r.att.st) && checkedIn(e.id, r.key, doneBy(r))).length;
+  return `<div class="kpis k5"><div><span class="mut sm">Duties</span><b>${all.length}</b></div><div><span class="mut sm">Not marked</span><b>${c('open')}</b></div><div><span class="mut sm">On time</span><b>${c('ontime')}</b><small>${pc('ontime')}</small></div><div><span class="mut sm">Late</span><b class="${c('late') ? 'warn' : ''}">${c('late')}</b><small>${pc('late')}</small></div><div><span class="mut sm">Absent</span><b class="${c('absent') ? 'bad' : ''}">${c('absent')}</b><small>${pc('absent')}</small></div></div>
+    <div class="ctl card"><div><label for="chDate">Day</label><select id="chDate"><option value="*"${chart.date === '*' ? ' selected' : ''}>Every day</option>${dates.map(d => `<option value="${d}"${chart.date === d ? ' selected' : ''}>${fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}${d === today() ? ' · today' : ''}</option>`).join('')}</select></div>
+      <div><label for="chSt">Status</label><select id="chSt">${[['', 'Every status'], ['open', 'Not marked'], ...Object.entries(ST).map(([k, v]) => [k, v[0]])].map(([k, l]) => `<option value="${k}"${chart.st === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div style="flex:0 0 auto;align-self:end" class="row">${sug ? `<button class="pri" data-ex="fromin">Mark ${sug} from check-ins</button>` : ''}<button data-ex="chcsv">Export</button><button data-ex="chprint">Print</button></div></div>
+    <p class="sm mut">Report by ${reportMins()} minutes before the paper counts as on time. Staff tap “I have reported” in their own login; their time shows here and you confirm with one click. Send a replacement and the duty counts for the person who did it.</p>
+    <div class="scroll"><table class="staff dutyt"><thead><tr><th>Date · session</th><th>Room</th><th>Allotted to</th><th>Reported</th><th>Status</th><th>Replacement</th></tr></thead><tbody>
+    ${R.map(r => { const who = doneBy(r), at = checkedIn(e.id, r.key, who), sg = suggest(r.key, at), st = r.att && r.att.st;
+      return `<tr><td><b>${fmt(r.date, { day: 'numeric', month: 'short' })}</b> <span class="sm mut">${esc(r.session)}</span></td><td>${esc(roomName(r.room))}</td><td>${esc(nameOf(r.uid))}</td>
+      <td class="sm">${at ? new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) + (sg && !st ? ` <span class="mut">→ ${ST[sg][0].toLowerCase()}</span>` : '') : '<span class="mut">—</span>'}</td>
+      <td><div class="segs" role="group" aria-label="Status">${Object.entries(ST).map(([k, [l]]) => `<button type="button" class="seg ${k}${st === k ? ' on' : ''}" data-dst="${esc(r.key)}|${k}" aria-pressed="${st === k}">${l}</button>`).join('')}</div></td>
+      <td><select data-dsub="${esc(r.key)}" aria-label="Replacement"><option value="">—</option>${dutyStaff().filter(s => s.id !== r.uid).map(s => `<option value="${s.id}"${r.att && r.att.sub === s.id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></td></tr>`; }).join('') || '<tr><td colspan="6" class="mut">Nothing matches.</td></tr>'}</tbody></table></div>`;
+}
+const nameOf = id => (S.staff.find(s => s.id === id) || {}).name || '—';
+function facRows() {
+  const exams = fscope === 'all' ? (list || []) : (list || []).filter(x => x.id === cur);
+  return dutyStaff().map(s => ({ s, ...dutyStats(s.id, exams) })).filter(x => x.allotted || x.covered);
+}
+function facView() {
+  const R = facRows().sort((a, b) => b.allotted + b.covered - a.allotted - a.covered);
+  return `<div class="ctl card"><div><label for="fcScope">Exams</label><select id="fcScope"><option value="all"${fscope === 'all' ? ' selected' : ''}>Every exam</option>${(list || []).map(x => `<option value="${x.id}"${fscope !== 'all' && cur === x.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div><div style="flex:0 0 auto;align-self:end" class="row"><button data-ex="fccsv">Export</button><button data-ex="fcprint">Print report</button></div></div>
+    ${R.length ? `<div class="scroll"><table class="staff"><thead><tr><th>Name</th><th>Department</th><th class="n">Allotted</th><th class="n">Covered for others</th><th class="n">On time</th><th class="n">Late</th><th class="n">Absent</th><th class="n">Not marked</th><th class="n">Replaced</th><th class="n">Reliability</th></tr></thead><tbody>
+    ${R.map(x => { const done = x.ontime + x.late, base = done + x.absent; return `<tr><td>${esc(x.s.name)}</td><td>${esc(x.s.dept || '')}</td><td class="n">${x.allotted}</td><td class="n">${x.covered}</td><td class="n">${x.ontime}</td><td class="n">${x.late}</td><td class="n${x.absent ? ' bad' : ''}">${x.absent}</td><td class="n">${x.open}</td><td class="n">${x.replaced}</td><td class="n"><b>${base ? Math.round((x.ontime + x.late * 0.5) / base * 100) + '%' : '—'}</b></td></tr>`; }).join('')}</tbody></table></div>
+    <p class="sm mut">Reliability = on time counts full, late half, absent none. These figures go into each person’s performance appraisal automatically.</p>` : empty('No duties allotted yet.')}`;
+}
+function mineView(md) {
+  const up = md.filter(r => r.date >= today()), past = md.filter(r => r.date < today()).reverse(), s = dutyStats(S.uid);
+  return `<div class="kpis k4"><div><span class="mut sm">Upcoming</span><b>${up.length}</b></div><div><span class="mut sm">Done on time</span><b>${s.ontime}</b></div><div><span class="mut sm">Late</span><b>${s.late}</b></div><div><span class="mut sm">Absent</span><b class="${s.absent ? 'bad' : ''}">${s.absent}</b></div></div>
+    <div class="card"><h2 style="margin-top:0">Coming up</h2>${up.length ? `<ul class="dutyl">${up.map(r => dutyLine(r)).join('')}</ul>` : '<p class="mut">No exam duties allotted to you.</p>'}<p class="sm mut">On the day, tap <b>I have reported</b> when you reach the room (opens two hours before the paper). Report ${reportMins()} minutes early to be marked on time.</p></div>
+    ${past.length ? `<div class="card"><h2 style="margin-top:0">Done</h2><ul class="dutyl">${past.slice(0, 40).map(r => dutyLine(r, false)).join('')}</ul></div>` : ''}`;
 }
 function online() {
   const L = dd(), mgr = isManager(S.me);
@@ -126,12 +175,20 @@ async function readSheet(file) {
 
 document.addEventListener('change', e => {
   if (S.view !== 'examcell') return;
-  if (e.target.id === 'exPick') { cur = e.target.value; rr(); }
+  if (e.target.id === 'exPick') { cur = e.target.value; chart.date = ''; rr(); }
+  if (e.target.id === 'chDate') { chart.date = e.target.value; rr(); }
+  if (e.target.id === 'chSt') { chart.st = e.target.value; rr(); }
+  if (e.target.id === 'fcScope') { if (e.target.value === 'all') fscope = 'all'; else { fscope = 'one'; cur = e.target.value; } rr(); }
+  if (e.target.dataset.dsub !== undefined) { const ev = ex(), k = e.target.dataset.dsub, att = { ...(ev.att || {}) }; att[k] = { ...(att[k] || {}), sub: e.target.value, at: Date.now(), by: S.uid }; if (!e.target.value) delete att[k].sub; updateDoc(D('examsched', ev.id), { att }).then(() => { ev.att = att; toast(e.target.value ? 'Replacement saved. The duty counts for them.' : 'Replacement removed.'); rr(); }).catch(x => toast(errMsg(x), true)); }
   if (e.target.form && e.target.form.id === 'exImp' && e.target.name === 'cls') { const sub = e.target.form.sub, c = classById(e.target.value); sub.innerHTML = (c?.subjects || []).map(s => `<option value="${esc(s.code)}">${esc(s.code)} · ${esc(s.name)}</option>`).join(''); }
 });
 document.addEventListener('click', async e => {
   if (S.view !== 'examcell') return;
   const t = e.target.closest('[data-ext]'); if (t) { tab = t.dataset.ext; rr(); return; }
+  const sb = e.target.closest('[data-dst]');
+  if (sb) { const ev = ex(), v = sb.dataset.dst, i = v.lastIndexOf('|'), k = v.slice(0, i), st = v.slice(i + 1), att = { ...(ev.att || {}) }, cur0 = att[k] || {};
+    att[k] = cur0.st === st ? { ...cur0, st: '' } : { ...cur0, st, at: Date.now(), by: S.uid }; if (!att[k].st) delete att[k].st;
+    try { await updateDoc(D('examsched', ev.id), { att }); ev.att = att; rr(); } catch (x) { toast(errMsg(x), true); } return; }
   const b = e.target.closest('button[data-ex]'); if (!b) return; const [a, x] = b.dataset.ex.split(':'), ev = ex();
   try {
     if (a === 'new') { form = !form; rr(); }
@@ -141,12 +198,19 @@ document.addEventListener('click', async e => {
     if (a === 'seatprint') printDoc('Room charts', (ev.rooms || []).map(r => { const ss = Object.values(ev.seats).filter(v => v.r === r.n).sort((p, q) => p.s - q.s); return `<h2>${esc(ev.name)} · ${esc(r.n)}</h2><table><thead><tr><th>Seat</th><th>Roll</th><th>Name</th><th>Class</th><th>Sign</th></tr></thead><tbody>${ss.map(v => `<tr><td>${v.s}</td><td>${esc(v.roll)}</td><td>${esc(v.name)}</td><td>${esc(className(classById(v.c)))}</td><td></td></tr>`).join('')}</tbody></table><div style="break-after:page"></div>`; }).join(''));
     if (a === 'seatlist') printDoc('Seat list', (ev.classIds || []).map(id => `<h2>${esc(className(classById(id)))}</h2><table><thead><tr><th>Roll</th><th>Name</th><th>Room</th><th>Seat</th></tr></thead><tbody>${Object.values(ev.seats).filter(v => v.c === id).sort((p, q) => String(p.roll).localeCompare(String(q.roll), undefined, { numeric: true })).map(v => `<tr><td>${esc(v.roll)}</td><td>${esc(v.name)}</td><td>${esc(v.r)}</td><td>${v.s}</td></tr>`).join('')}</tbody></table>`).join(''));
     if (a === 'autoduty') {
-      const f = document.getElementById('exDuty'), t = activeStaff().filter(s => isTeacher(s)), load = {}; t.forEach(s => { load[s.id] = 0; });
-      const slots = [...new Set((ev.papers || []).filter(p => p.date).map(pKey))].sort();
-      for (const sl of slots) { const used = new Set(); for (const r of ev.rooms || []) { const pick = t.filter(s => !used.has(s.id)).sort((p, q) => load[p.id] - load[q.id] || Math.random() - .5)[0]; if (!pick) break; used.add(pick.id); load[pick.id]++; const sel = f.querySelector(`select[name="${CSS.escape(sl + '|' + r.n)}"]`); if (sel) sel.value = pick.id; } }
-      toast('Filled in fairly: nobody twice in one session. Check, then save.');
+      const f = document.getElementById('exDuty'), t = dutyStaff().filter(s => isTeacher(s)), load = {}; t.forEach(s => { load[s.id] = 0; });
+      for (const o of list || []) if (o.id !== ev.id) for (const r of dutyRows(o)) if (load[r.uid] !== undefined) load[r.uid]++;
+      const slots = [...new Set((ev.papers || []).filter(p => p.date).map(pKey))].sort(); let short = 0;
+      for (const sl of slots) { const used = new Set(), date = sl.split('|')[0]; for (const r of [...(ev.rooms || []).map(x => x.n), REL]) { const pick = t.filter(s => !used.has(s.id) && !onLeave(s.id, date)).sort((p, q) => load[p.id] - load[q.id] || Math.random() - .5)[0]; const sel = f.querySelector(`select[name="${CSS.escape(sl + '|' + r)}"]`); if (!pick) { if (r !== REL) short++; if (sel) sel.value = ''; continue; } used.add(pick.id); load[pick.id]++; if (sel) sel.value = pick.id; } }
+      toast(short ? `Filled what was possible: ${short} room${short > 1 ? 's' : ''} short of free teachers. Pick non-teaching staff for those.` : 'Filled in fairly: nobody on leave, nobody twice in a session. Check, then save.', !!short);
     }
-    if (a === 'dutyprint') { const name = id => (S.staff.find(s => s.id === id) || {}).name || ''; const slots = [...new Set((ev.papers || []).filter(p => p.date).map(pKey))].sort(); printDoc('Invigilation duty', `<h2>${esc(ev.name)} · invigilation</h2><table><thead><tr><th>Date · session</th>${(ev.rooms || []).map(r => `<th>${esc(r.n)}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => `<tr><td>${esc(sl.replace('|', ' · '))}</td>${(ev.rooms || []).map(r => `<td>${esc(name((ev.duty || {})[sl + '|' + r.n]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
+    if (a === 'fromin') { const att = { ...(ev.att || {}) }; let n = 0; for (const r of dutyRows(ev)) { if (chart.date !== '*' && r.date !== chart.date) continue; if (att[r.key] && att[r.key].st) continue; const at = checkedIn(ev.id, r.key, doneBy(r)), sg = suggest(r.key, at); if (sg) { att[r.key] = { ...(att[r.key] || {}), st: sg, at: Date.now(), by: S.uid, in: at }; n++; } } await updateDoc(D('examsched', ev.id), { att }); ev.att = att; toast(`${n} marked from check-ins.`); rr(); }
+    if (a === 'chcsv' || a === 'chprint') { const rows = dutyRows(ev).filter(r => chart.date === '*' || r.date === chart.date).sort((p, q) => (p.date + p.session + p.room).localeCompare(q.date + q.session + q.room)); const line = r => { const at = checkedIn(ev.id, r.key, doneBy(r)); return [r.date, r.session, roomName(r.room), nameOf(r.uid), r.att && r.att.sub ? nameOf(r.att.sub) : '', at ? new Date(at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '', r.att && r.att.st ? ST[r.att.st][0] : 'Not marked']; };
+      const H = ['Date', 'Session', 'Room', 'Allotted to', 'Replacement', 'Reported at', 'Status'];
+      if (a === 'chcsv') csv(`${ev.name} duty chart.csv`, [H, ...rows.map(line)]); else printDoc('Duty chart', `<h2>${esc(ev.name)} · duty attendance${chart.date !== '*' ? ' · ' + esc(chart.date) : ''}</h2><table><thead><tr>${H.map(h => `<th>${h}</th>`).join('')}<th>Sign</th></tr></thead><tbody>${rows.map(r => `<tr>${line(r).map(v => `<td>${esc(v)}</td>`).join('')}<td></td></tr>`).join('')}</tbody></table><div class="sig"><div>Exam in-charge</div><div>Controller of Examinations</div></div>`); }
+    if (a === 'fccsv' || a === 'fcprint') { const R = facRows(), H = ['Name', 'Department', 'Allotted', 'Covered for others', 'On time', 'Late', 'Absent', 'Not marked', 'Replaced'], line = x => [x.s.name, x.s.dept || '', x.allotted, x.covered, x.ontime, x.late, x.absent, x.open, x.replaced];
+      if (a === 'fccsv') csv('faculty exam duties.csv', [H, ...R.map(line)]); else printDoc('Faculty exam duties', `<h2>Faculty exam duties · ${fscope === 'all' ? 'every exam' : esc(ev ? ev.name : '')}</h2><table><thead><tr>${H.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${R.map(x => `<tr>${line(x).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
+    if (a === 'dutyprint') { const name = id => (S.staff.find(s => s.id === id) || {}).name || ''; const slots = [...new Set((ev.papers || []).filter(p => p.date).map(pKey))].sort(); printDoc('Invigilation duty', `<h2>${esc(ev.name)} · invigilation</h2><table><thead><tr><th>Date · session</th>${[...(ev.rooms || []).map(r => r.n), REL].map(r => `<th>${esc(roomName(r))}</th>`).join('')}</tr></thead><tbody>${slots.map(sl => `<tr><td>${esc(sl.replace('|', ' · '))}</td>${[...(ev.rooms || []).map(r => r.n), REL].map(r => `<td>${esc(name((ev.duty || {})[sl + '|' + r]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`); }
     if (a === 'ddreset') { await setDoc(D('settings', 'main'), { divya: { exam: '', evaluate: '' } }, { merge: true }); toast('Back to the standard links for this college.'); rr(); return; }
     if (a === 'ddstud') { const rows = [['username', 'name', 'roll', 'class', 'email']]; for (const c of S.classes) { await roll([c.id]); for (const s of students[c.id]) rows.push([s.loginId || s.prn || '', s.name, s.roll, className(c), s.email || '']); } csv('divyadrishti-students.csv', rows); }
     if (a === 'impcancel') { imp = null; rr(); }
@@ -175,7 +239,19 @@ document.addEventListener('submit', async e => {
       await updateDoc(D('examsched', ev.id), { rooms, seats }); Object.assign(ev, { rooms, seats });
       toast(left ? `${left} students could not be seated: add rooms or seats.` : `Everyone seated (${Object.keys(seats).length}).`, !!left); rr();
     }
-    if (f.id === 'exDuty') { const ev = ex(), duty = {}; for (const s of f.querySelectorAll('select')) if (s.value) duty[s.name] = s.value; await updateDoc(D('examsched', ev.id), { duty }); ev.duty = duty; toast('Duties saved.'); }
+    if (f.id === 'exDuty') {
+      const ev = ex(), duty = {}, old = ev.duty || {}; for (const s of f.querySelectorAll('select')) if (s.value) duty[s.name] = s.value;
+      const fresh = {}; for (const [k, u] of Object.entries(duty)) if (old[k] !== u) (fresh[u] = fresh[u] || []).push(k);
+      await updateDoc(D('examsched', ev.id), { duty }); ev.duty = duty;
+      const who = Object.keys(fresh);
+      if (who.length) {
+        const bt = writeBatch(db);
+        for (const u of who) { const L = fresh[u].sort().map(k => { const [d, ss, ...r] = k.split('|'); return { date: d, session: ss, room: roomName(r.join('|')) }; }); bt.set(doc(collection(db, 'outbox')), { kind: 'examduty', toUid: u, cid: S.cid, data: { exam: ev.name, list: L.slice(0, 20), report: reportMins() }, at: Date.now() }); }
+        await bt.commit().catch(() => {});
+        for (let i = 0; i < who.length; i += 30) await postNews({ kind: 'notice', title: `Exam duty allotted: ${ev.name}`.slice(0, 120), text: 'Your dates, sessions and rooms are under My exam duties. Tap “I have reported” on the day.', link: '#examcell', aud: who.slice(i, i + 30).map(u => 'uid:' + u) });
+      }
+      toast(who.length ? `Duties saved. ${who.length} staff told by pop-up and email.` : 'Duties saved.'); rr();
+    }
     if (f.id === 'ddForm') { const L = { exam: f.exam.value.trim(), evaluate: f.evaluate.value.trim() }; if (![L.exam, L.evaluate].every(u => /^https:\/\//.test(u))) { toast('Links must start with https://', true); return; } await setDoc(D('settings', 'main'), { divya: L }, { merge: true }); toast('Links saved. Staff and students now open these.'); }
     if (f.id === 'exImp') {
       const rows = await readSheet(f.f.files[0]); if (rows.length < 2) { toast('The file has no rows.', true); return; }

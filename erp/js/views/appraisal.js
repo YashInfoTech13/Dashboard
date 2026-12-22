@@ -1,7 +1,8 @@
 // Performance appraisal — staff self-appraisal → HOD review → Principal final, with figures pulled from the ERP.
 import { getDoc, getDocs, setDoc, query, where, documentId, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612141025';
-import { attendanceOf, sessions } from '../academics.js?v=202612141025';
+import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612221744';
+import { attendanceOf, sessions } from '../academics.js?v=202612221744';
+import { loadWork, workHtml } from '../apwork.js?v=202612221744';
 
 const CRIT = [['punctuality', 'Punctuality & discipline'], ['quality', 'Teaching / work quality'], ['students', 'Student engagement & service'], ['team', 'Teamwork & communication'], ['initiative', 'Initiative & innovation'], ['admin', 'Administrative contribution']];
 const SELF = [
@@ -14,6 +15,8 @@ const gradeOf = s => (GR.find(g => s >= g[0]) || GR[GR.length - 1])[1];
 const STATUS = { draft: ['Draft', ''], submitted: ['With HOD', 'wip'], reviewed: ['With Principal', 'wip'], final: ['Finalised', 'tl'] };
 const ayRange = ay => { const y = +String(ay).slice(0, 4); return [`${y}-06-01`, `${y + 1}-05-31`]; };
 const F = { tab: '', ay: '', open: '' };
+let work = null, workKey = '';
+const getWork = (uid, force) => { const k = uid + F.ay; if (workKey === k && !force) return work; workKey = k; work = null; loadWork(uid, F.ay, force).then(w => { if (workKey === k) { work = w; rr(); } }).catch(() => {}); return null; };
 let mine = null, mineKey = '', list = [], listKey = '', metrics = null, metricsKey = '', dirty = false, busy = false;
 
 async function loadMine() { const k = S.uid + F.ay; if (mineKey === k) return; mineKey = k; try { const s = await getDoc(D('appraisals', `${S.uid}_${F.ay}`)); mine = s.exists() ? s.data() : null; } catch (_) { mine = null; } rr(); }
@@ -57,6 +60,7 @@ function myForm() {
   const a = mine || { status: 'draft', self: { ratings: {} } }, ro = a.status !== 'draft', sf = a.self || {};
   return `<div class="card aphead"><div class="ph">${av(S.me.emp, S.me.name, 48)}<div><b>${esc(S.me.name)}</b><span class="sm mut">${esc(S.me.role || '')} · ${esc(S.me.dept || '')}</span></div></div><span class="tag ${STATUS[a.status][1]}">${STATUS[a.status][0]}</span></div>
    <div class="card"><h2>From the ERP</h2>${metricsHtml(metrics)}</div>
+   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Work assigned in the ERP</h2><button type="button" class="link sm" data-apwork="${S.uid}">Refresh</button></div><p class="sm mut" style="margin:2px 0 8px">Tasks by category, exam duties, course-file audit, projects mentored and research, grouped by the sections of this form.</p>${workHtml(getWork(S.uid))}</div>
    <form id="apForm" class="card">
     ${SELF.map(([sec, fs]) => `<fieldset><legend>${sec}</legend><div class="fgrid">${fs.map(([k, l, t]) => `<div class="${t === 'textarea' ? 'wide' : ''}"><label for="ap_${k}">${l}</label>${t === 'textarea' ? `<textarea id="ap_${k}" data-ap="${k}" rows="2" maxlength="1000"${ro ? ' disabled' : ''}>${esc(sf[k] || '')}</textarea>` : `<input id="ap_${k}" data-ap="${k}" type="${t}" min="0" value="${esc(sf[k] ?? '')}"${ro ? ' disabled' : ''}>`}</div>`).join('')}</div></fieldset>`).join('')}
     <fieldset><legend>Rate yourself (1–5)</legend><div class="crit">${CRIT.map(([k, l]) => `<div class="critrow"><span>${l}</span>${stars('self.' + k, (sf.ratings || {})[k], ro)}</div>`).join('')}</div></fieldset>
@@ -83,10 +87,12 @@ function reviewForm(a) {
   if (!a) return '';
   if (metricsKey !== a.uid + F.ay) loadMetrics(a.uid);
   const sf = a.self || {}, canHod = isHod(S.me) && !isApprover(S.me) && a.status === 'submitted' && a.uid !== S.uid, canFinal = isApprover(S.me) && ['submitted', 'reviewed'].includes(a.status) && a.uid !== S.uid;
-  const sug = Math.round(((avg(sf.ratings) || 0) * 0.3 + (avg((a.hod || {}).ratings) || avg(sf.ratings) || 0) * 0.7) * 10) / 10;
+  const ws = (getWork(a.uid) || {}).score || 0, base = avg((a.hod || {}).ratings) || avg(sf.ratings) || 0;
+  const sug = Math.round((ws ? (avg(sf.ratings) || base) * 0.25 + base * 0.55 + ws * 0.2 : (avg(sf.ratings) || 0) * 0.3 + base * 0.7) * 10) / 10;
   return `<button data-apopen="" class="link">← Back</button>
    <div class="card aphead"><div class="ph">${av(a.emp, a.name, 52)}<div><h2>${esc(a.name)}</h2><span class="sm mut">${esc(a.dept || '')} · ${esc(F.ay)}</span></div></div><span class="tag ${STATUS[a.status][1]}">${STATUS[a.status][0]}</span></div>
    <div class="card"><h2>From the ERP</h2>${metricsHtml(metrics)}</div>
+   <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Work assigned in the ERP</h2><button type="button" class="link sm" data-apwork="${a.uid}">Refresh</button></div><p class="sm mut" style="margin:2px 0 8px">Tasks by category, exam duties, course-file audit, projects mentored and research, grouped by the sections of this form.</p>${workHtml(getWork(a.uid))}</div>
    <div class="card">${SELF.map(([sec, fs]) => `<h3>${sec}</h3><dl class="dl">${fs.map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(sf[k] || '—')}</dd></div>`).join('')}</dl>`).join('')}
     <h3>Self-rating · ${avg(sf.ratings)}/5</h3><div class="crit">${CRIT.map(([k, l]) => `<div class="critrow"><span>${l}</span>${stars('x', (sf.ratings || {})[k], true)}</div>`).join('')}</div>
     ${sf.summary ? `<h3>Summary</h3><p class="remark">${esc(sf.summary)}</p>` : ''}</div>
@@ -97,13 +103,14 @@ function reviewForm(a) {
    ${canFinal ? `<form id="apFinal" class="card" data-id="${a.id}"><h2>Final rating</h2><div class="fgrid"><div><label for="apScore">Final score (1–5)</label><input id="apScore" type="number" min="1" max="5" step="0.1" value="${sug || 3}" required></div>
      <div><label for="apInc">Recommendation</label><select id="apInc"><option>Regular increment</option><option>Special increment</option><option>Promotion recommended</option><option>No increment</option><option>Training needed</option></select></div>
      <div class="wide"><label for="apFinRem">Remarks</label><textarea id="apFinRem" rows="3" maxlength="1000" required></textarea></div></div>
-     <p class="sm mut">Suggested score ${sug || '—'} = 30% self-rating + 70% ${a.hod ? 'HOD' : 'self'} rating. Grade follows the score: ${GR.map(g => g[1] + ' ' + g[0] + '+').join(' · ')}.</p><div class="save"><button class="pri">Finalise appraisal</button></div></form>` : ''}`;
+     <p class="sm mut">Suggested score ${sug || '—'} = ${ws ? `25% self-rating + 55% ${a.hod ? 'HOD' : 'self'} rating + 20% ERP work record (${ws}/5)` : `30% self-rating + 70% ${a.hod ? 'HOD' : 'self'} rating`}. Grade follows the score: ${GR.map(g => g[1] + ' ' + g[0] + '+').join(' · ')}.</p><div class="save"><button class="pri">Finalise appraisal</button></div></form>` : ''}`;
 }
 
 let ratings = {};
 document.addEventListener('click', async e => {
   if (S.view !== 'appraisal') return; const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.aptab) { F.tab = b.dataset.aptab; F.open = ''; rr(); return; }
+  if (b.dataset.apwork) { getWork(b.dataset.apwork, true); rr(); return; }
   if (b.dataset.apopen !== undefined) { F.open = b.dataset.apopen; if (F.open && F.tab === 'mine') F.tab = 'review'; ratings = {}; rr(); window.scrollTo({ top: 0 }); return; }
   if (b.dataset.star) { const [who, k] = b.dataset.star.split('.'); (ratings[who] || (ratings[who] = {}))[k] = +b.dataset.n; dirty = true; for (const x of b.parentElement.children) { x.classList.toggle('on', +x.dataset.n <= +b.dataset.n); x.setAttribute('aria-checked', x === b); } return; }
   if (b.dataset.apsave) {
@@ -113,7 +120,7 @@ document.addEventListener('click', async e => {
     busy = true; b.disabled = true;
     try {
       const m = metrics || await loadMetrics(S.uid);
-      const rec = { uid: S.uid, emp: S.me.emp, name: S.me.name, dept: S.me.dept || '', level: lvlOf(S.me), ay: F.ay, status: submit ? 'submitted' : 'draft', self, metrics: m || null, updatedAt: Date.now(), ...(mine ? {} : { createdAt: Date.now() }) };
+      const rec = { uid: S.uid, emp: S.me.emp, name: S.me.name, dept: S.me.dept || '', level: lvlOf(S.me), ay: F.ay, status: submit ? 'submitted' : 'draft', self, metrics: m || null, work: work && workKey === S.uid + F.ay ? JSON.parse(JSON.stringify(work)) : (mine && mine.work) || null, updatedAt: Date.now(), ...(mine ? {} : { createdAt: Date.now() }) };
       if (!mine) await setDoc(D('appraisals', `${S.uid}_${F.ay}`), { ...rec, status: 'draft' });
       await setDoc(D('appraisals', `${S.uid}_${F.ay}`), rec, { merge: true });
       if (submit) { const hods = activeStaff().filter(s => (lvlOf(s) === 'hod' && s.dept === S.me.dept) || (!activeStaff().some(h => lvlOf(h) === 'hod' && h.dept === S.me.dept) && lvlOf(s) === 'principal')).map(s => s.id).filter(id => id !== S.uid); for (const u of hods.slice(0, 5)) await addDoc(collection(db, 'outbox'), { kind: 'appraisal', toUid: u, cid: S.cid, data: { name: S.me.name, ay: F.ay }, at: Date.now() }).catch(() => {}); }
@@ -122,7 +129,7 @@ document.addEventListener('click', async e => {
     busy = false; b.disabled = false; rr();
   }
 });
-document.addEventListener('change', e => { if (S.view === 'appraisal' && e.target.id === 'apAy') { F.ay = e.target.value.trim(); mineKey = listKey = metricsKey = ''; F.open = ''; rr(); } });
+document.addEventListener('change', e => { if (S.view === 'appraisal' && e.target.id === 'apAy') { F.ay = e.target.value.trim(); mineKey = listKey = metricsKey = workKey = ''; F.open = ''; rr(); } });
 document.addEventListener('input', e => { if (S.view === 'appraisal' && e.target.closest('#apForm,#apHod,#apFinal')) dirty = true; });
 document.addEventListener('submit', async e => {
   if (S.view !== 'appraisal' || !['apHod', 'apFinal'].includes(e.target.id)) return; e.preventDefault();

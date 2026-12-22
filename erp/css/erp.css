@@ -854,3 +854,30 @@ tr.sel td{background:light-dark(#eef3ff,#1c2540)}
 @media (max-width:900px){.astbtn{bottom:calc(env(safe-area-inset-bottom) + 82px);right:14px;width:52px;height:52px}.astbtn span{width:44px;height:44px}.astpanel{right:12px;bottom:calc(env(safe-area-inset-bottom) + 142px);height:min(520px,calc(100vh - 200px))}}
 @media (prefers-reduced-motion:reduce){.astmic.on{animation:none}}
 @media print{.astbtn,.astpanel{display:none!important}}
+/* Exam duties */
+.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}.kpis small{display:block;color:var(--mut);font-size:12px}
+@media(max-width:900px){.kpis.k5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dutyl{list-style:none;margin:0;padding:0}.dutyli{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.dutyli:first-child{border-top:0}
+.dutyli .dd{width:46px;flex:0 0 46px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:4px 0;line-height:1.1}.dutyli .dd b{display:block;font-size:18px}.dutyli .dd span{font-size:11px;color:var(--mut);text-transform:uppercase}
+.dutyli.now .dd{border-color:var(--acc,#2D6BFF);background:color-mix(in srgb,var(--acc,#2D6BFF) 10%,transparent)}.dutyli .dx{flex:1;min-width:0}.dutyli .dx span{display:block}
+.dutycard{border-left:4px solid var(--acc,#2D6BFF)}
+.segs{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg{border:0;border-right:1px solid var(--line);border-radius:0;background:transparent;padding:4px 8px;font-size:12px;min-height:0}.seg:last-child{border-right:0}
+.seg.on.ontime{background:#0E9F8E;color:#fff}.seg.on.late{background:#D98A00;color:#fff}.seg.on.absent{background:#D14343;color:#fff}.seg.on.na{background:#6B7280;color:#fff}
+.dutyt select{max-width:170px}b.warn{color:#B86E00}
+/* Projects & hackathons */
+.pjgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:18px}
+.pjcard{display:flex;flex-direction:column;gap:6px;text-align:left;cursor:pointer;border-top:3px solid #2D6BFF}.pjcard.hack,.pjstu.hack{border-top:3px solid #8A4DFF}.pjcard b{font-size:16px}
+.pjteams{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin-top:10px}.pjteam ul{margin:6px 0;padding-left:18px}.pjteam select{width:100%;margin-bottom:6px}
+.pjprog td,.pjprog th{text-align:center}.pjprog td:first-child,.pjprog th:first-child{text-align:left}
+.pjmy{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;background:var(--bg2,#F4F6FB);border-radius:10px;padding:10px 12px;margin:8px 0}.pjmy>div{display:flex;flex-direction:column}
+.pjms{list-style:none;padding:0;margin:0}.pjms li{border-left:3px solid var(--line);padding:8px 10px;margin:6px 0;border-radius:4px}.pjms li.ok{border-color:#0E9F8E}.pjms li.in{border-color:#2D6BFF}.pjms li.back{border-color:#D98A00}.pjms li.late{border-color:#D14343}
+.pjscore{text-align:right}.pjscore b{font-size:30px;line-height:1}.pjscore span{display:block;color:var(--mut);font-size:12px}
+.pjlb{list-style:none;padding:0}.pjlb li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:8px}.pjlb li.me{background:color-mix(in srgb,#8A4DFF 12%,transparent)}.pjlb li span{width:28px;text-align:center}.pjlb li b{flex:1}.pjlb li em{font-style:normal;font-weight:700}
+/* Academic and research audit */
+.aabar{height:8px;border-radius:6px;background:var(--line);overflow:hidden;margin:8px 0}.aabar i{display:block;height:100%;background:linear-gradient(90deg,#2D6BFF,#0E9F8E);border-radius:6px}.aabar.sm{height:5px;margin:2px 0;min-width:60px}
+.aaitems{padding-left:22px}.aaitems li{padding:8px 0;border-top:1px solid var(--line)}.aaitems li.done>label b{color:inherit}.aaitems li.ok{background:color-mix(in srgb,#0E9F8E 7%,transparent)}.aaitems li.no{background:color-mix(in srgb,#D14343 7%,transparent)}
+.aax{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}.aax input[type=url],.aax input:not([type]){max-width:260px;padding:4px 8px}
+.aagrid{display:grid;grid-template-columns:2fr 1fr;gap:12px}@media(max-width:900px){.aagrid{grid-template-columns:1fr}}
+.aarow{display:grid;grid-template-columns:150px 1fr 40px;gap:8px;align-items:center;font-size:13px}.aamiss li{margin:4px 0}
+.raflags{margin:6px 0 10px;padding-left:18px;color:#B86E00}.raflags li{margin:2px 0}
+.apwork tr.apsec th{background:var(--bg2,#F4F6FB);text-align:left;font-size:13px}.tkcat{font-size:11px;align-self:flex-start}

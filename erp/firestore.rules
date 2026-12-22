@@ -535,6 +535,67 @@ service cloud.firestore {
         allow create: if (isManager(cid) || cardRole(cid)) && request.resource.data.by == request.auth.uid;
         allow update, delete: if false;
       }
+      // ---------- Exam duty check-ins: written once by the staff member, at the real time, never changed ----------
+      match /dutyin/{id} {
+        allow read: if isStaff(cid);
+        allow create: if member(cid) && request.resource.data.uid == request.auth.uid && id.matches(request.resource.data.ev + '_' + request.auth.uid + '_[a-z0-9]+')
+          && request.resource.data.keys().hasOnly(['ev', 'key', 'uid', 'name', 'at']) && request.resource.data.key is string && request.resource.data.key.size() < 200
+          && request.resource.data.at is int && request.resource.data.at > request.time.toMillis() - 300000 && request.resource.data.at < request.time.toMillis() + 300000;
+        allow update: if false;
+        allow delete: if perm(cid, 'exams') || isManager(cid);
+      }
+      // ---------- Projects & hackathons (add-on) ----------
+      match /projects/{id} {
+        allow read: if addon(cid, 'projects') && (isStaff(cid) || (stu(cid) && resource.data.classIds.hasAny([myClass(cid)]) && resource.data.status == 'live'));
+        allow create: if addon(cid, 'projects') && isTeacher(cid) && request.resource.data.by == request.auth.uid;
+        allow update: if addon(cid, 'projects') && isTeacher(cid) && (resource.data.by == request.auth.uid || resource.data.get('mentors', []).hasAny([request.auth.uid]) || academicLead(cid))
+          && request.resource.data.by == resource.data.by;
+        allow delete: if isTeacher(cid) && (resource.data.by == request.auth.uid || academicLead(cid));
+      }
+      // A team member hands in a milestone for the team ("<project>_<team>_<milestone>"); the mentor approves or asks for changes.
+      match /psubs/{id} {
+        allow read: if addon(cid, 'projects') && (isStaff(cid) || (stu(cid) && resource.data.members.hasAny([mySid(cid)])));
+        allow create, update: if addon(cid, 'projects') && stu(cid) && request.resource.data.sid == mySid(cid) && request.resource.data.uid == request.auth.uid
+          && id == request.resource.data.pid + '_' + request.resource.data.team + '_' + string(request.resource.data.mi)
+          && get(/databases/$(database)/documents/colleges/$(cid)/projects/$(request.resource.data.pid)).data.status == 'live'
+          && get(/databases/$(database)/documents/colleges/$(cid)/projects/$(request.resource.data.pid)).data.teamOf.get(mySid(cid), '') == request.resource.data.team
+          && request.resource.data.members is list && request.resource.data.members.hasAny([mySid(cid)]) && request.resource.data.members.size() <= 10
+          && request.resource.data.get('ok', null) == null && request.resource.data.note.size() <= 2000
+          && (resource == null || resource.data.get('ok', null) != true)
+          && (resource == null ? request.resource.data.keys().hasOnly(['pid', 'team', 'mi', 'members', 'uid', 'sid', 'name', 'link', 'note', 'at', 'late', 'ok'])
+              : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'uid', 'sid', 'name', 'link', 'note', 'at', 'late', 'ok']));
+        allow update: if addon(cid, 'projects') && isTeacher(cid) && onlyKeys(['ok', 'fb', 'by', 'revAt']);
+        allow delete: if academicLead(cid);
+      }
+      // ---------- Internal academic audit (add-on, IQAC) ----------
+      match /aterm/{id} {
+        allow read: if isStaff(cid) && addon(cid, 'audit');
+        allow write: if addon(cid, 'audit') && (isApprover(cid) || perm(cid, 'iqac'));
+      }
+      match /cfile/{id} {
+        allow read: if isStaff(cid) && addon(cid, 'audit');
+        allow create: if addon(cid, 'audit') && (isApprover(cid) || perm(cid, 'iqac') || (isTeacher(cid) && request.resource.data.faculty == request.auth.uid))
+          && request.resource.data.status == 'open';
+        // IQAC and the Principal: anything. The teacher: items and submitting while the file is open. The HOD: review in their department.
+        allow update: if addon(cid, 'audit') && (isApprover(cid) || perm(cid, 'iqac')
+          || (isTeacher(cid) && resource.data.faculty == request.auth.uid && resource.data.status == 'open' && request.resource.data.status in ['open', 'submitted']
+              && onlyKeys(['items', 'status', 'submittedAt', 'firstAt', 'late', 'returned', 'updatedAt'])
+              && (!('firstAt' in resource.data) || request.resource.data.firstAt == resource.data.firstAt))
+          || (isHod(cid) && resource.data.dept == me(cid).get('dept', '') && resource.data.faculty != request.auth.uid && resource.data.status != 'open'
+              && onlyKeys(['rev', 'status', 'reviewedAt', 'reviewedBy', 'revName', 'remark', 'returned'])));
+        allow delete: if isManager(cid) || perm(cid, 'iqac');
+      }
+      match /afiles/{id} {
+        allow read: if isStaff(cid) && addon(cid, 'audit');
+        allow create, update: if addon(cid, 'audit') && isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.data.size() < 980000
+          && (isApprover(cid) || perm(cid, 'iqac') || get(/databases/$(database)/documents/colleges/$(cid)/cfile/$(request.resource.data.cf)).data.faculty == request.auth.uid);
+        allow delete: if isManager(cid) || perm(cid, 'iqac');
+      }
+      // ---------- Research audit (add-on): sign-offs and targets by the research head ----------
+      match /raudit/{id} {
+        allow read: if isStaff(cid) && addon(cid, 'raudit') && (perm(cid, 'rnd') || perm(cid, 'iqac') || isApprover(cid) || id == 'targets' || resource.data.uid == request.auth.uid);
+        allow write: if addon(cid, 'raudit') && (perm(cid, 'rnd') || perm(cid, 'iqac') || isApprover(cid));
+      }
       // ---------- Tasks ----------
       match /tasks/{id} {
         allow read: if signedIn() && (resource.data.to == request.auth.uid || resource.data.by == request.auth.uid || isApprover(cid)

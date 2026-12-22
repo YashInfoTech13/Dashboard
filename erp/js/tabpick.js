@@ -1,14 +1,14 @@
 // Which pages a staff member sees. HR picks them at joining (suggested from the designation, level and roles),
 // the college admin can change them later in Roles & access. Admins always see everything.
 // staff.tabs = [view keys] → only those (plus the few every person needs); no staff.tabs → whatever their level and roles allow.
-import { S, esc } from './core.js?v=202612141025';
+import { S, esc } from './core.js?v=202612221744';
 
 export const ALWAYS = ['home', 'profile', 'notices', 'helpdesk', 'idcards', 'documents'];
 const BASIC = [...ALWAYS, 'daily', 'tasks', 'leave', 'directory', 'payslips', 'certs', 'appraisal'];
-const TEACH = ['students', 'classes', 'attendance', 'marks', 'obe', 'tests', 'feedback', 'timetable', 'mentoring', 'experts', 'research', 'learn', 'curriculum', 'activities', 'fdp', 'green'];
+const TEACH = ['students', 'classes', 'attendance', 'marks', 'obe', 'tests', 'feedback', 'timetable', 'mentoring', 'experts', 'research', 'learn', 'projects', 'acaudit', 'curriculum', 'activities', 'fdp', 'green'];
 const LEAD = ['approvals', 'team', 'reports'];
 const BYPERM = { accounts: ['fees', 'finance'], payroll: ['payroll', 'finance'], purchase: ['purchase'], admissions: ['admissions', 'students'], library: ['library'],
-  hr: ['people', 'recruitment', 'onboarding', 'hrreports', 'fdp'], hrhead: ['onboarding', 'recruitment', 'hrreports'], dean: ['onboarding'], it: ['onboarding'], idcard: ['idcards'], exams: ['examcell', 'tests', 'marks', 'students'], tp: ['placement', 'students', 'alumni', 'activities'], iqac: ['accred', 'obe', 'research', 'naac', 'surveys', 'returns', 'vac', 'activities', 'committees', 'fdp'], rnd: ['research'], sa: ['activities', 'support'], estate: ['infra', 'green'], comm: ['committees'] };
+  hr: ['people', 'recruitment', 'onboarding', 'hrreports', 'fdp'], hrhead: ['onboarding', 'recruitment', 'hrreports'], dean: ['onboarding'], it: ['onboarding'], idcard: ['idcards'], exams: ['examcell', 'tests', 'marks', 'students'], tp: ['placement', 'students', 'alumni', 'activities'], iqac: ['accred', 'acaudit', 'raudit', 'obe', 'research', 'naac', 'surveys', 'returns', 'vac', 'activities', 'committees', 'fdp'], rnd: ['research', 'raudit'], sa: ['activities', 'support'], estate: ['infra', 'green'], comm: ['committees'] };
 const HIDE = ['platform', 'settings', 'roles'];
 export function suggestTabs(level, perms, role = '') {
   const t = new Set(BASIC);

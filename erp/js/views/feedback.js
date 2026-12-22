@@ -2,9 +2,9 @@
 // teacher from their own login (names are never shown); results show per teacher and question, and teachers see
 // their own summary once it is shared. Ready for NAAC (student satisfaction, criterion 2).
 import { getDocs, getDoc, addDoc, setDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isLead, setting, virtual } from '../core.js?v=202612141025';
-import { tabs, pill, empty, csv, rr } from '../money.js?v=202612141025';
-import { className, classById, studentsOf } from '../academics.js?v=202612141025';
+import { C, D, S, esc, toast, errMsg, isLead, setting, virtual } from '../core.js?v=202612221744';
+import { tabs, pill, empty, csv, rr } from '../money.js?v=202612221744';
+import { className, classById, studentsOf } from '../academics.js?v=202612221744';
 
 export const QS = ['Explains concepts clearly', 'Completes the syllabus on time', 'Encourages questions and discussion', 'Uses examples, ICT and real cases', 'Is fair in internal assessment', 'Is available for help outside class'];
 let tab = '', forms = null, sel = '', resp = {}, sums = null, mk = false;
@@ -47,13 +47,13 @@ function results(f) {
   const rows = summarise(f, R.list), comments = R.list.map(r => r.comment).filter(Boolean);
   return `<div class="card"><div class="row" style="justify-content:space-between"><div><button class="link" data-fb="open:">← All forms</button><h2 style="margin:4px 0">${esc(f.title)}</h2><p class="sm mut">${esc(className(classById(f.classId)))} · ${R.list.length} of ${R.total} students responded (${R.total ? Math.round(R.list.length / R.total * 100) : 0}%)</p></div>
     <div class="row"><button data-fb="csv:${f.id}">Results (CSV)</button><button class="pri" data-fb="share:${f.id}">${f.shared ? 'Update teachers’ summaries' : 'Share with teachers'}</button></div></div>
-    <div class="scroll"><table class="mini"><thead><tr><th>Subject · teacher</th>${QS.map((q, i) => `<th title="${esc(q)}">Q${i + 1}</th>`).join('')}<th>Overall</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.code)}</b> ${esc(r.facName || '')}<span class="sm mut" style="display:block">${r.n} responses</span></td>${r.q.map(v => `<td>${v ? v.toFixed(1) : '—'}</td>`).join('')}<td>${bar5(r.all)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="scroll"><table class="mini"><thead><tr><th>Subject · teacher</th>${QS.map((q, i) => `<th title="${esc(q)}">Q${i + 1}</th>`).join('')}<th>Overall</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.code)}</b> ${esc(r.facName || '')}<span class="sm mut" style="display:block">${r.n} responses</span></td>${(r.q || QS.map(() => 0)).map(v => `<td>${v ? v.toFixed(1) : '—'}</td>`).join('')}<td>${bar5(r.all)}</td></tr>`).join('')}</tbody></table></div>
     <ol class="sm mut">${QS.map(q => `<li>${esc(q)}</li>`).join('')}</ol>
     ${comments.length ? `<h3>Comments</h3><ul class="fbc">${comments.map(c => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 function mineView() {
   const my = (sums || []).flatMap(s => (s.rows || []).filter(r => r.fac === S.uid).map(r => ({ ...r, title: s.title, cls: s.className })));
-  return my.length ? my.map(r => `<div class="card"><h3 style="margin-top:0">${esc(r.code)} · ${esc(r.cls)} <span class="sm mut">${esc(r.title)} · ${r.n} responses</span></h3>${QS.map((q, i) => `<div class="row sm" style="gap:10px"><span style="flex:1">${esc(q)}</span>${bar5(r.q[i])}</div>`).join('')}<p><b>Overall ${r.all.toFixed(2)} / 5</b></p></div>`).join('') : empty('No feedback shared with you yet. Your HOD shares it once the form closes.');
+  return my.length ? my.map(r => `<div class="card"><h3 style="margin-top:0">${esc(r.code)} · ${esc(r.cls)} <span class="sm mut">${esc(r.title)} · ${r.n} responses</span></h3>${QS.map((q, i) => `<div class="row sm" style="gap:10px"><span style="flex:1">${esc(q)}</span>${bar5((r.q || [])[i])}</div>`).join('')}<p><b>Overall ${(+r.all || 0).toFixed(2)} / 5</b></p></div>`).join('') : empty('No feedback shared with you yet. Your HOD shares it once the form closes.');
 }
 
 /* ---------- student side ---------- */

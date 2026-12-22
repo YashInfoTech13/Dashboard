@@ -1,7 +1,7 @@
 // The add-on modules that use the register engine. Each is switched on per college by the Yash main admin only.
 // types: key: [name, short name, fields, renamed labels, icon, only the people responsible can add it, hint, required fields]
-import { makeRegister } from './reg.js?v=202612141025';
-import { rs } from './money.js?v=202612141025';
+import { makeRegister } from './reg.js?v=202612221744';
+import { rs } from './money.js?v=202612221744';
 
 const uniq = (L, k) => new Set(L.map(r => r[k]).filter(Boolean)).size;
 const sum = (L, k) => L.reduce((t, r) => t + (+r[k] || 0), 0);

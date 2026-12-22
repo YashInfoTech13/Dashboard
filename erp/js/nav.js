@@ -1,4 +1,4 @@
-import { safeUrl } from './core.js?v=202612141025';
+import { safeUrl } from './core.js?v=202612221744';
 // Switchboard menu: Home and Approvals pinned; every other section is one group row that opens a panel of its pages
 // on hover (mouse), click or keyboard. On phones the groups sit in the bottom bar and open as a sheet.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,6 +8,7 @@ export const GROUPS = {
   'Yash main console': { i: '◈', c: '#F2B705', short: 'Console' }, More: { i: '⋯', c: '#9FB0DA', short: 'More' }
 };
 export const DESC = {
+  projects: 'Teams, milestones, judging', myprojects: 'Your team and milestones', acaudit: 'Course files, IQAC review', raudit: 'Research against target',
   home: 'Your day at a glance', approvals: 'Everything waiting on you', daily: 'Log today in two minutes', team: 'Who did what, by date', leave: 'Apply, approve, balances',
   notices: 'Circulars and announcements', directory: 'Everyone, by department', students: 'Records, parents, CSV import', classes: 'Programs, semesters, faculty',
   attendance: 'Lecture-wise, in seconds', marks: 'Internal and semester exams', timetable: 'Week grid, clash checks', mentoring: 'Meetings and follow-ups',
