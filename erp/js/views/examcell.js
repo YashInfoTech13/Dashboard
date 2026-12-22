@@ -1,12 +1,12 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
 import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { postNews } from '../tpnews.js?v=202612221744';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612221744';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612221744';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612221744';
-import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612221744';
-import { REL, ST, roomName, dutyRows, doneBy, loadIns, checkedIn, suggest, myDuties, dutyLine, loadExams, loadMyIns, dutyStats, startOf, hm, reportMins, resetDuty } from '../examduty.js?v=202612221744';
+import { postNews } from '../tpnews.js?v=202612221951';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612221951';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612221951';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612221951';
+import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612221951';
+import { REL, ST, roomName, dutyRows, doneBy, loadIns, checkedIn, suggest, myDuties, dutyLine, loadExams, loadMyIns, dutyStats, startOf, hm, reportMins, resetDuty } from '../examduty.js?v=202612221951';
 
 export const canExam = () => has('exams') || isApprover(S.me);
 // Exam DivyaDrishti links follow each college: <exam server>/<college's exam code>. The server is set once for the network
@@ -15,7 +15,7 @@ export const DD_DEFAULT = { base: 'https://proctorx-demo.onrender.com', site: 'h
 export const examCode = c => String((c && (c.examCode || c.id)) || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
 export const ddFor = (c, net) => { const base = ((net && net.examBase) || DD_DEFAULT.base).replace(/\/+$/, ''), code = examCode(c); return { site: DD_DEFAULT.site, base, code, exam: `${base}/${code}`, evaluate: `${base}/${code}/evaluate` }; };
 export const dd = () => { if (!NET) loadNet().then(() => rr()); const own = setting('divya') || {}; return { ...ddFor({ id: S.cid, ...(S.college || {}) }, NET), ...(own.exam ? own : {}) }; };
-const sessions = () => setting('examSessions') || ['Morning 10:00–13:00', 'Afternoon 14:00–17:00'];
+const sessions = () => ((setting('examSessions') || []).length ? setting('examSessions') : ['Morning 10:00–13:00', 'Afternoon 14:00–17:00']);
 let tab = '', list = null, cur = '', form = false, students = {}, imp = null;
 async function load() { try { resetDuty(); list = (await loadExams(true)).slice().sort((a, b) => (b.at || 0) - (a.at || 0)); if (!cur && list[0]) cur = list[0].id; await (canExam() ? loadIns() : loadMyIns()); } catch (x) { list = list || []; toast(errMsg(x), true); } rr(); }
 let chart = { date: '', st: '' }, fscope = 'all';

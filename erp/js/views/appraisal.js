@@ -1,8 +1,8 @@
 // Performance appraisal — staff self-appraisal → HOD review → Principal final, with figures pulled from the ERP.
 import { getDoc, getDocs, setDoc, query, where, documentId, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612221744';
-import { attendanceOf, sessions } from '../academics.js?v=202612221744';
-import { loadWork, workHtml } from '../apwork.js?v=202612221744';
+import { C, D, db, S, esc, setting, today, days, isHoliday, hrs, lvlOf, lvlName, isApprover, isHod, isLead, activeStaff, byUid, av, toast, errMsg, virtual } from '../core.js?v=202612221951';
+import { attendanceOf, sessions } from '../academics.js?v=202612221951';
+import { loadWork, workHtml } from '../apwork.js?v=202612221951';
 
 const CRIT = [['punctuality', 'Punctuality & discipline'], ['quality', 'Teaching / work quality'], ['students', 'Student engagement & service'], ['team', 'Teamwork & communication'], ['initiative', 'Initiative & innovation'], ['admin', 'Administrative contribution']];
 const SELF = [
@@ -15,7 +15,7 @@ const gradeOf = s => (GR.find(g => s >= g[0]) || GR[GR.length - 1])[1];
 const STATUS = { draft: ['Draft', ''], submitted: ['With HOD', 'wip'], reviewed: ['With Principal', 'wip'], final: ['Finalised', 'tl'] };
 const ayRange = ay => { const y = +String(ay).slice(0, 4); return [`${y}-06-01`, `${y + 1}-05-31`]; };
 const F = { tab: '', ay: '', open: '' };
-let work = null, workKey = '';
+let work = null, workKey = '', wkOpen = '';
 const getWork = (uid, force) => { const k = uid + F.ay; if (workKey === k && !force) return work; workKey = k; work = null; loadWork(uid, F.ay, force).then(w => { if (workKey === k) { work = w; rr(); } }).catch(() => {}); return null; };
 let mine = null, mineKey = '', list = [], listKey = '', metrics = null, metricsKey = '', dirty = false, busy = false;
 
@@ -80,7 +80,7 @@ function overview() {
   const counts = Object.fromEntries(Object.keys(STATUS).map(k => [k, list.filter(a => a.status === k).length]));
   return `<div class="rtiles" style="margin-bottom:14px"><div class="rt"><b>${scope.length}</b><span>Staff</span></div>${Object.entries(STATUS).map(([k, [t]]) => `<div class="rt"><b>${counts[k] || 0}</b><span>${t}</span></div>`).join('')}<div class="rt"><b>${scope.length - list.length}</b><span>Not started</span></div></div>
    <div class="scroll"><table class="staff"><thead><tr><th>Name</th><th>Department</th><th>Status</th><th class="n">Self</th><th class="n">HOD</th><th class="n">Final</th><th></th></tr></thead><tbody>
-   ${scope.map(s => { const a = by[s.id]; return `<tr><td><span class="ph">${av(s.emp, s.name, 30)}${esc(s.name)}</span></td><td>${esc(s.dept || '')}</td><td>${a ? `<span class="tag ${STATUS[a.status][1]}">${STATUS[a.status][0]}</span>` : '<span class="mut">Not started</span>'}</td><td class="n">${a ? avg((a.self || {}).ratings) || '—' : '—'}</td><td class="n">${a && a.hod ? avg(a.hod.ratings) : '—'}</td><td class="n"><b>${a && a.final ? a.final.score + ' · ' + esc(a.final.grade) : '—'}</b></td><td>${a ? `<button data-apopen="${a.id}">Open</button>` : ''}</td></tr>`; }).join('')}
+   ${scope.map(s => { const a = by[s.id]; return `<tr><td><span class="ph">${av(s.emp, s.name, 30)}${esc(s.name)}</span></td><td>${esc(s.dept || '')}</td><td>${a ? `<span class="tag ${STATUS[a.status][1]}">${STATUS[a.status][0]}</span>` : '<span class="mut">Not started</span>'}</td><td class="n">${a ? avg((a.self || {}).ratings) || '—' : '—'}</td><td class="n">${a && a.hod ? avg(a.hod.ratings) : '—'}</td><td class="n"><b>${a && a.final ? a.final.score + ' · ' + esc(a.final.grade) : '—'}</b></td><td>${a ? `<button data-apopen="${a.id}">Open</button> ` : ''}<button class="link sm" data-apwk="${s.id}">${wkOpen === s.id ? 'Hide work' : 'Work record'}</button></td></tr>${wkOpen === s.id ? `<tr><td colspan="7">${workHtml(getWork(s.id))}</td></tr>` : ''}`; }).join('')}
    </tbody></table></div>`;
 }
 function reviewForm(a) {
@@ -110,6 +110,7 @@ let ratings = {};
 document.addEventListener('click', async e => {
   if (S.view !== 'appraisal') return; const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.aptab) { F.tab = b.dataset.aptab; F.open = ''; rr(); return; }
+  if (b.dataset.apwk) { wkOpen = wkOpen === b.dataset.apwk ? '' : b.dataset.apwk; rr(); return; }
   if (b.dataset.apwork) { getWork(b.dataset.apwork, true); rr(); return; }
   if (b.dataset.apopen !== undefined) { F.open = b.dataset.apopen; if (F.open && F.tab === 'mine') F.tab = 'review'; ratings = {}; rr(); window.scrollTo({ top: 0 }); return; }
   if (b.dataset.star) { const [who, k] = b.dataset.star.split('.'); (ratings[who] || (ratings[who] = {}))[k] = +b.dataset.n; dirty = true; for (const x of b.parentElement.children) { x.classList.toggle('on', +x.dataset.n <= +b.dataset.n); x.setAttribute('aria-checked', x === b); } return; }

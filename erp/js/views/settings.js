@@ -1,8 +1,8 @@
 // Institute settings — name, departments, leave types, holidays, timings.
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { doc as fdoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { readLogo, logoImg } from '../logo.js?v=202612221744';
-import { C, D, db, S, esc, setting, isManager, toast, errMsg, appUrl } from '../core.js?v=202612221744';
+import { readLogo, logoImg } from '../logo.js?v=202612221951';
+import { C, D, db, S, esc, setting, isManager, toast, errMsg, appUrl } from '../core.js?v=202612221951';
 
 let dirty = false;
 export default {
@@ -33,7 +33,9 @@ export default {
         <div><label for="sTarget">Minimum attendance (%)</label><input id="sTarget" type="number" min="0" max="100" value="${+setting('attendanceTarget')}"></div>
         <div class="wide"><label for="sProg">Programs offered (one per line)</label><textarea id="sProg" rows="3">${esc((setting('programs') || []).join('\n'))}</textarea></div></div>
         <p class="sm mut" style="margin-top:12px">Exams (code, name, maximum marks):</p>
-        <div id="exRows">${(setting('examTypes') || []).map(exRow).join('')}</div><button type="button" id="exAdd">+ Add exam</button></fieldset>
+        <div id="exRows">${(setting('examTypes') || []).map(exRow).join('')}</div><button type="button" id="exAdd">+ Add exam</button>
+        <div class="fgrid" style="margin-top:12px"><div><label for="sSess">Exam sessions (one per line, with start time)</label><textarea id="sSess" rows="3">${esc((setting('examSessions') || ['Morning 10:00–13:00', 'Afternoon 14:00–17:00']).join('\n'))}</textarea></div>
+        <div><label for="sRep">Invigilators report this many minutes before the paper</label><input id="sRep" type="number" min="0" max="120" value="${esc(setting('examReportMins') || 30)}"><p class="sm mut">Reporting by then is marked on time on the duty chart.</p></div></div></fieldset>
       <fieldset><legend>Daily activity and reminders</legend><div class="fgrid">
         <div><label for="sClose">Daily log closes at (hour, 24h)</label><input id="sClose" type="number" min="12" max="23" value="${+setting('closeHour')}"></div>
         <div><label for="sRem">Email reminder at (hour, 24h)</label><input id="sRem" type="number" min="12" max="23" value="${+setting('reminderHour')}"></div></div>
@@ -58,7 +60,7 @@ document.addEventListener('submit', async e => {
   const examTypes = [...document.querySelectorAll('.exrow')].map(r => ({ code: r.querySelector('[data-k=code]').value.trim().toUpperCase(), name: r.querySelector('[data-k=name]').value.trim(), max: Math.max(1, +r.querySelector('[data-k=max]').value || 100) })).filter(t => t.code && t.name);
   const leaveTypes = [...document.querySelectorAll('#ltRows .ltrow')].map(r => ({ code: r.querySelector('[data-k=code]').value.trim().toUpperCase(), name: r.querySelector('[data-k=name]').value.trim(), quota: Math.max(0, +r.querySelector('[data-k=quota]').value || 0) })).filter(t => t.code && t.name);
   const holidays = g('sHol').value.split(/\s+/).map(s => s.trim()).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s)).sort();
-  const data = { orgName: g('sOrg').value.trim().slice(0, 40) || (S.college?.short || 'Yash ERP'), appUrl: g('sUrl').value.trim(), departments: [...new Set(g('sDepts').value.split('\n').map(s => s.trim()).filter(Boolean))], leaveTypes, closeHour: Math.min(23, Math.max(12, +g('sClose').value || 21)), reminderHour: Math.min(23, Math.max(12, +g('sRem').value || 19)), holidays, examTypes, academicYear: g('sAy').value.trim() || setting('academicYear'), attendanceTarget: Math.min(100, Math.max(0, +g('sTarget').value || 75)), programs: [...new Set(g('sProg').value.split('\n').map(x => x.trim()).filter(Boolean))], updatedAt: Date.now() };
+  const data = { orgName: g('sOrg').value.trim().slice(0, 40) || (S.college?.short || 'Yash ERP'), appUrl: g('sUrl').value.trim(), departments: [...new Set(g('sDepts').value.split('\n').map(s => s.trim()).filter(Boolean))], leaveTypes, closeHour: Math.min(23, Math.max(12, +g('sClose').value || 21)), reminderHour: Math.min(23, Math.max(12, +g('sRem').value || 19)), holidays, examTypes, academicYear: g('sAy').value.trim() || setting('academicYear'), attendanceTarget: Math.min(100, Math.max(0, +g('sTarget').value || 75)), programs: [...new Set(g('sProg').value.split('\n').map(x => x.trim()).filter(Boolean))], examSessions: [...new Set(g('sSess').value.split('\n').map(x => x.trim()).filter(Boolean))].slice(0, 8), examReportMins: Math.min(120, Math.max(0, +g('sRep').value || 0)), updatedAt: Date.now() };
   try { await setDoc(D('settings', 'main'), data, { merge: true }); dirty = false; toast('Settings saved.'); }
   catch (x) { g('sMsg').textContent = errMsg(x); }
 });

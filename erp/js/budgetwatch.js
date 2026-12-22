@@ -2,8 +2,8 @@
 // At the alert level (default 80%) and again past 100%, the line's budget in-charge, the accounts team and the admins
 // get a pop-up, and the in-charge (or the admins) a task and an email, once per level per line per year.
 import { getDoc, getDocs, query, where, setDoc, doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, C, D, S, isManager } from './core.js?v=202612221744';
-import { postNews } from './tpnews.js?v=202612221744';
+import { db, C, D, S, isManager } from './core.js?v=202612221951';
+import { postNews } from './tpnews.js?v=202612221951';
 
 const inr = n => '₹' + Math.round(+n || 0).toLocaleString('en-IN');
 export const warnPct = b => +(b && b.warn) || 80;

@@ -2,11 +2,11 @@
 // assignments with a due date; students of that class get a pop-up, download the material, submit their work, and see
 // marks and feedback. Data: material/{id} (+ matfiles/{id}), assign/{id} (+ matfiles/a_{id}), subs/{aid}_{sid} (+ subfiles/…).
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, getDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager } from '../core.js?v=202612221744';
-import { tabs, empty, csv, confirm2, pill, rr } from '../money.js?v=202612221744';
-import { prepare, openData } from '../files.js?v=202612221744';
-import { className } from '../academics.js?v=202612221744';
-import { postNews } from '../tpnews.js?v=202612221744';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager } from '../core.js?v=202612221951';
+import { tabs, empty, csv, confirm2, pill, rr } from '../money.js?v=202612221951';
+import { prepare, openData } from '../files.js?v=202612221951';
+import { className } from '../academics.js?v=202612221951';
+import { postNews } from '../tpnews.js?v=202612221951';
 
 const lead = () => S.isSuper || isManager(S.me) || isApprover(S.me) || isHod(S.me);
 const mySubs = () => (S.classes || []).flatMap(c => (c.subjects || []).filter(s => s.code && (s.faculty === S.uid || lead())).map(s => ({ c, s, k: `${c.id}|${s.code}` })));
@@ -53,7 +53,7 @@ export default {
   render(el) {
     if (!isTeacher(S.me) && !lead()) { el.innerHTML = empty('Notes & assignments is for teachers.'); return; }
     if (!M || key !== S.cid) { el.innerHTML = '<p class="mut">Loading…</p>'; reload(); return; }
-    const X = mySubs(); if (!X.length) { el.innerHTML = empty('No subjects are assigned to you yet. Your HOD assigns them in Classes & subjects.'); return; }
+    const X = mySubs(); if (!X.length) { el.innerHTML = `<div class="vhead"><div><h1>Notes &amp; assignments</h1></div></div>${empty('No subjects are assigned to you yet. Your HOD assigns them in Classes & subjects.')}`; return; }
     if (!sel || !X.some(x => x.k === sel)) sel = X[0].k; const x = X.find(y => y.k === sel), [cid, code] = sel.split('|');
     const notes = M.filter(m => m.classId === cid && m.sub === code).sort((a, b) => b.at - a.at), asg = A.filter(a => a.classId === cid && a.sub === code).sort((a, b) => b.at - a.at);
     el.innerHTML = `<div class="vhead"><div><h1>Notes &amp; assignments</h1><p class="mut">Share notes and set assignments for each subject you teach. Students get a pop-up and find them in their login.</p></div>

@@ -2,9 +2,9 @@
 // admin filter, choose columns for, and download or print. Ready-made views cover the usual asks (NBA faculty list,
 // PhD holders, joined this year, incomplete profiles, contract staff, documents pending).
 import { getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, esc, toast, errMsg, isApprover, isManager, LEVELS, lvlOf, lvlName, showId, profilePct, today } from '../core.js?v=202612221744';
-import { has, empty, csv, printDoc, rr } from '../money.js?v=202612221744';
-import { docSummary, expYears } from './documents.js?v=202612221744';
+import { C, S, esc, toast, errMsg, isApprover, isManager, LEVELS, lvlOf, lvlName, showId, profilePct, today } from '../core.js?v=202612221951';
+import { has, empty, csv, printDoc, rr } from '../money.js?v=202612221951';
+import { docSummary, expYears } from './documents.js?v=202612221951';
 
 export const seesHR = () => S.isSuper || isApprover(S.me) || has('hr') || has('hrhead');
 let D0 = null, busy = false, key = '', F = { q: '', dept: '', level: '', type: '', status: 'active', gender: '', phd: '', expMin: '', expMax: '', from: '', to: '', docs: '', card: '', prof: '' };

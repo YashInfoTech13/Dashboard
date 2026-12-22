@@ -1,7 +1,7 @@
 // Which pages a staff member sees. HR picks them at joining (suggested from the designation, level and roles),
 // the college admin can change them later in Roles & access. Admins always see everything.
 // staff.tabs = [view keys] → only those (plus the few every person needs); no staff.tabs → whatever their level and roles allow.
-import { S, esc } from './core.js?v=202612221744';
+import { S, esc } from './core.js?v=202612221951';
 
 export const ALWAYS = ['home', 'profile', 'notices', 'helpdesk', 'idcards', 'documents'];
 const BASIC = [...ALWAYS, 'daily', 'tasks', 'leave', 'directory', 'payslips', 'certs', 'appraisal'];
