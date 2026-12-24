@@ -1,8 +1,8 @@
 // Marks & exams — enter marks per exam and subject; see the class result sheet with grades.
 import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, toast, errMsg, setting } from '../core.js?v=202612241422';
-import { printDoc } from '../money.js?v=202612241422';
-import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName, pct, grade, bar } from '../academics.js?v=202612241422';
+import { D, S, esc, toast, errMsg, setting } from '../core.js?v=202612241619';
+import { printDoc } from '../money.js?v=202612241619';
+import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName, pct, grade, bar } from '../academics.js?v=202612241619';
 
 const F = { cls: '', exam: '', sub: '', tab: 'enter', ms: '*' };
 let roll = [], ex = null, loaded = '', dirty = false, draft = {};

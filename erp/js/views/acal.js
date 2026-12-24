@@ -3,10 +3,10 @@
 // deadlines. Staff see all; a student sees their own class's exams and the events meant for students.
 // Data: acal/{id} = { title, type, from, to, aud: all|staff|students, classIds?, note, by }.
 import { getDocs, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, setting, isApprover, parse } from '../core.js?v=202612241422';
-import { empty, printDoc, rr, has, confirm2 } from '../money.js?v=202612241422';
-import { className, classById } from '../academics.js?v=202612241422';
-import { addonsOf } from '../modpick.js?v=202612241422';
+import { C, D, S, esc, toast, errMsg, today, setting, isApprover, parse } from '../core.js?v=202612241619';
+import { empty, printDoc, rr, has, confirm2 } from '../money.js?v=202612241619';
+import { className, classById } from '../academics.js?v=202612241619';
+import { addonsOf } from '../modpick.js?v=202612241619';
 
 export const TYPES = { holiday: ['Holiday', '#D14343'], exam: ['Exam', '#B45309'], event: ['Event', '#2D6BFF'], ptm: ['Parent meeting', '#0B6E70'], deadline: ['Deadline', '#8A4DFF'], vacation: ['Vacation', '#475569'], term: ['Term begins / ends', '#12205A'] };
 const canEdit = () => S.isSuper || isApprover(S.me) || has('iqac') || has('exams');

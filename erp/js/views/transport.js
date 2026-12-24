@@ -3,9 +3,9 @@
 // number on their phone. The manager sees seats filled per route, prints the route-wise boarding list and exports fees.
 // Data: transport/config = { routes:[{ id, name, bus, driver, phone, seats, fee, stops:[{ n, t }] }] }, tallot/{sid or uid}.
 import { getDocs, getDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612241422';
-import { tabs, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612241422';
-import { className, classById } from '../academics.js?v=202612241422';
+import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612241619';
+import { tabs, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612241619';
+import { className, classById } from '../academics.js?v=202612241619';
 
 const boss = () => S.isSuper || isManager(S.me) || has('transport');
 let CFG = null, AL = null, STU = null, key = '', busy = false, tab = 'routes', q = '', form = false, edit = '';
@@ -49,7 +49,7 @@ function mineView() {
   if (!r) return `<div class="vhead"><div><h1>My bus</h1></div></div>${empty('You have not been given a bus route. Ask the transport office.')}`;
   return `<div class="vhead"><div><h1>My bus</h1><p class="mut">${esc(r.name)}</p></div></div>
     <div class="kpis k3"><div><span class="mut sm">Your stop</span><b style="font-size:20px">${esc(a.stop)}</b></div><div><span class="mut sm">Pickup</span><b>${esc((r.stops.find(s => s.n === a.stop) || {}).t || '')}</b></div><div><span class="mut sm">Bus</span><b style="font-size:20px">${esc(r.bus || '—')}</b></div></div>
-    <div class="card">${r.driver ? `<p>Driver: <b>${esc(r.driver)}</b>${r.phone ? ` · <a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a>` : ''}</p>` : ''}<ol class="trstops">${r.stops.map(s => `<li class="${s.n === a.stop ? 'me' : ''}"><span>${esc(s.n)}</span><b>${esc(s.t)}</b></li>`).join('')}</ol><p class="sm mut">Fee: ${rs(r.fee)} per year.</p></div>`;
+    <div class="card">${r.driver ? `<p>Driver: <b>${esc(r.driver)}</b>${r.phone ? ` · <a href="tel:${esc(r.phone.replace(/[^\d+]/g, ''))}">${esc(r.phone)}</a>` : ''}</p>` : ''}<ol class="trstops">${r.stops.map(s => `<li class="${s.n === a.stop ? 'mystop' : ''}"><span>${esc(s.n)}</span><b>${esc(s.t)}</b></li>`).join('')}</ol><p class="sm mut">Fee: ${rs(r.fee)} per year.</p></div>`;
 }
 export default {
   render(el) {

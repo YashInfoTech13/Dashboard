@@ -3,12 +3,12 @@
 // offers, documents and joining; T&P assessments with marks; and reports by company, round and student.
 // Students see the same module as "Placements": their readiness, matching openings, applications, offers and documents.
 import { addDoc, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher, safeUrl } from '../core.js?v=202612241422';
-import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612241422';
-import { className } from '../academics.js?v=202612241422';
-import { prepare, openData } from '../files.js?v=202612241422';
-import { audPicker, readAud, postNews } from '../tpnews.js?v=202612241422';
-import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612241422';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, isLead, isTeacher, safeUrl } from '../core.js?v=202612241619';
+import { has, tabs, pill, empty, printDoc, csv, rr, confirm2 } from '../money.js?v=202612241619';
+import { className } from '../academics.js?v=202612241619';
+import { prepare, openData } from '../files.js?v=202612241619';
+import { audPicker, readAud, postNews } from '../tpnews.js?v=202612241619';
+import { TYPES, ROUNDS, RES, PRIZES, TASK_KINDS, DEF_DOCS, JOIN, tpCfg, isPlacedOffer, skillsOf, check, match, stage, roundCounts, loadAll, loadMine, ctcTxt, PROF_ITEMS, profileScore } from '../tpdata.js?v=202612241619';
 
 export const canTP = () => has('tp') || S.isSuper;
 export const seesTP = () => canTP() || isLead(S.me);

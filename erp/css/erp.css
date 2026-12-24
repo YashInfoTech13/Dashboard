@@ -920,5 +920,5 @@ table.mess td input{min-height:36px;font-size:14px}table.mess tr.today td{backgr
 .trgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .trstops{list-style:none;margin:10px 0;padding:0 0 0 14px;border-left:3px solid var(--teal)}
 .trstops li{display:flex;gap:8px;align-items:baseline;padding:4px 0;position:relative}.trstops li::before{content:"";position:absolute;left:-20px;top:10px;width:9px;height:9px;border-radius:50%;background:var(--pan);border:2px solid var(--teal)}
-.trstops li span{flex:1}.trstops li small{font-size:11px;color:var(--mut)}.trstops li.me{font-weight:800}.trstops li.me::before{background:var(--teal)}
+.trstops li span{flex:1}.trstops li small{font-size:11px;color:var(--mut)}.trstops li.mystop{font-weight:800;color:var(--ink)}.trstops li.mystop::before{background:var(--teal)}
 .elopts{list-style:none;margin:0;padding:0}.elopts li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.elopts select{width:70px;flex:0 0 auto}

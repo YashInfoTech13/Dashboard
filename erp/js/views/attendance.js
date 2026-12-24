@@ -1,9 +1,9 @@
 // Attendance — mark a lecture in seconds: everyone present by default, tap the absentees.
 import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612241422';
-import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612241422';
-import { onDutyMap } from './sleave.js?v=202612241422';
-import { addonsOf } from '../modpick.js?v=202612241422';
+import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612241619';
+import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612241619';
+import { onDutyMap } from './sleave.js?v=202612241619';
+import { addonsOf } from '../modpick.js?v=202612241619';
 
 const F = { cls: '', date: today(), sub: '', lec: '1' };
 let roll = [], monthDoc = null, absent = new Set(), loadedKey = '', dirty = false, busy = false;
