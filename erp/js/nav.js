@@ -1,4 +1,4 @@
-import { safeUrl } from './core.js?v=202612240951';
+import { safeUrl } from './core.js?v=202612241422';
 // Switchboard menu: Home and Approvals pinned; every other section is one group row that opens a panel of its pages
 // on hover (mouse), click or keyboard. On phones the groups sit in the bottom bar and open as a sheet.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

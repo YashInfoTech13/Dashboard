@@ -3,10 +3,10 @@
 // A student sees their room and asks for an outpass from their phone.
 // Data: hostel/config = { blocks:[{ id, name, gender, rooms:[{ no, beds }] }], fee, mess }, hallot/{sid}, outpass/{id}, hroll/{date}_{block}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager, isApprover } from '../core.js?v=202612240951';
-import { tabs, pill, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612240951';
-import { className, classById } from '../academics.js?v=202612240951';
-import { postNews } from '../tpnews.js?v=202612240951';
+import { C, D, S, esc, toast, errMsg, today, isManager, isApprover } from '../core.js?v=202612241422';
+import { tabs, pill, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612241422';
+import { className, classById } from '../academics.js?v=202612241422';
+import { postNews } from '../tpnews.js?v=202612241422';
 
 const warden = () => S.isSuper || isManager(S.me) || isApprover(S.me) || has('hostel');
 const OPS = { pending: ['Waiting', 'wip'], approved: ['Approved', 'tl'], out: ['Out now', 'wip'], back: ['Returned', ''], rejected: ['Not approved', 'cl'], cancelled: ['Cancelled', ''] };
@@ -124,6 +124,6 @@ document.addEventListener('submit', async e => {
       const rec = { sid: S.me.sid, uid: S.uid, name: S.me.name, roll: S.me.roll || '', block: a.block, room: a.room, kind: f.kind.value, from: fr, to, place: f.place.value.trim(), reason: f.reason.value.trim(), parent: f.parent.value.trim(), status: 'pending', at: Date.now() };
       const r = await addDoc(C('outpass'), rec); OP.unshift({ id: r.id, ...rec }); form = false; toast('Sent to the warden.'); }
     if (f.id === 'hoRoll') { const ab = [...f.querySelectorAll('input[name=ab]:checked')].map(i => i.value), rec = { absent: ab, at: Date.now(), by: S.uid, byName: S.me.name }; await setDoc(D('hroll', f.dataset.k), rec); ROLL[f.dataset.k] = rec; toast(ab.length ? `Saved: ${ab.length} missing.` : 'Saved: everyone present.'); }
+    rr();
   } catch (x) { toast(x.message && !x.code ? x.message : errMsg(x), true); }
-  rr();
 });

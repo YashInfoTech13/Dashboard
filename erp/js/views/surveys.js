@@ -3,9 +3,9 @@
 // IQAC records the action taken, and the outcome-linked results feed CO–PO indirect attainment automatically.
 // Data: colleges/{cid}/surveys/{id}, answers in colleges/{cid}/svresp/{id}.
 import { getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612240951';
-import { has, tabs, empty, csv, printDoc, confirm2, pill, rr } from '../money.js?v=202612240951';
-import { qrSvg } from '../cardface.js?v=202612240951';
+import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612241422';
+import { has, tabs, empty, csv, printDoc, confirm2, pill, rr } from '../money.js?v=202612241422';
+import { qrSvg } from '../cardface.js?v=202612241422';
 
 export const KINDS = { exit: 'Programme exit (final-year students)', alumni: 'Alumni', employer: 'Employers', parent: 'Parents', cur_stu: 'Curriculum feedback · students', cur_tea: 'Curriculum feedback · teachers', cur_emp: 'Curriculum feedback · employers', cur_alu: 'Curriculum feedback · alumni', course: 'Course-end survey (students)' };
 export const OBE_KINDS = ['exit', 'alumni', 'employer', 'parent'];

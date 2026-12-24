@@ -4,9 +4,9 @@
 // Payment is cash or UPI at the counter (the ERP takes no money). Day-wise sales and best sellers for the manager.
 // Data: canteen/menu = { items:[{ id, n, cat, p, veg, on }], mess:{ Mon:{ b, l, s, d } }, open, close }, corders/{id}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager } from '../core.js?v=202612240951';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612240951';
-import { postNews } from '../tpnews.js?v=202612240951';
+import { C, D, S, esc, toast, errMsg, today, isManager } from '../core.js?v=202612241422';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612241422';
+import { postNews } from '../tpnews.js?v=202612241422';
 
 const boss = () => S.isSuper || isManager(S.me) || has('canteen');
 const CATS = ['Breakfast', 'Meals', 'Snacks', 'Beverages', 'Desserts'], WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['s', 'Snacks'], ['d', 'Dinner']];
@@ -117,6 +117,6 @@ document.addEventListener('submit', async e => {
   try {
     if (f.id === 'cnItem') { M.items = [...items(), { id: 'i' + Date.now().toString(36), n: f.n.value.trim(), cat: f.cat.value, p: +f.p.value, veg: f.veg.value === '1', on: true }]; await saveMenu(); form = false; toast('Added.'); }
     if (f.id === 'cnMess') { const ms = {}; WEEK.forEach(d => { ms[d] = {}; MEALS.forEach(([k]) => { ms[d][k] = f[`${d}_${k}`].value.trim(); }); }); M.mess = ms; await saveMenu(); toast('Mess menu saved.'); }
+    rr();
   } catch (x) { toast(errMsg(x), true); }
-  rr();
 });

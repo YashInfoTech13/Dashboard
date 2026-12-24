@@ -3,9 +3,9 @@
 // items going out (returnable or not), who approved them and when they came back. Replaces the paper register.
 // Data: visitors/{id} = { name, phone, purpose, meet, meetName, idp, badge, n, inAt, outAt, date }, gpass/{id}.
 import { getDocs, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612240951';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612240951';
-import { postNews } from '../tpnews.js?v=202612240951';
+import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612241422';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612241422';
+import { postNews } from '../tpnews.js?v=202612241422';
 
 const desk = () => S.isSuper || isManager(S.me) || has('gate');
 const PURP = ['Meeting', 'Admission enquiry', 'Parent visit', 'Vendor / delivery', 'Interview', 'Guest lecture', 'Official', 'Other'];

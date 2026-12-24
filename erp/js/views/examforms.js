@@ -5,10 +5,10 @@
 // the new marks and the exams record (and so marksheets) is updated, with the old mark kept in the log.
 // Data: eform/{id} = { title, classId, sem, fee, revalFee, last, minAtt, status }, eapp/{form}_{sid}, reval/{id}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612240951';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612240951';
-import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612240951';
-import { postNews } from '../tpnews.js?v=202612240951';
+import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612241422';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612241422';
+import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612241422';
+import { postNews } from '../tpnews.js?v=202612241422';
 
 const cell = () => S.isSuper || isApprover(S.me) || has('exams');
 const AST = { submitted: ['Submitted', 'wip'], approved: ['Approved', 'tl'], detained: ['Detained', 'cl'] };
@@ -61,7 +61,7 @@ function formDetail(f) {
   return `<p><button class="link" data-ef="back">← All exam forms</button></p><div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(f.title)}</h2>${pill(f.status === 'open' ? 'Open' : 'Closed', f.status === 'open' ? 'wip' : '')}</div>
     <p class="sm mut">${esc(className(classById(f.classId)))} · semester ${esc(f.sem)} · last date ${esc(f.last)} · minimum attendance ${f.minAtt}%</p>
     <div class="kpis k4"><div><span class="mut sm">Students</span><b>${R.length}</b></div><div><span class="mut sm">Forms in</span><b>${apps.length}</b></div><div><span class="mut sm">Below ${f.minAtt}%</span><b class="${low.length ? 'warn' : ''}">${R.filter(x => x.p != null && x.p < f.minAtt).length}</b></div><div><span class="mut sm">Approved</span><b>${apps.filter(a => a.status === 'approved').length}</b></div></div>
-    <div class="row"><button class="pri" data-ef="okall">Approve all with ${f.minAtt}%+ attendance</button>${f.status === 'open' ? '<button data-ef="fclose">Close form</button>' : '<button data-ef="fopen">Reopen</button>'}<button data-ef="fcsv">Export</button><button data-ef="fprint">Print eligibility list</button></div></div>
+    <div class="row"><button class="pri" data-ef="okall">Approve all with ${f.minAtt}%+ attendance</button>${f.minAtt && R.some(x => x.a && x.p == null) ? '<span class="sm mut">Students with no attendance record are left for you to decide.</span>' : ''}${f.status === 'open' ? '<button data-ef="fclose">Close form</button>' : '<button data-ef="fopen">Reopen</button>'}<button data-ef="fcsv">Export</button><button data-ef="fprint">Print eligibility list</button></div></div>
     <div class="scroll"><table class="staff"><thead><tr><th>Roll</th><th>Student</th><th>Attendance</th><th>Form</th><th>Subjects</th><th></th></tr></thead><tbody>${R.map(({ s, a, p }) => `<tr><td>${esc(s.roll || '')}</td><td>${esc(s.name)}</td><td class="${p != null && p < f.minAtt ? 'warn' : ''}">${p == null ? '—' : p + '%'}</td><td>${a ? pill(AST[a.status][0], AST[a.status][1]) : '<span class="mut sm">Not filled</span>'}</td><td class="sm">${a ? a.subs.length + (a.backlog.length ? ` + ${a.backlog.length} backlog` : '') : ''}</td>
       <td>${a ? `<div class="row" style="gap:6px">${a.status !== 'approved' ? `<button class="sm" data-ef="ok:${s.id}">Approve</button>` : ''}${a.status !== 'detained' ? `<button class="sm" data-ef="det:${s.id}">Detain</button>` : ''}</div>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -94,7 +94,7 @@ document.addEventListener('click', async e => {
     if (a === 'open') { cur = id; rr(); } if (a === 'back') { cur = ''; rr(); }
     if (f && a === 'ok') { await setApp(f, id, 'approved'); rr(); }
     if (f && a === 'det') { const why = (prompt('Reason (the student sees this):', 'Attendance below ' + f.minAtt + '%') || '').slice(0, 200); await setApp(f, id, 'detained', why); rr(); }
-    if (f && a === 'okall') { const att = ATT[f.classId] || {}, L = A['apps_' + f.id].filter(x => x.status === 'submitted' && (att[x.sid] == null || att[x.sid] >= f.minAtt)); for (const x of L) await setApp(f, x.sid, 'approved'); toast(`${L.length} approved.`); rr(); }
+    if (f && a === 'okall') { const att = ATT[f.classId] || {}, L = A['apps_' + f.id].filter(x => x.status === 'submitted' && (!f.minAtt || (att[x.sid] != null && att[x.sid] >= f.minAtt))); for (const x of L) await setApp(f, x.sid, 'approved'); toast(`${L.length} approved.`); rr(); }
     if (f && (a === 'fclose' || a === 'fopen')) { const st = a === 'fclose' ? 'closed' : 'open'; await updateDoc(D('eform', f.id), { status: st }); f.status = st; rr(); }
     if (f && (a === 'fcsv' || a === 'fprint')) {
       const att = ATT[f.classId] || {}, R = (A['roll_' + f.id] || []).map(s => { const x = A['apps_' + f.id].find(y => y.sid === s.id); return [s.roll || '', s.name, att[s.id] == null ? '' : att[s.id] + '%', x ? AST[x.status][0] : 'Not filled', x ? x.subs.join(' ') : '', x ? x.backlog.join(' ') : '']; }), H = ['Roll', 'Name', 'Attendance', 'Form', 'Subjects', 'Backlog'];
