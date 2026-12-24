@@ -1,7 +1,9 @@
 // Attendance — mark a lecture in seconds: everyone present by default, tap the absentees.
 import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612240736';
-import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612240736';
+import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612240951';
+import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612240951';
+import { onDutyMap } from './sleave.js?v=202612240951';
+import { addonsOf } from '../modpick.js?v=202612240951';
 
 const F = { cls: '', date: today(), sub: '', lec: '1' };
 let roll = [], monthDoc = null, absent = new Set(), loadedKey = '', dirty = false, busy = false;
@@ -40,7 +42,7 @@ export default {
       <div class="row" style="justify-content:space-between"><h2>${fmt(F.date)} · ${esc(F.sub)} · Lecture ${F.lec}</h2>${done ? '<span class="tag tl">Saved</span>' : ''}</div>
       <div class="attsum"><b class="pres">${roll.length - absent.size}</b> present · <b class="abs">${absent.size}</b> absent · ${roll.length} total</div>
       <div class="row" style="margin:10px 0"><button type="button" id="atAll">Everyone present</button><input id="atRolls" placeholder="Absent roll numbers, e.g. 3, 7, 12" style="flex:1;min-width:200px"><button type="button" id="atApply">Mark these absent</button></div>
-      <div class="roll">${roll.map(s => `<button type="button" class="rs${absent.has(s.id) ? ' ab' : ''}" data-sid="${s.id}" aria-pressed="${absent.has(s.id)}"><b>${esc(s.roll)}</b><span>${esc(s.name)}</span><i>${absent.has(s.id) ? 'Absent' : 'Present'}</i></button>`).join('')}</div>
+      ${(() => { const od = addonsOf(S.college).includes('sleave') ? onDutyMap(F.cls, F.date) : {}; return `<div class="roll">${roll.map(s => `<button type="button" class="rs${absent.has(s.id) ? ' ab' : ''}${od[s.id] ? ' od' : ''}" data-sid="${s.id}" aria-pressed="${absent.has(s.id)}"><b>${esc(s.roll)}</b><span>${esc(s.name)}</span><i>${absent.has(s.id) ? 'Absent' : 'Present'}</i>${od[s.id] ? `<em class="odtag">${od[s.id]}</em>` : ''}</button>`).join('')}</div>${Object.keys(od).length ? `<p class="sm mut">${Object.keys(od).length} student${Object.keys(od).length > 1 ? 's' : ''} on approved leave or on-duty today (marked OD / Leave). Keep OD students present.</p>` : ''}`; })()}
       <div class="save"><button class="pri big" id="atSave">${done ? 'Update attendance' : 'Save attendance'}</button><span class="sm mut">${done ? 'Saved by ' + esc(byUid(monthDoc.s[key()].by).name || 'staff') : ''}</span></div>
     </div>
     <aside class="stk"><div class="card"><span class="sm mut">${esc(F.sub)} this month</span><div class="big">${subSes.length}<small> lectures</small></div>

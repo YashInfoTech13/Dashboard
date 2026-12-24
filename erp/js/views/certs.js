@@ -2,12 +2,12 @@
 // salary or no-objection letter. The office issues it in one click: numbered, signed block, and a QR that anyone
 // (a bank, an embassy, an employer) can scan to confirm it is genuine.
 import { doc, getDocs, addDoc, setDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, isManager, today, fmt, virtual, showId } from '../core.js?v=202612240736';
-import { has, nextNo, tabs, pill, empty, printDoc, rr, fyOf } from '../money.js?v=202612240736';
-import { newToken, qrSvg, cardBase } from '../cardkit.js?v=202612240736';
-import { className, classById } from '../academics.js?v=202612240736';
+import { C, D, S, db, esc, toast, errMsg, isManager, today, fmt, virtual, showId } from '../core.js?v=202612240951';
+import { has, nextNo, tabs, pill, empty, printDoc, rr, fyOf } from '../money.js?v=202612240951';
+import { newToken, qrSvg, cardBase } from '../cardkit.js?v=202612240951';
+import { className, classById } from '../academics.js?v=202612240951';
 
-export const KINDS = { bonafide: ['Bonafide certificate', 'student'], character: ['Character certificate', 'student'], feepaid: ['Fee payment certificate', 'student'],
+export const KINDS = { bonafide: ['Bonafide certificate', 'student'], character: ['Character certificate', 'student'], feepaid: ['Fee payment certificate', 'student'], tc: ['Transfer / leaving certificate', 'student'], migration: ['Migration certificate', 'student'],
   experience: ['Experience letter', 'staff'], salary: ['Salary certificate', 'staff'], noc: ['No-objection certificate', 'staff'] };
 const kname = k => (KINDS[k] || [k])[0];
 export const canIssue = who => isManager(S.me) || S.isSuper || (who === 'student' ? has('admissions') : has('hr'));
@@ -49,6 +49,8 @@ function body(r) {
     bonafide: `This is to certify that ${n}${r.idNo ? ` (ID ${esc(r.idNo)})` : ''} is a bonafide student of this college, studying in <b>${esc(r.className || '')}</b> during the academic year ${esc(r.ay || '')}.`,
     character: `This is to certify that ${n}${r.idNo ? ` (ID ${esc(r.idNo)})` : ''}, a student of <b>${esc(r.className || '')}</b>, bears a good moral character and, to the best of our knowledge, has not taken part in any activity against discipline.`,
     feepaid: `This is to certify that ${n}${r.idNo ? ` (ID ${esc(r.idNo)})` : ''}, a student of <b>${esc(r.className || '')}</b>, has paid the college fees as per our records for the academic year ${esc(r.ay || '')}.`,
+    tc: `This is to certify that ${n}${r.idNo ? ` (ID ${esc(r.idNo)})` : ''} was a student of this college in <b>${esc(r.className || '')}</b>${r.ay ? ` (academic year ${esc(r.ay)})` : ''} and left the college on <b>${fmt(r.leftOn || r.issuedOn || today(), { day: 'numeric', month: 'long', year: 'numeric' })}</b>. All dues to the college have been cleared. Conduct and character: <b>${esc(r.conduct || 'Good')}</b>. Reason for leaving: ${esc(r.purpose || '')}.`,
+    migration: `This is to certify that ${n}${r.idNo ? ` (ID ${esc(r.idNo)})` : ''}, a student of <b>${esc(r.className || '')}</b>${r.ay ? ` in the academic year ${esc(r.ay)}` : ''}, has been permitted to migrate to another college or university. ${esc(col.name || 'This college')} has no objection to the migration.`,
     experience: `This is to certify that ${n} (Employee ID ${esc(r.idNo || '')}) is working with ${esc(col.name || 'the college')} as <b>${esc(r.role || '')}</b> in the ${esc(r.dept || '')} department${r.doj ? ` since ${fmt(r.doj, { day: 'numeric', month: 'long', year: 'numeric' })}` : ''}. During this period their work and conduct have been satisfactory.`,
     salary: `This is to certify that ${n} (Employee ID ${esc(r.idNo || '')}) is employed with ${esc(col.name || 'the college')} as <b>${esc(r.role || '')}</b>. Salary details are as per the college payroll records and are available on request from the accounts office.`,
     noc: `This is to certify that ${esc(col.name || 'the college')} has no objection to ${n} (Employee ID ${esc(r.idNo || '')}), <b>${esc(r.role || '')}</b>, applying for the purpose stated below.`
@@ -65,9 +67,10 @@ export async function askFor(f, who) {
   await addDoc(C('certreq'), r);
 }
 async function issue(r) {
+  if (['tc', 'migration'].includes(r.kind) && !r.leftOn) { const d = prompt('Date of leaving (YYYY-MM-DD):', today()); if (d === null) throw new Error('Not issued.'); r.leftOn = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today(); r.conduct = ((prompt('Conduct and character:', 'Good') || 'Good').trim()).slice(0, 40); }
   const code = newToken().slice(0, 16), no = await nextNo('cert', 'CERT', fyOf()), issuedOn = today();
-  await setDoc(doc(db, 'certs', code), { cid: S.cid, kind: r.kind, title: kname(r.kind), name: r.name, no, issuedOn, college: S.college?.name || '', purpose: r.purpose, by: S.uid, at: Date.now() });
-  await updateDoc(D('certreq', r.id), { status: 'issued', no, code, issuedOn, issuedBy: S.uid, issuedByName: S.me.name });
+  await setDoc(doc(db, 'certs', code), { cid: S.cid, kind: r.kind, title: kname(r.kind), name: r.name, no, issuedOn, ...(r.leftOn ? { leftOn: r.leftOn, conduct: r.conduct } : {}), college: S.college?.name || '', purpose: r.purpose, by: S.uid, at: Date.now() });
+  await updateDoc(D('certreq', r.id), { status: 'issued', no, code, issuedOn, issuedBy: S.uid, issuedByName: S.me.name, ...(r.leftOn ? { leftOn: r.leftOn, conduct: r.conduct } : {}) });
   Object.assign(r, { status: 'issued', no, code, issuedOn });
 }
 

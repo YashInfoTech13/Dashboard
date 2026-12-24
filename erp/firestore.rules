@@ -415,7 +415,9 @@ service cloud.firestore {
             'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
         allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.aud is list && request.resource.data.aud.size() <= 30
           && (isApprover(cid) || isHod(cid) || perm(cid, 'tp') || perm(cid, 'hr') || perm(cid, 'exams') || perm(cid, 'iqac') || perm(cid, 'rnd') || isFin(cid) || isPay(cid) || isBuy(cid)
-          || (isTeacher(cid) && request.resource.data.aud.size() == 1 && request.resource.data.aud[0].matches('cls:.*')));
+          || (isTeacher(cid) && request.resource.data.aud.size() == 1 && request.resource.data.aud[0].matches('cls:.*'))
+          || (request.resource.data.aud.size() == 1 && request.resource.data.aud[0].matches('uid:.*')
+              && (isTeacher(cid) || perm(cid, 'hostel') || perm(cid, 'canteen') || perm(cid, 'gate') || perm(cid, 'transport'))));
         allow delete: if isManager(cid) || (isStaff(cid) && resource.data.by == request.auth.uid);
       }
 
@@ -562,6 +564,94 @@ service cloud.firestore {
         allow create, update: if qpAdmin(cid) || (signedIn() && request.auth.uid == uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false);
         allow delete: if isManager(cid);
       }
+      // ---------- College add-ons: calendar, student leave, adjustments, hostel, canteen, transport, electives, exam forms, gate ----------
+      match /acal/{id} {
+        allow read: if addon(cid, 'calendar') && (isStaff(cid) || (stu(cid) && resource.data.aud in ['all', 'students']));
+        allow write: if addon(cid, 'calendar') && (isApprover(cid) || perm(cid, 'iqac') || perm(cid, 'exams'));
+      }
+      match /sleave/{id} {
+        allow read: if addon(cid, 'sleave') && (isTeacher(cid) || (signedIn() && resource.data.uid == request.auth.uid));
+        allow create: if addon(cid, 'sleave') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && request.resource.data.classId == myClass(cid) && request.resource.data.status == 'pending' && request.resource.data.kind in ['leave', 'medical', 'od'];
+        allow update: if addon(cid, 'sleave') && (
+          ((isApprover(cid) || isHod(cid) || get(/databases/$(database)/documents/colleges/$(cid)/classes/$(resource.data.classId)).data.get('classTeacher', '') == request.auth.uid
+              || get(/databases/$(database)/documents/colleges/$(cid)/classes/$(resource.data.classId)).data.get('mentors', []).hasAny([request.auth.uid]))
+            && request.resource.data.status in ['approved', 'rejected'] && onlyKeys(['status', 'by', 'byName', 'decidedAt', 'remark']))
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && onlyKeys(['status'])));
+      }
+      match /adjust/{id} {
+        allow read: if addon(cid, 'adjust') && isStaff(cid);
+        allow write: if addon(cid, 'adjust') && academicLead(cid);
+      }
+      match /hostel/{id} {
+        allow read: if addon(cid, 'hostel') && (isStaff(cid) || stu(cid));
+        allow write: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid));
+      }
+      match /hallot/{sid} {
+        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (stu(cid) && sid == mySid(cid)));
+        allow write: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid));
+      }
+      match /outpass/{id} {
+        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (signedIn() && resource.data.uid == request.auth.uid));
+        allow create: if addon(cid, 'hostel') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && request.resource.data.status == 'pending' && exists(/databases/$(database)/documents/colleges/$(cid)/hallot/$(mySid(cid)));
+        allow update: if addon(cid, 'hostel') && ((perm(cid, 'hostel') || isApprover(cid))
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'pending' && request.resource.data.status == 'cancelled' && onlyKeys(['status'])));
+      }
+      match /hroll/{id} { allow read, write: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid)); }
+      match /canteen/{id} {
+        allow read: if addon(cid, 'canteen') && (isStaff(cid) || stu(cid));
+        allow write: if addon(cid, 'canteen') && perm(cid, 'canteen');
+      }
+      match /corders/{id} {
+        allow read: if addon(cid, 'canteen') && (perm(cid, 'canteen') || (signedIn() && resource.data.uid == request.auth.uid));
+        allow create: if addon(cid, 'canteen') && (member(cid) || stu(cid)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'placed'
+          && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 30;
+        allow update: if addon(cid, 'canteen') && (perm(cid, 'canteen')
+          || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'placed' && request.resource.data.status == 'cancelled' && onlyKeys(['status', 'cancelledAt'])));
+      }
+      match /transport/{id} {
+        allow read: if addon(cid, 'transport') && (isStaff(cid) || stu(cid));
+        allow write: if addon(cid, 'transport') && perm(cid, 'transport');
+      }
+      match /tallot/{id} {
+        allow read: if addon(cid, 'transport') && (perm(cid, 'transport') || (signedIn() && id == request.auth.uid) || (stu(cid) && id == mySid(cid)));
+        allow write: if addon(cid, 'transport') && perm(cid, 'transport');
+      }
+      match /elect/{id} {
+        allow read: if addon(cid, 'electives') && (isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)));
+        allow write: if addon(cid, 'electives') && (academicLead(cid) || perm(cid, 'iqac'));
+      }
+      match /epref/{id} {
+        allow read: if addon(cid, 'electives') && (isStaff(cid) || (stu(cid) && id.matches('.+_' + mySid(cid))));
+        allow create, update: if addon(cid, 'electives') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && id == request.resource.data.bid + '_' + mySid(cid)
+          && get(/databases/$(database)/documents/colleges/$(cid)/elect/$(request.resource.data.bid)).data.status == 'open'
+          && get(/databases/$(database)/documents/colleges/$(cid)/elect/$(request.resource.data.bid)).data.classId == myClass(cid);
+      }
+      match /eform/{id} {
+        allow read: if addon(cid, 'examforms') && (isStaff(cid) || (stu(cid) && resource.data.classId == myClass(cid)));
+        allow write: if addon(cid, 'examforms') && (perm(cid, 'exams') || isApprover(cid));
+      }
+      match /eapp/{id} {
+        allow read: if addon(cid, 'examforms') && (perm(cid, 'exams') || isApprover(cid) || isHod(cid) || (stu(cid) && id.matches('.+_' + mySid(cid))));
+        allow create: if addon(cid, 'examforms') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && request.resource.data.status == 'submitted' && id == request.resource.data.form + '_' + mySid(cid)
+          && get(/databases/$(database)/documents/colleges/$(cid)/eform/$(request.resource.data.form)).data.status == 'open'
+          && get(/databases/$(database)/documents/colleges/$(cid)/eform/$(request.resource.data.form)).data.classId == myClass(cid);
+        allow update: if addon(cid, 'examforms') && (perm(cid, 'exams') || isApprover(cid));
+      }
+      match /reval/{id} {
+        allow read: if addon(cid, 'examforms') && (perm(cid, 'exams') || isApprover(cid) || (signedIn() && resource.data.uid == request.auth.uid));
+        allow create: if addon(cid, 'examforms') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
+          && request.resource.data.classId == myClass(cid) && request.resource.data.status == 'applied';
+        allow update: if addon(cid, 'examforms') && (perm(cid, 'exams') || isApprover(cid));
+      }
+      match /visitors/{id} {
+        allow read: if addon(cid, 'gate') && (perm(cid, 'gate') || (signedIn() && resource.data.meet == request.auth.uid));
+        allow create, update: if addon(cid, 'gate') && perm(cid, 'gate');
+      }
+      match /gpass/{id} { allow read, create, update: if addon(cid, 'gate') && perm(cid, 'gate'); }
       match /qpreq/{id} {
         allow read: if qpAdmin(cid) || (signedIn() && resource.data.setterUid == request.auth.uid)
           || (isStaff(cid) && resource.data.get('relTo', []).hasAny([request.auth.uid]));

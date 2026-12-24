@@ -1,11 +1,11 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612240736';
-import { ALWAYS } from './tabpick.js?v=202612240736';
+import { S, esc } from './core.js?v=202612240951';
+import { ALWAYS } from './tabpick.js?v=202612240951';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
-const STU = { myprojects: 'projects', mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home', mytt: 'timetable', mylib: 'library', mymentor: 'mentoring' };
+const STU = { mycal: 'acal', myleave: 'sleave', myhostel: 'hostel', mybus: 'transport', mycanteen: 'canteen', myelect: 'electives', myexamform: 'examforms', myprojects: 'projects', mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home', mytt: 'timetable', mylib: 'library', mymentor: 'mentoring' };
 // Add-on modules: off for every college until the Yash main admin switches them on (colleges/{cid}.addons).
 export const ADDONS = {
   naac: ['NAAC & AQAR', 'Seven criteria, metrics with proof, AQAR print'], surveys: ['Stakeholder surveys', 'Exit, alumni, employer, parent feedback by link; feeds CO–PO'],
@@ -18,9 +18,18 @@ export const ADDONS = {
   projects: ['Projects & hackathons', 'Teams, problem statements, milestones, mentors, marks and a leaderboard for student projects'],
   audit: ['Internal academic audit', 'IQAC course-file audit: index, deadline, on time / late, item-wise review'],
   raudit: ['Research audit', 'Each teacher’s research against target, proof, verification and sign-off'],
+  calendar: ['Academic calendar', 'Term dates, holidays, exams, events and deadlines for staff and students, with a year planner'],
+  sleave: ['Student leave & on-duty', 'Students ask for leave or OD; class teacher approves; OD shows on the attendance screen'],
+  adjust: ['Lecture adjustment', 'Lectures of teachers on leave get a free substitute; counts in their appraisal'],
+  hostel: ['Hostel', 'Blocks, rooms and beds, allotment, outpasses with gate times, night roll call'],
+  canteen: ['Canteen', 'Menu and prices, order ahead with a token, live counter queue, mess menu, sales'],
+  transport: ['Transport', 'Bus routes, stops and times, driver, seats, boarding lists, transport fees'],
+  electives: ['Electives & CBCS', 'Elective baskets, student preferences, seats by merit or first come'],
+  examforms: ['Exam forms & revaluation', 'Exam forms with attendance eligibility, approve or detain, revaluation updates marks'],
+  gate: ['Visitor & gate register', 'Visitors in and out with a pop-up to the person visited, material gate passes'],
   learning: ['Notes & assignments', 'Teachers share notes and set assignments; students download, hand in and see marks']
 };
-export const addonOf = k => (k === 'vac' ? 'curriculum' : k === 'acaudit' ? 'audit' : k === 'xpaper' ? 'papers' : ['learn', 'mynotes', 'myassign'].includes(k) ? 'learning' : k);
+export const addonOf = k => (k === 'vac' ? 'curriculum' : k === 'acal' ? 'calendar' : k === 'acaudit' ? 'audit' : k === 'xpaper' ? 'papers' : ['learn', 'mynotes', 'myassign'].includes(k) ? 'learning' : k);
 export const addonsOf = c => (c && Array.isArray(c.addons) ? c.addons : []);
 export const modsOf = c => (c && Array.isArray(c.mods) ? c.mods : null);
 export function modOk(k, c = S.college) {
