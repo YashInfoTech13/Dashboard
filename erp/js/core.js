@@ -173,6 +173,7 @@ export async function loginFor(email, pw) {
 export function shownAs() {
   const me = S.me; if (!me) return { name: '', role: '', key: '' };
   if (me.student) return { name: me.name, role: 'Student' + (me.className ? ' · ' + me.className : ''), key: me.sid || me.id };
+  if (me.ext) return { name: me.name, role: 'External paper setter' + (me.inst ? ' · ' + me.inst : ''), key: me.id };
   if (me.virtual && S.cid) {
     const a = S.staff.filter(s => s.active && lvlOf(s) === 'admin').sort((x, y) => (x.createdAt || 0) - (y.createdAt || 0))[0];
     const n = a ? a.name : (S.college && S.college.contactName) || 'College admin';

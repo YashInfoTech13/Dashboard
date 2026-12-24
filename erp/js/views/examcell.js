@@ -1,12 +1,14 @@
 // Exam cell — offline exams run here (schedule, seating, hall tickets, invigilation, results to students);
 // online exams and paper checking run on Exam DivyaDrishti (Yash Infotech), linked per college, with marks coming back in.
 import { getDocs, addDoc, setDoc, updateDoc, getDoc, writeBatch, query, where, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { postNews } from '../tpnews.js?v=202612222039';
-import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612222039';
-import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612222039';
-import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612222039';
-import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612222039';
-import { REL, ST, roomName, dutyRows, doneBy, loadIns, checkedIn, suggest, myDuties, dutyLine, loadExams, loadMyIns, dutyStats, startOf, hm, reportMins, resetDuty } from '../examduty.js?v=202612222039';
+import { postNews } from '../tpnews.js?v=202612240736';
+import { releasedToMe, openReleased } from './papers.js?v=202612240736';
+let RELP = null, relKey = '';
+import { C, D, S, db, esc, setting, toast, errMsg, isApprover, isTeacher, isLead, activeStaff, fmt, today, isManager } from '../core.js?v=202612240736';
+import { has, tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612240736';
+import { className, classById, studentsOf, examTypes, examName, myClasses, forget } from '../academics.js?v=202612240736';
+import { qrSvg, cardBase, NET, loadNet } from '../cardkit.js?v=202612240736';
+import { REL, ST, roomName, dutyRows, doneBy, loadIns, checkedIn, suggest, myDuties, dutyLine, loadExams, loadMyIns, dutyStats, startOf, hm, reportMins, resetDuty } from '../examduty.js?v=202612240736';
 
 export const canExam = () => has('exams') || isApprover(S.me);
 // Exam DivyaDrishti links follow each college: <exam server>/<college's exam code>. The server is set once for the network
@@ -114,9 +116,11 @@ function facView() {
     <p class="sm mut">Reliability = on time counts full, late half, absent none. These figures go into each person’s performance appraisal automatically.</p>` : empty('No duties allotted yet.')}`;
 }
 function mineView(md) {
+  if (relKey !== S.cid + S.uid) { relKey = S.cid + S.uid; releasedToMe().then(x => { RELP = x; if (x.length) rr(); }); }
   const up = md.filter(r => r.date >= today()), past = md.filter(r => r.date < today()).reverse(), s = dutyStats(S.uid);
   return `<div class="kpis k4"><div><span class="mut sm">Upcoming</span><b>${up.length}</b></div><div><span class="mut sm">Done on time</span><b>${s.ontime}</b></div><div><span class="mut sm">Late</span><b>${s.late}</b></div><div><span class="mut sm">Absent</span><b class="${s.absent ? 'bad' : ''}">${s.absent}</b></div></div>
     <div class="card"><h2 style="margin-top:0">Coming up</h2>${up.length ? `<ul class="dutyl">${up.map(r => dutyLine(r)).join('')}</ul>` : '<p class="mut">No exam duties allotted to you.</p>'}<p class="sm mut">On the day, tap <b>I have reported</b> when you reach the room (opens two hours before the paper). Report ${reportMins()} minutes early to be marked on time.</p></div>
+    ${(RELP || []).length ? `<div class="card"><h2 style="margin-top:0">Question papers released to you</h2><ul class="dutyl">${RELP.map(r => `<li class="dutyli"><div class="dx"><b>${esc(r.sub)} · ${esc(r.subName || '')}</b><span class="sm mut">${esc(r.examName)} · opens ${new Date(r.relAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></div><div class="dy"><button class="${Date.now() >= r.relAt ? 'pri ' : ''}sm" data-relopen="${r.id}">${Date.now() >= r.relAt ? 'Open and print' : 'Locked until then'}</button></div></li>`).join('')}</ul></div>` : ''}
     ${past.length ? `<div class="card"><h2 style="margin-top:0">Done</h2><ul class="dutyl">${past.slice(0, 40).map(r => dutyLine(r, false)).join('')}</ul></div>` : ''}`;
 }
 function online() {
@@ -185,6 +189,7 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
   if (S.view !== 'examcell') return;
   const t = e.target.closest('[data-ext]'); if (t) { tab = t.dataset.ext; rr(); return; }
+  const ro = e.target.closest('[data-relopen]'); if (ro) { const r = (RELP || []).find(x => x.id === ro.dataset.relopen); if (r) openReleased(r); return; }
   const sb = e.target.closest('[data-dst]');
   if (sb) { const ev = ex(), v = sb.dataset.dst, i = v.lastIndexOf('|'), k = v.slice(0, i), st = v.slice(i + 1), att = { ...(ev.att || {}) }, cur0 = att[k] || {};
     att[k] = cur0.st === st ? { ...cur0, st: '' } : { ...cur0, st, at: Date.now(), by: S.uid }; if (!att[k].st) delete att[k].st;

@@ -57,9 +57,28 @@ service cloud.firestore {
         || (request.resource.data.get('level', '') != 'admin' && (resource == null || resource.data.get('level', '') != 'admin'));
     }
     // The account is really one of this college's staff or students.
+    // Paper setting: the exam cell (exams permission) or the Principal / admins.
+    function qpAdmin(cid) { return addon(cid, 'papers') && (perm(cid, 'exams') || isApprover(cid)); }
+    function qpr(cid, id) { return get(/databases/$(database)/documents/colleges/$(cid)/qpreq/$(id)).data; }
+    function ext(cid) { return signedIn() && exists(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(request.auth.uid))
+      && get(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(request.auth.uid)).data.active == true; }
+    // A set may be read by its setter, by the exam cell once unsealed or when it is the drawn set, and by staff the
+    // drawn paper was released to, only from the release time.
+    function qpRead(cid, d) {
+      let r = qpr(cid, d.req);
+      return (signedIn() && d.setter == request.auth.uid)
+        || (qpAdmin(cid) && (r.get('unsealed', false) == true || r.get('drawn', {}).get('n', -1) == d.n))
+        || (isStaff(cid) && r.get('relTo', []).hasAny([request.auth.uid]) && request.time.toMillis() >= r.get('relAt', 9999999999999) && r.get('drawn', {}).get('n', -1) == d.n);
+    }
+    function qpWrite(cid, d) {
+      let r = qpr(cid, d.req);
+      return addon(cid, 'papers') && ext(cid) && d.setter == request.auth.uid && r.setterUid == request.auth.uid && r.status in ['assigned', 'accepted', 'returned']
+        && d.n is int && d.n >= 0 && d.n < r.sets;
+    }
     function ownsAccount(cid, uid) {
       return uid is string && uid != '' && (exists(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid))
-        || exists(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)));
+        || exists(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid))
+        || exists(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid)));
     }
     // A login key is "<cid>~<id>" of the same college, or an email address.
     function ownKey(key, d) { return key.matches(d.cid + '~[a-z0-9._-]+') || key.matches('[^@/~]+@[^@/~]+'); }
@@ -109,7 +128,8 @@ service cloud.firestore {
         || (resource.data.cid is string && isManager(resource.data.cid)));
       allow create: if isSuper() || (request.resource.data.cid is string && ownsAccount(request.resource.data.cid, uid)
         && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
-        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))));
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))
+        || (request.resource.data.get('ext', false) == true && qpAdmin(request.resource.data.cid))));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
       allow delete: if isSuper();
     }
@@ -120,7 +140,8 @@ service cloud.firestore {
       allow create: if isSuper() || (request.resource.data.cid is string && ownKey(key, request.resource.data)
         && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', ''))
         && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
-        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))));
+        || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))
+        || (request.resource.data.get('ext', false) == true && qpAdmin(request.resource.data.cid))));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid && ownKey(key, request.resource.data)
         && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', '')));
       allow delete: if isSuper() || (resource.data.cid is string && resource.data.cid != '' && isManager(resource.data.cid));
@@ -534,6 +555,35 @@ service cloud.firestore {
         allow read: if isApprover(cid) || cardRole(cid);
         allow create: if (isManager(cid) || cardRole(cid)) && request.resource.data.by == request.auth.uid;
         allow update, delete: if false;
+      }
+      // ---------- Paper setting (add-on): external setters, sealed sets ----------
+      match /xlogins/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || qpAdmin(cid);
+        allow create, update: if qpAdmin(cid) || (signedIn() && request.auth.uid == uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false);
+        allow delete: if isManager(cid);
+      }
+      match /qpreq/{id} {
+        allow read: if qpAdmin(cid) || (signedIn() && resource.data.setterUid == request.auth.uid)
+          || (isStaff(cid) && resource.data.get('relTo', []).hasAny([request.auth.uid]));
+        allow create, delete: if qpAdmin(cid);
+        allow update: if qpAdmin(cid)
+          || (addon(cid, 'papers') && ext(cid) && resource.data.setterUid == request.auth.uid && resource.data.status in ['assigned', 'accepted', 'returned']
+              && request.resource.data.status in ['accepted', 'submitted'] && onlyKeys(['status', 'acceptedAt', 'submittedAt', 'chk', 'late']));
+      }
+      match /qpset/{id} {
+        allow read: if qpRead(cid, resource.data);
+        allow create, update: if qpWrite(cid, request.resource.data) && id == request.resource.data.req + '_' + string(request.resource.data.n)
+          && request.resource.data.keys().hasOnly(['req', 'n', 'setter', 'qs', 'file', 'at']);
+        allow delete: if isManager(cid);
+      }
+      match /qpfile/{id} {
+        allow read: if qpRead(cid, resource.data);
+        allow create, update: if qpWrite(cid, request.resource.data) && id == request.resource.data.req + '_' + string(request.resource.data.n)
+          && request.resource.data.data.size() < 980000;
+        allow delete: if isManager(cid);
+      }
+      match /qpmarks/{id} {
+        allow read, write: if qpAdmin(cid);
       }
       // ---------- Exam duty check-ins: written once by the staff member, at the real time, never changed ----------
       match /dutyin/{id} {

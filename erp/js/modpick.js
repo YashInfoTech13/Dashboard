@@ -1,7 +1,7 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612222039';
-import { ALWAYS } from './tabpick.js?v=202612222039';
+import { S, esc } from './core.js?v=202612240736';
+import { ALWAYS } from './tabpick.js?v=202612240736';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
@@ -14,12 +14,13 @@ export const ADDONS = {
   fdp: ['Staff development', 'FDPs and workshops attended and organised'], committees: ['Committees & meetings', 'Members, minutes, action taken'],
   infra: ['Infrastructure & labs', 'Rooms, labs, ICT, maintenance'], green: ['Green campus & SDG', 'Environment, energy, gender equity, audits'],
   returns: ['Government returns', 'AISHE / AICTE / UGC figures from the ERP'],
+  papers: ['Paper setting', 'External paper setters, sealed sets, random draw on exam day, question-wise marks'],
   projects: ['Projects & hackathons', 'Teams, problem statements, milestones, mentors, marks and a leaderboard for student projects'],
   audit: ['Internal academic audit', 'IQAC course-file audit: index, deadline, on time / late, item-wise review'],
   raudit: ['Research audit', 'Each teacher’s research against target, proof, verification and sign-off'],
   learning: ['Notes & assignments', 'Teachers share notes and set assignments; students download, hand in and see marks']
 };
-export const addonOf = k => (k === 'vac' ? 'curriculum' : k === 'acaudit' ? 'audit' : ['learn', 'mynotes', 'myassign'].includes(k) ? 'learning' : k);
+export const addonOf = k => (k === 'vac' ? 'curriculum' : k === 'acaudit' ? 'audit' : k === 'xpaper' ? 'papers' : ['learn', 'mynotes', 'myassign'].includes(k) ? 'learning' : k);
 export const addonsOf = c => (c && Array.isArray(c.addons) ? c.addons : []);
 export const modsOf = c => (c && Array.isArray(c.mods) ? c.mods : null);
 export function modOk(k, c = S.college) {

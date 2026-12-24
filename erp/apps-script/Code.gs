@@ -86,6 +86,7 @@ function account_(cid, uid) {
   if (cid) {
     const st = get_(base_(cid) + 'staff/' + uid); if (st) return st;
     // A student login: name and email come from the student record.
+    const x = get_(base_(cid) + 'xlogins/' + uid); if (x) return { name: x.name || '', email: x.email || '', active: x.active !== false, empId: '', ext: true };
     const l = get_(base_(cid) + 'slogins/' + uid); if (!l) return null;
     const r = get_(base_(cid) + 'students/' + l.sid) || {};
     return { name: l.name || r.name || '', email: r.email || '', active: l.active !== false, empId: l.idNo || '', student: true };
@@ -222,6 +223,18 @@ function outbox_() {
           + '<p>Please report ' + (d.report || 30) + ' minutes before each paper. On the day, open <b>Exam cell → My exam duties</b> (or your Home) and tap <b>I have reported</b> when you reach the room.</p>'), S);
         else if (m.kind === 'project') send_(to, 'Project mentoring: ' + d.title, shell_(S, 'You are mentoring a student project',
           '<p><b>' + esc_(d.by) + '</b> made you the mentor for <b>' + esc_(d.title) + '</b>' + (d.team ? ' (team ' + esc_(d.team) + ')' : '') + '.</p><p>Open <b>Projects & hackathons</b> in the ERP to follow the team’s milestones and give marks.</p>'), S);
+        else if (m.kind === 'qpassign') send_(to, 'Confidential: question paper setting for ' + (d.college || S.orgName), shell_(S, 'Dear ' + esc_((d.name || '').split(' ')[0]) + ',',
+          '<p>' + esc_(d.college || S.orgName) + ' invites you to set the question paper for <b>' + esc_(d.sub) + ' · ' + esc_(d.subName || '') + '</b> (' + esc_(d.cls || '') + '), <b>' + esc_(d.examName) + '</b>.</p>'
+          + '<table style="border-collapse:collapse;width:100%;margin:10px 0">' + [['Sets needed', d.sets], ['Marks', d.max], ['Duration', d.mins + ' minutes'], ['Due by', fmtD_(d.due)], ['Honorarium', d.honor ? '₹' + d.honor : '']].filter(function (r) { return r[1]; }).map(function (r) { return '<tr><td style="padding:6px 8px;border-bottom:1px solid #E3E8F2;color:#4A5578">' + r[0] + '</td><td style="padding:6px 8px;border-bottom:1px solid #E3E8F2"><b>' + esc_(String(r[1])) + '</b></td></tr>'; }).join('') + '</table>'
+          + loginBox_('', d.email || to, d.tempPw)
+          + '<ol style="padding-left:20px;line-height:1.7"><li>Sign in with the button below' + (d.tempPw ? ' and choose your own password' : '') + '.</li><li>Open the paper, accept the confidentiality note and download the sample template.</li><li>Write each set in the ERP (or upload it as a PDF or Word file) and press <b>Submit</b>.</li></ol>'
+          + '<p style="color:#6b5d58;font-size:12px">The papers are sealed: only the Controller of Examinations can open them.</p>'), S);
+        else if (m.kind === 'qpremind') send_(to, 'Reminder: question paper for ' + d.sub + ' due ' + fmtD_(d.due), shell_(S, 'A gentle reminder',
+          '<p>The ' + d.sets + ' sets for <b>' + esc_(d.sub) + ' · ' + esc_(d.subName || '') + '</b> (' + esc_(d.examName) + ') are due by <b>' + fmtD_(d.due) + '</b>. Sign in to finish and submit them.</p>'), S);
+        else if (m.kind === 'qpback') send_(to, 'Changes requested: ' + d.sub + ' question paper', shell_(S, 'The exam cell sent your paper back',
+          '<p>For <b>' + esc_(d.sub) + '</b> (' + esc_(d.examName) + '):</p><p style="background:#FFF7E8;border-left:4px solid #F5A524;padding:10px 12px">' + esc_(d.rem || 'Please review the sets.') + '</p><p>Sign in, make the changes and submit again.</p>'), S);
+        else if (m.kind === 'qpsubmitted') send_(to, 'Question paper submitted: ' + d.sub, shell_(S, 'Sealed sets received',
+          '<p><b>' + esc_(d.setter) + '</b> has submitted ' + d.sets + ' sets for <b>' + esc_(d.sub) + ' · ' + esc_(d.subName || '') + '</b> (' + esc_(d.examName) + '). They stay sealed until you unseal or draw a paper in Exam cell → Paper setting.</p>'), S);
         else if (m.kind === 'leave_request') send_(to, 'Leave request: ' + d.name + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ')', shell_(S, 'Leave request waiting for you',
           '<p><b>' + esc_(d.name) + '</b> applied for <b>' + esc_(typeName_(S, d.type)) + '</b>: ' + fmtD_(d.from) + (d.to !== d.from ? ' – ' + fmtD_(d.to) : '') + ' (' + d.days + ' day' + (d.days == 1 ? '' : 's') + ').</p>'
           + (d.via ? '<p>Recommended by ' + esc_(d.via) + '.</p>' : '') + '<p style="color:#6b5d58">Reason: ' + esc_(d.reason) + '</p><p>Open <b>Leave → Approvals</b> to approve or reject.</p>'), S);

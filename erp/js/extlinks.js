@@ -1,6 +1,6 @@
 // Links to outside systems (for example the admission CRM) that only chosen staff see. Never shown to students.
 // settings.extLinks = [{ id, title, url, note }]; staff.extLinks = [ids]. College admins see every link.
-import { S, esc, setting, isManager, safeUrl } from './core.js?v=202612222039';
+import { S, esc, setting, isManager, safeUrl } from './core.js?v=202612240736';
 
 export const allLinks = () => (setting('extLinks') || []).filter(l => l && l.id && /^https:\/\//.test(l.url || ''));
 export const myLinks = () => { const me = S.me; if (!me || me.student) return []; const all = allLinks(); return S.isSuper || isManager(me) ? all : all.filter(l => (me.extLinks || []).includes(l.id)); };
