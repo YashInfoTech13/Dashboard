@@ -5,9 +5,9 @@
 // Data: sos/{id} = { uid, name, role, where, lat, lng, acc, status: open|ack|closed, ackName, at },
 //       icc/{id} = { kind, text, when, place, anon, uid?, name?, status, notes: [{ t, at }], at }.
 import { getDocs, getDoc, addDoc, updateDoc, query, where, arrayUnion, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612251127';
-import { tabs, pill, empty, rr, has } from '../money.js?v=202612251127';
-import { addonsOf } from '../modpick.js?v=202612251127';
+import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612251149';
+import { tabs, pill, empty, rr, has } from '../money.js?v=202612251149';
+import { addonsOf } from '../modpick.js?v=202612251149';
 
 export const KINDS = { harass: ['Sexual harassment (ICC)', 'Goes only to the Internal Complaints Committee.'], ragging: ['Ragging', 'Goes to the anti-ragging committee and squad.'], safety: ['Safety on campus', 'Lighting, unsafe place, stalking, theft, bus or hostel safety.'], other: ['Something else', 'Any other issue you do not want to raise in public.'] };
 const ST = { received: ['Received', 'wip'], inquiry: ['Under inquiry', 'wip'], action: ['Action taken', 'tl'], closed: ['Closed', ''] };
@@ -87,6 +87,45 @@ export function watchSOS() {
     b.innerHTML = `<b>SOS</b> ${esc(s.name)} (${esc(s.role)}) · ${esc(s.where || 'location below')} · ${tm(s.at)}${L.length > 1 ? ` · +${L.length - 1} more` : ''}${s.lat ? ` <a target="_blank" rel="noopener" href="https://maps.google.com/?q=${+s.lat},${+s.lng}">Map ↗</a>` : ''} <a href="#safety">Respond</a>`;
   }, () => {});
 }
+export async function sendSOS(where) {
+  const c = await getLoc();
+  const rec = { uid: S.uid, name: S.me.name, role: role(), phone: S.me.phone || '', where: String(where || '').trim().slice(0, 80), lat: c ? +c.latitude.toFixed(6) : null, lng: c ? +c.longitude.toFixed(6) : null, acc: c ? Math.round(c.accuracy) : null, status: 'open', at: Date.now() };
+  const r = await addDoc(C('sos'), rec); lastSos = { id: r.id, ...rec };
+  onSnapshot(D('sos', r.id), sn => { if (sn.exists() && lastSos && lastSos.id === r.id) { lastSos = { id: r.id, ...sn.data() }; rr(); fabStatus(); } }, () => {});
+  return { located: !!c };
+}
+// A red SOS button on every screen, for everyone in a college that has the Safety add-on.
+export function mountSOSFab() {
+  const want = S.cid && S.me && !S.me.virtual && !S.me.ext && addonsOf(S.college).includes('safety');
+  let f = document.getElementById('sosFab');
+  if (!want) { f?.remove(); document.getElementById('sosSheet')?.remove(); return; }
+  if (f) return;
+  f = document.createElement('button'); f.id = 'sosFab'; f.type = 'button'; f.textContent = 'SOS'; f.setAttribute('aria-label', 'Emergency SOS: alert security and the warden');
+  f.onclick = openSheet; document.body.appendChild(f);
+}
+function openSheet() {
+  let d = document.getElementById('sosSheet');
+  if (!d) {
+    d = document.createElement('div'); d.id = 'sosSheet'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'sosT');
+    d.innerHTML = `<div class="sosin"><h2 id="sosT">Send an emergency alert?</h2><p>Security, the warden and the safety committee get it at once, with your location.</p>
+      <input id="sosWhere2" maxlength="80" placeholder="Where are you? (optional)"><p class="sm" id="sosSt" role="status"></p>
+      <div class="row"><button type="button" class="sosgo" id="sosGo">Send SOS now</button><button type="button" id="sosNo">Cancel</button></div>
+      <p class="sm">Danger to life? Also call <a href="tel:112"><b>112</b></a> · Women helpline <a href="tel:181"><b>181</b></a></p></div>`;
+    document.body.appendChild(d);
+    d.addEventListener('click', e => { if (e.target === d || e.target.id === 'sosNo') d.hidden = true; });
+    d.querySelector('#sosGo').onclick = async () => {
+      const b = d.querySelector('#sosGo'), st = d.querySelector('#sosSt'); b.disabled = true; st.textContent = 'Sending…';
+      try { const r = await sendSOS(d.querySelector('#sosWhere2').value); st.textContent = r.located ? 'Alert sent with your location. Help is on the way.' : 'Alert sent. Location was not shared; security will call you.'; b.textContent = 'Sent'; fabStatus(); }
+      catch (x) { st.textContent = errMsg(x); b.disabled = false; }
+    };
+  }
+  d.hidden = false; d.querySelector('#sosWhere2').focus();
+}
+function fabStatus() {
+  const st = document.getElementById('sosSt'), f = document.getElementById('sosFab'); if (!lastSos) return;
+  if (st && lastSos.status === 'ack') st.innerHTML = `<b>${esc(lastSos.ackName || 'Security')} is responding.</b>`;
+  if (f) f.classList.toggle('sent', lastSos.status !== 'closed');
+}
 const getLoc = () => new Promise(res => { if (!navigator.geolocation) return res(null); navigator.geolocation.getCurrentPosition(p => res(p.coords), () => res(null), { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 }); });
 document.addEventListener('change', e => { if (e.target.closest && e.target.closest('#sfC') && e.target.name === 'kind') { const h = document.getElementById('sfKh'); if (h) h.textContent = KINDS[e.target.value][1]; } });
 document.addEventListener('click', async e => {
@@ -96,11 +135,9 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'new') { form = form === 'c' ? '' : 'c'; rr(); } if (a === 'close') { form = ''; rr(); }
     if (a === 'sos' && !sending) {
-      const where = (document.getElementById('sfWhere') || {}).value || ''; sending = true; rr(); const c = await getLoc();
-      const rec = { uid: S.uid, name: S.me.name, role: role(), phone: S.me.phone || '', where: where.trim().slice(0, 80), lat: c ? +c.latitude.toFixed(6) : null, lng: c ? +c.longitude.toFixed(6) : null, acc: c ? Math.round(c.accuracy) : null, status: 'open', at: Date.now() };
-      const r = await addDoc(C('sos'), rec); lastSos = { id: r.id, ...rec }; sending = false;
-      onSnapshot(D('sos', r.id), sn => { if (sn.exists() && lastSos && lastSos.id === r.id) { lastSos = { id: r.id, ...sn.data() }; rr(); } }, () => {});
-      toast(c ? 'SOS sent with your location.' : 'SOS sent. Location was not shared; type where you are.'); rr();
+      const where = (document.getElementById('sfWhere') || {}).value || ''; sending = true; rr();
+      const r = await sendSOS(where); sending = false;
+      toast(r.located ? 'SOS sent with your location.' : 'SOS sent. Location was not shared; type where you are.'); rr();
     }
     const s = (SOS || []).find(x => x.id === id);
     if (s && a === 'ack') { const u = { status: 'ack', ackBy: S.uid, ackName: S.me.name, ackAt: Date.now() }; await updateDoc(D('sos', id), u); Object.assign(s, u); rr(); }

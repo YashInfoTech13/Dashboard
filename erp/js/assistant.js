@@ -1,8 +1,8 @@
 // Sahayak: the ERP's help assistant, by voice or typing, in English, Hindi and Marathi. It knows the person's role and
 // the pages they can open, explains common tasks step by step, and takes them to the right page. It runs entirely in
 // the browser (the browser's own speech recognition and voices); nothing is sent to an outside AI service.
-import { S, esc } from './core.js?v=202612251127';
-import { DESC } from './nav.js?v=202612251127';
+import { S, esc } from './core.js?v=202612251149';
+import { DESC } from './nav.js?v=202612251149';
 
 const LANGS = { en: ['English', 'en-IN'], hi: ['हिन्दी', 'hi-IN'], mr: ['मराठी', 'mr-IN'] };
 const T = {

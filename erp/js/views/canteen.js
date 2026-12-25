@@ -4,9 +4,9 @@
 // Payment is cash or UPI at the counter (the ERP takes no money). Day-wise sales and best sellers for the manager.
 // Data: canteen/menu = { items:[{ id, n, cat, p, veg, on }], mess:{ Mon:{ b, l, s, d } }, open, close }, corders/{id}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager } from '../core.js?v=202612251127';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612251127';
-import { postNews } from '../tpnews.js?v=202612251127';
+import { C, D, S, esc, toast, errMsg, today, isManager } from '../core.js?v=202612251149';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612251149';
+import { postNews } from '../tpnews.js?v=202612251149';
 
 const boss = () => S.isSuper || isManager(S.me) || has('canteen');
 const CATS = ['Breakfast', 'Meals', 'Snacks', 'Beverages', 'Desserts'], WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], MEALS = [['b', 'Breakfast'], ['l', 'Lunch'], ['s', 'Snacks'], ['d', 'Dinner']];

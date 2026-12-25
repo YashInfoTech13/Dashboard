@@ -938,3 +938,12 @@ table.mess td input{min-height:36px;font-size:14px}table.mess tr.today td{backgr
 .alcard{display:flex;gap:12px;background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .alcard .av{width:46px;height:46px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
 .qrbox{display:inline-block;background:#fff;padding:8px;border-radius:12px;line-height:0}
+#sosFab{position:fixed;left:18px;bottom:18px;z-index:9000;width:64px;height:64px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 35% 30%,#ff6b5e,#c4221a);color:#fff;font:800 17px/1 system-ui;letter-spacing:.05em;box-shadow:0 10px 26px #c4221a66;cursor:pointer}
+#sosFab:hover{transform:scale(1.06)}#sosFab:focus-visible{outline:3px solid #ffb4ab;outline-offset:3px}
+#sosFab.sent{animation:sosp 1.2s ease-in-out infinite alternate}
+@media (max-width:900px){#sosFab{bottom:84px;width:58px;height:58px}}
+#sosSheet{position:fixed;inset:0;z-index:9500;background:#0b143899;display:flex;align-items:center;justify-content:center;padding:16px}
+#sosSheet[hidden]{display:none}
+#sosSheet .sosin{background:var(--pan);color:var(--ink);border-radius:20px;padding:22px;max-width:420px;width:100%;box-shadow:0 30px 80px #0008;border-top:6px solid #c4221a}
+#sosSheet h2{margin:0 0 6px;color:#B42318}#sosSheet input{width:100%;margin:10px 0 4px}
+#sosSheet .sosgo{background:#c4221a;color:#fff;border:0;font-weight:800;flex:1;min-height:52px;font-size:18px;border-radius:14px}
