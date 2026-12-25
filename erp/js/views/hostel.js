@@ -3,10 +3,10 @@
 // A student sees their room and asks for an outpass from their phone.
 // Data: hostel/config = { blocks:[{ id, name, gender, rooms:[{ no, beds }] }], fee, mess }, hallot/{sid}, outpass/{id}, hroll/{date}_{block}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager, isApprover } from '../core.js?v=202612251149';
-import { tabs, pill, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612251149';
-import { className, classById } from '../academics.js?v=202612251149';
-import { postNews } from '../tpnews.js?v=202612251149';
+import { C, D, S, esc, toast, errMsg, today, isManager, isApprover } from '../core.js?v=202612251253';
+import { tabs, pill, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612251253';
+import { className, classById } from '../academics.js?v=202612251253';
+import { postNews } from '../tpnews.js?v=202612251253';
 
 const warden = () => S.isSuper || isManager(S.me) || isApprover(S.me) || has('hostel');
 const OPS = { pending: ['Waiting', 'wip'], approved: ['Approved', 'tl'], out: ['Out now', 'wip'], back: ['Returned', ''], rejected: ['Not approved', 'cl'], cancelled: ['Cancelled', ''] };

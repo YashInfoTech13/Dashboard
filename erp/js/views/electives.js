@@ -6,10 +6,10 @@
 // Data: elect/{id} = { classId, sem, title, pick, mode, close, status, options:[{ code, name, fac, seats }], allot:{ sid:[codes] } },
 //       epref/{id}_{sid} = { bid, sid, uid, name, roll, prefs:[codes], at }.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, isHod, isApprover, isLead, activeStaff, isTeacher, byUid } from '../core.js?v=202612251149';
-import { tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612251149';
-import { className, classById, studentsOf, examsOf } from '../academics.js?v=202612251149';
-import { postNews } from '../tpnews.js?v=202612251149';
+import { C, D, S, esc, toast, errMsg, today, fmt, isHod, isApprover, isLead, activeStaff, isTeacher, byUid } from '../core.js?v=202612251253';
+import { tabs, pill, empty, csv, printDoc, rr, confirm2 } from '../money.js?v=202612251253';
+import { className, classById, studentsOf, examsOf } from '../academics.js?v=202612251253';
+import { postNews } from '../tpnews.js?v=202612251253';
 
 const lead = () => S.isSuper || isApprover(S.me) || isHod(S.me) || isLead(S.me) || (S.me.roles || []).includes('iqac');
 const ST = { open: ['Open for choices', 'wip'], closed: ['Closed', ''], allotted: ['Allotted', 'tl'] };

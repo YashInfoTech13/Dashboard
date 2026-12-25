@@ -924,8 +924,8 @@ table.mess td input{min-height:36px;font-size:14px}table.mess tr.today td{backgr
 .elopts{list-style:none;margin:0;padding:0}.elopts li{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.elopts select{width:70px;flex:0 0 auto}
 /* ---------- Parents, wellbeing, safety, connect, passport ---------- */
 .reply{background:var(--pan2);border-radius:10px;padding:8px 12px;margin-top:8px}
-.moods{display:flex;gap:10px;flex-wrap:wrap}.moods label{flex:1;min-width:72px;text-align:center;border:2px solid var(--line);border-radius:16px;padding:10px 6px;cursor:pointer}
-.moods input{position:absolute;opacity:0}.moods span{display:block;font-size:34px;line-height:1.1}.moods small{font-size:12px;color:var(--mut)}
+.moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.moods label{min-width:0;text-align:center;border:2px solid var(--line);border-radius:16px;padding:10px 6px;cursor:pointer}
+.moods label{position:relative}.moods input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}.moods span{display:block;font-size:34px;line-height:1.1}.moods small{font-size:12px;color:var(--mut)}
 .moods label:has(input:checked){border-color:var(--teal);background:light-dark(#e3f6ef,#16302a)}.moods label:has(input:focus-visible){outline:3px solid var(--teal)}
 .sosbox{display:flex;gap:22px;align-items:center;background:light-dark(#fff1f0,#3a1816);border:1px solid light-dark(#f3c3be,#6b2a25);border-radius:20px;padding:18px 22px;flex-wrap:wrap}
 .sosbox>div{flex:1;min-width:220px}
@@ -947,3 +947,11 @@ table.mess td input{min-height:36px;font-size:14px}table.mess tr.today td{backgr
 #sosSheet .sosin{background:var(--pan);color:var(--ink);border-radius:20px;padding:22px;max-width:420px;width:100%;box-shadow:0 30px 80px #0008;border-top:6px solid #c4221a}
 #sosSheet h2{margin:0 0 6px;color:#B42318}#sosSheet input{width:100%;margin:10px 0 4px}
 #sosSheet .sosgo{background:#c4221a;color:#fff;border:0;font-weight:800;flex:1;min-height:52px;font-size:18px;border-radius:14px}
+/* ---------- Phones and tablets ---------- */
+.installBtn{display:block;margin:10px 14px 0;color:#C9D4F2;font-weight:700}
+@media (max-width:900px){
+  #view{padding-bottom:150px}
+  .kpis>div:last-child{grid-column:auto}.kpis>div:last-child:nth-child(odd){grid-column:1/-1}
+  #sosFab{left:12px;width:52px;height:52px;font-size:15px}
+}
+@media (display-mode: standalone){.installBtn{display:none}}
