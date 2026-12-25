@@ -1,11 +1,11 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612241619';
-import { ALWAYS } from './tabpick.js?v=202612241619';
+import { S, esc } from './core.js?v=202612251119';
+import { ALWAYS } from './tabpick.js?v=202612251119';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
-const STU = { mycal: 'acal', myleave: 'sleave', myhostel: 'hostel', mybus: 'transport', mycanteen: 'canteen', myelect: 'electives', myexamform: 'examforms', myprojects: 'projects', mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home', mytt: 'timetable', mylib: 'library', mymentor: 'mentoring' };
+const STU = { mywell: 'wellbeing', mysafety: 'safety', psafety: 'safety', myconnect: 'connect', mypassport: 'passport', pchild: 'parents', pmsg: 'parents', pmsgs: 'parents', mycal: 'acal', myleave: 'sleave', myhostel: 'hostel', mybus: 'transport', mycanteen: 'canteen', myelect: 'electives', myexamform: 'examforms', myprojects: 'projects', mytests: 'tests', myexams: 'examcell', myresults: 'marks', myfees: 'fees', myfeedback: 'feedback', mycerts: 'certs', myplace: 'placement', mycard: 'idcards', myhelp: 'helpdesk', mynotices: 'notices', my: 'home', mytt: 'timetable', mylib: 'library', mymentor: 'mentoring' };
 // Add-on modules: off for every college until the Yash main admin switches them on (colleges/{cid}.addons).
 export const ADDONS = {
   naac: ['NAAC & AQAR', 'Seven criteria, metrics with proof, AQAR print'], surveys: ['Stakeholder surveys', 'Exit, alumni, employer, parent feedback by link; feeds CO–PO'],
@@ -18,6 +18,11 @@ export const ADDONS = {
   projects: ['Projects & hackathons', 'Teams, problem statements, milestones, mentors, marks and a leaderboard for student projects'],
   audit: ['Internal academic audit', 'IQAC course-file audit: index, deadline, on time / late, item-wise review'],
   raudit: ['Research audit', 'Each teacher’s research against target, proof, verification and sign-off'],
+  parents: ['Parent app', 'Parents sign in from home: attendance, marks, fees, leave, hostel, bus; message the class teacher'],
+  wellbeing: ['Student wellbeing', 'Weekly mood check-in by the student plus attendance signals; mentor plans a one-to-one talk'],
+  safety: ['Safety, ICC & anti-ragging', 'One-tap SOS with location; confidential complaints to ICC (POSH) and anti-ragging committee'],
+  connect: ['Connect hub', 'Alumni Connect, jobs and referrals, mentoring, recruiter directory, Ask T&P, join links and reach'],
+  passport: ['Skill passport', 'A verified one-page profile and QR link each student shares with recruiters'],
   calendar: ['Academic calendar', 'Term dates, holidays, exams, events and deadlines for staff and students, with a year planner'],
   sleave: ['Student leave & on-duty', 'Students ask for leave or OD; class teacher approves; OD shows on the attendance screen'],
   adjust: ['Lecture adjustment', 'Lectures of teachers on leave get a free substitute; counts in their appraisal'],

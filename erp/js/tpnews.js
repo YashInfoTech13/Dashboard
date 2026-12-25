@@ -4,15 +4,16 @@
 // all · staff · students · lvl:<level> · dept:<department> · cls:<classId> · prog:<program> · year:<year>.
 // The security rules let a person read a post only when one of their own tags is on it.
 import { getDocs, query, where, addDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, S, esc } from './core.js?v=202612241619';
-import { classById } from './academics.js?v=202612241619';
+import { C, S, esc } from './core.js?v=202612251119';
+import { classById } from './academics.js?v=202612251119';
 
 let news = null, key = '', idx = 0, timer = null, shown = '';
 const kinds = { notice: ['Announcement', '#0F1E4A'], event: ['Event', '#D98A00'], drive: ['New opening', '#2D6BFF'], internship: ['Internship', '#0E9F8E'], hackathon: ['Hackathon', '#8A4DFF'], training: ['Training', '#D98A00'], offer: ['Placed', '#E0457B'], result: ['Winner', '#E0457B'], ask: ['Action needed', '#C2410C'], research: ['Research', '#6D28D9'], budget: ['Budget alert', '#B91C1C'], class: ['Class update', '#0B6E70'] };
 // The tags that describe the signed-in person (must match the rules).
 export function myTags() {
   const me = S.me || {};
-  if (me.student) { const c = classById(me.classId) || {}; return ['all', 'students', 'cls:' + me.classId, ...(c.program ? ['prog:' + c.program] : []), ...(c.year ? ['year:' + c.year] : [])]; }
+  if (me.parent) return ['parents', 'pcls:' + me.classId, 'uid:' + S.uid];
+  if (me.student) { const c = classById(me.classId) || {}; return ['all', 'students', 'uid:' + S.uid, 'cls:' + me.classId, ...(c.program ? ['prog:' + c.program] : []), ...(c.year ? ['year:' + c.year] : [])]; }
   return ['all', 'staff', 'lvl:' + (me.level || 'faculty'), 'uid:' + S.uid, ...(me.dept ? ['dept:' + me.dept] : [])];
 }
 export async function postNews(item) { try { await addDoc(C('spot'), { ...item, aud: item.aud && item.aud.length ? item.aud : ['all'], at: Date.now(), by: S.uid, byName: (S.me || {}).name || '' }); news = null; return true; } catch (x) { console.error('Spotlight post failed', x); return false; } }

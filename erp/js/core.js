@@ -172,6 +172,7 @@ export async function loginFor(email, pw) {
 // (records they create still carry their real name).
 export function shownAs() {
   const me = S.me; if (!me) return { name: '', role: '', key: '' };
+  if (me.parent) return { name: me.name, role: 'Parent of ' + (me.child || '') + (me.className ? ' · ' + me.className : ''), key: me.sid || me.id };
   if (me.student) return { name: me.name, role: 'Student' + (me.className ? ' · ' + me.className : ''), key: me.sid || me.id };
   if (me.ext) return { name: me.name, role: 'External paper setter' + (me.inst ? ' · ' + me.inst : ''), key: me.id };
   if (me.virtual && S.cid) {

@@ -2,10 +2,10 @@
 // maps every CO to the programme outcomes, and ticks which exams test which CO. Attainment is calculated on its own
 // from the marks they enter, the published results and the students' feedback on the subject.
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, toast, errMsg, isManager } from '../core.js?v=202612241619';
-import { has, empty, rr } from '../money.js?v=202612241619';
-import { className, examName } from '../academics.js?v=202612241619';
-import { loadObe, courseCalc, outcomes, courseId, status } from '../obe.js?v=202612241619';
+import { D, S, esc, toast, errMsg, isManager } from '../core.js?v=202612251119';
+import { has, empty, rr } from '../money.js?v=202612251119';
+import { className, examName } from '../academics.js?v=202612251119';
+import { loadObe, courseCalc, outcomes, courseId, status } from '../obe.js?v=202612251119';
 
 let O = null, busy = false, sel = '', key = '';
 const all = () => S.isSuper || isManager(S.me) || has('iqac');

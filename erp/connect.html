@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data:; connect-src 'self' https://*.googleapis.com https://*.gstatic.com https://cdn.jsdelivr.net; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Connect · Yash ERP</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0F1E4A">
+<script src="js/heal.js?v=202612241619"></script>
+<script src="config.js?v=202612241619"></script>
+<style>
+:root{--navy:#0F1E4A;--ink:#14203F;--mut:#5A6688;--line:#D7DEEF;--blue:#2F6FED;--ok:#14866D}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(var(--navy) 0 210px,#EEF2FA 210px);min-height:100vh}
+main{max-width:640px;margin:0 auto;padding:22px 16px 48px}
+.top{display:flex;align-items:center;gap:12px;color:#C9D4F2;font-size:13px;margin-bottom:18px}.top b{color:#fff;font-size:17px;display:block}
+.top img{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 30px rgba(15,30,74,.08)}
+h1{font-size:22px;margin:0 0 4px}.mut{color:var(--mut)}.q{padding:16px 0;border-top:1px solid #EEF1F8}.q:first-of-type{border-top:0}
+.q p{margin:0 0 10px;font-weight:600}.sc{display:flex;gap:8px;flex-wrap:wrap}
+.sc label{flex:1;min-width:52px;text-align:center;border:1px solid var(--line);border-radius:12px;padding:10px 4px;cursor:pointer;font-weight:700;color:var(--navy);user-select:none}
+.sc label small{display:block;font-weight:400;font-size:11px;color:var(--mut)}
+.sc input{position:absolute;opacity:0;pointer-events:none}.sc input:checked+span{color:#fff}.sc label:has(input:checked){background:var(--navy);border-color:var(--navy)}.sc label:has(input:checked) small{color:#C9D4F2}
+.sc label:has(input:focus-visible){outline:3px solid #8FB2FF;outline-offset:2px}
+textarea,input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 18px;background:var(--blue);color:#fff;cursor:pointer;width:100%;margin-top:16px}
+button:disabled{opacity:.6}.err{color:#C2333B;min-height:1.2em}.done{text-align:center;padding:30px 10px}.done b{font-size:44px;color:var(--ok);display:block}
+.hp{position:absolute;left:-9999px}
+label.f{display:block;font-weight:600;margin:14px 0 6px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:520px){.g2{grid-template-columns:1fr}}.chk{display:flex;gap:10px;align-items:center;margin-top:16px;font-weight:600}.chk input{width:auto}
+</style>
+</head>
+<body><main id="app"><div class="panel"><p class="mut">Loading…</p></div></main>
+<script type="module" src="js/connectpub.js?v=202612241619"></script>
+</body>
+</html>

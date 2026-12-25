@@ -1,8 +1,9 @@
 // Students — records per class, CSV import, promotion, quick view.
 import { addDoc, setDoc, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612241619';
-import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612241619';
-import { loginsPanel, makeLogins, printIds, canStudentLogins, autoLogins } from '../studentlogins.js?v=202612241619';
+import { C, D, db, S, esc, isLead, isManager, toast, errMsg, av, fmt } from '../core.js?v=202612251119';
+import { className, classById, myClasses, studentsOf, forget } from '../academics.js?v=202612251119';
+import { loginsPanel, makeLogins, printIds, canStudentLogins, autoLogins } from '../studentlogins.js?v=202612251119';
+import { makeParentLogins } from './parents.js?v=202612251119';
 
 const FIELDS = [['name', 'Full name', 'text', 1], ['roll', 'Roll no.', 'text', 1], ['prn', 'PRN / enrolment no.', 'text'], ['dob', 'Date of birth', 'date'], ['gender', 'Gender', ['Female', 'Male', 'Other']], ['category', 'Category', ['General', 'OBC', 'SC', 'ST', 'NT', 'EWS', 'Other']], ['blood', 'Blood group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']], ['phone', 'Student mobile', 'tel'], ['email', 'Student email', 'email'], ['address', 'Address', 'text'], ['admYear', 'Admission year', 'number'], ['guardian', 'Parent / guardian name', 'text'], ['relation', 'Relation', ['Father', 'Mother', 'Guardian']], ['gPhone', 'Parent mobile', 'tel'], ['gEmail', 'Parent email', 'email'], ['medical', 'Allergies / medical condition', 'text'], ['notes', 'Notes', 'text']];
 let cls = '', list = [], loading = false, panel = '', q = '';
@@ -53,6 +54,7 @@ document.addEventListener('click', async e => {
   if (S.view !== 'students') return; const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sl === 'make') { await makeLogins(classById(cls), list, b); forget('students', cls); await load(true); return; }
   if (b.dataset.sl === 'ids') { printIds(classById(cls), list); return; }
+  if (b.dataset.sl === 'pmake') { await makeParentLogins(classById(cls), list, b); forget('students', cls); await load(true); return; }
   if (b.dataset.st !== undefined) { panel = b.dataset.st; rr(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   if (b.dataset.left) { if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Tap again to confirm'; return; } try { await setDoc(D('students', b.dataset.left), { status: 'left', leftAt: Date.now() }, { merge: true }); panel = ''; forget('students', cls); await load(true); toast('Marked as left. Their records are kept.'); } catch (x) { toast(errMsg(x), true); } }
 });

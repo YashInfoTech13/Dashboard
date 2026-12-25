@@ -1,4 +1,4 @@
-import { safeUrl } from './core.js?v=202612241619';
+import { safeUrl } from './core.js?v=202612251119';
 // Switchboard menu: Home and Approvals pinned; every other section is one group row that opens a panel of its pages
 // on hover (mouse), click or keyboard. On phones the groups sit in the bottom bar and open as a sheet.
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -8,6 +8,8 @@ export const GROUPS = {
   'Yash main console': { i: '◈', c: '#F2B705', short: 'Console' }, More: { i: '⋯', c: '#9FB0DA', short: 'More' }
 };
 export const DESC = {
+  wellbeing: 'Mentees who need a talk', mywell: 'Weekly check-in, help', pmsgs: 'Replies to parents', safety: 'SOS alerts, ICC complaints', mysafety: 'SOS and safe reporting', connect: 'Alumni, jobs, recruiters, reach', myconnect: 'Alumni, jobs, ask T&P', mypassport: 'Profile to share with recruiters',
+  pchild: 'Attendance, marks, fees, bus', pmsg: 'Talk to the class teacher', psafety: 'SOS and safe reporting',
   acal: 'Term dates, holidays, exams', mycal: 'Holidays, exams and events', sleave: 'Approve leave and OD', myleave: 'Ask for leave or on-duty', adjust: 'Substitutes for teachers on leave',
   hostel: 'Rooms, outpasses, roll call', myhostel: 'Your room and outpasses', canteen: 'Menu, orders, mess menu', mycanteen: 'Order ahead, collect with a token', transport: 'Routes, stops, boarding lists', mybus: 'Your bus, stop and pickup time',
   electives: 'Baskets, choices, allotment', myelect: 'Rank your elective courses', examforms: 'Eligibility, approve, revaluation', myexamform: 'Fill the form, ask for revaluation', gate: 'Visitors and gate passes',

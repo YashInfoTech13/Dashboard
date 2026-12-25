@@ -1,22 +1,22 @@
 // Student portal — what a student sees after scanning their card and signing in:
 // their ID card and benefits, timetable, online tests, exams and hall ticket, results and attendance, fees.
-import { newsBanner, mountNews } from '../tpnews.js?v=202612241619';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612251119';
 import { getDoc, getDocs, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612241619';
-import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612241619';
-import { className, classById, pct, bar, sessions } from '../academics.js?v=202612241619';
-import { myCard, myCardHtml } from './idcards.js?v=202612241619';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612241619';
-import { loadOffers } from '../cardkit.js?v=202612241619';
-import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612241619';
-import { ticket, dd } from './examcell.js?v=202612241619';
-import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612241619';
+import { C, D, S, esc, setting, toast, errMsg, fmt, today } from '../core.js?v=202612251119';
+import { empty, pill, rs, rr, printDoc } from '../money.js?v=202612251119';
+import { className, classById, pct, bar, sessions } from '../academics.js?v=202612251119';
+import { myCard, myCardHtml } from './idcards.js?v=202612251119';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612251119';
+import { loadOffers } from '../cardkit.js?v=202612251119';
+import { studentTests, testsListHtml, startTest, paperHtml, saveAnswer, tabLeft, submitTest, inTest } from './tests.js?v=202612251119';
+import { ticket, dd } from './examcell.js?v=202612251119';
+import { studentForms, studentFormHtml, submitStudent } from './feedback.js?v=202612251119';
 
 const cache = {};
 const once = (k, fn) => { if (!(k in cache)) { cache[k] = undefined; fn().then(v => { cache[k] = v; rr(); }).catch(x => { cache[k] = null; toast(errMsg(x), true); rr(); }); } return cache[k]; };
 const loading = '<p class="mut">Loading…</p>';
-export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts', 'myplace', 'mynotes', 'myassign', 'mytt', 'mylib', 'mymentor', 'myprojects', 'mycal', 'myleave', 'myhostel', 'mybus', 'mycanteen', 'myelect', 'myexamform'];
-export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['mytt', 'Timetable', '▦'], ['mycal', 'Academic calendar', '▦'], ['myleave', 'Leave & on-duty', '◷'], ['Learning'], ['mynotes', 'Notes & material', '❐'], ['myassign', 'Assignments', '✎'], ['myprojects', 'Projects & hackathons', '⚙'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['myexamform', 'Exam form & revaluation', '✎'], ['myelect', 'Electives', '☷'], ['Results'], ['myresults', 'Results', '◎'], ['Careers'], ['myplace', 'Placements', '⚑'], ['More'], ['mycard', 'ID card', '▭'], ['myhostel', 'Hostel', '⌂'], ['mybus', 'My bus', '⛟'], ['mycanteen', 'Canteen', '☕'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['mylib', 'Library', '❒'], ['mymentor', 'My mentor', '◉'], ['myhelp', 'Helpdesk', '?']];
+export const SVIEWS = ['my', 'mycard', 'mytests', 'myexams', 'myresults', 'myfees', 'mynotices', 'myhelp', 'myfeedback', 'mycerts', 'myplace', 'mynotes', 'myassign', 'mytt', 'mylib', 'mymentor', 'myprojects', 'mycal', 'myleave', 'mywell', 'mysafety', 'myconnect', 'mypassport', 'myhostel', 'mybus', 'mycanteen', 'myelect', 'myexamform'];
+export const SNAV = [['My college'], ['my', 'Home', '⌂'], ['mytt', 'Timetable', '▦'], ['mycal', 'Academic calendar', '▦'], ['myleave', 'Leave & on-duty', '◷'], ['mywell', 'How am I doing', '♡'], ['mysafety', 'Safety & SOS', '⛨'], ['Learning'], ['mynotes', 'Notes & material', '❐'], ['myassign', 'Assignments', '✎'], ['myprojects', 'Projects & hackathons', '⚙'], ['Tests'], ['mytests', 'Tests', '✎'], ['Exams'], ['myexams', 'Exams', '✚'], ['myexamform', 'Exam form & revaluation', '✎'], ['myelect', 'Electives', '☷'], ['Results'], ['myresults', 'Results', '◎'], ['Careers'], ['myconnect', 'Alumni & careers', '⇆'], ['mypassport', 'My skill passport', '★'], ['myplace', 'Placements', '⚑'], ['More'], ['mycard', 'ID card', '▭'], ['myhostel', 'Hostel', '⌂'], ['mybus', 'My bus', '⛟'], ['mycanteen', 'Canteen', '☕'], ['myfees', 'Fees', '₹'], ['mynotices', 'Notices', '✉'], ['myfeedback', 'Feedback', '☆'], ['mycerts', 'Certificates', '❏'], ['mylib', 'Library', '❒'], ['mymentor', 'My mentor', '◉'], ['myhelp', 'Helpdesk', '?']];
 const cls = () => classById(S.me.classId);
 
 export default {

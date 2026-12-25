@@ -40,6 +40,11 @@ service cloud.firestore {
     function slp(cid) { return /databases/$(database)/documents/colleges/$(cid)/slogins/$(request.auth.uid); }
     function stu(cid) { return signedIn() && exists(slp(cid)) && get(slp(cid)).data.active == true; }
     function mySid(cid) { return get(slp(cid)).data.sid; }
+    // Parents: colleges/{cid}/plogins/{uid} = { sid, classId, active }. They read only their own child's records.
+    function plp(cid) { return /databases/$(database)/documents/colleges/$(cid)/plogins/$(request.auth.uid); }
+    function par(cid) { return signedIn() && exists(plp(cid)) && get(plp(cid)).data.active == true; }
+    function myChild(cid) { return get(plp(cid)).data.sid; }
+    function parClass(cid) { return get(plp(cid)).data.classId; }
     function myClass(cid) { return get(slp(cid)).data.classId; }
     function testOpen(cid, tid) {
       return get(/databases/$(database)/documents/colleges/$(cid)/tests/$(tid)).data.status == 'live'
@@ -78,7 +83,8 @@ service cloud.firestore {
     function ownsAccount(cid, uid) {
       return uid is string && uid != '' && (exists(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/staff/$(uid))
         || exists(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/slogins/$(uid))
-        || exists(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid)));
+        || exists(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/xlogins/$(uid))
+        || exists(/databases/$(database)/documents/colleges/$(cid)/plogins/$(uid)) || existsAfter(/databases/$(database)/documents/colleges/$(cid)/plogins/$(uid)));
     }
     // A login key is "<cid>~<id>" of the same college, or an email address.
     function ownKey(key, d) { return key.matches(d.cid + '~[a-z0-9._-]+') || key.matches('[^@/~]+@[^@/~]+'); }
@@ -129,6 +135,7 @@ service cloud.firestore {
       allow create: if isSuper() || (request.resource.data.cid is string && ownsAccount(request.resource.data.cid, uid)
         && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
         || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))
+        || (request.resource.data.get('parent', false) == true && slPerm(request.resource.data.cid))
         || (request.resource.data.get('ext', false) == true && qpAdmin(request.resource.data.cid))));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid);
       allow delete: if isSuper();
@@ -141,6 +148,7 @@ service cloud.firestore {
         && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', ''))
         && (isManager(request.resource.data.cid) || perm(request.resource.data.cid, 'hr')
         || (request.resource.data.get('student', false) == true && slPerm(request.resource.data.cid))
+        || (request.resource.data.get('parent', false) == true && slPerm(request.resource.data.cid))
         || (request.resource.data.get('ext', false) == true && qpAdmin(request.resource.data.cid))));
       allow update: if isSuper() || (isManager(resource.data.cid) && request.resource.data.cid == resource.data.cid && ownKey(key, request.resource.data)
         && ownsAccount(request.resource.data.cid, request.resource.data.get('uid', '')));
@@ -187,6 +195,16 @@ service cloud.firestore {
     match /leaves/{id} { allow read: if isSuper(); allow write: if false; }
     match /notices/{id} { allow read: if isSuper(); allow write: if false; }
     match /settings/{id} { allow read: if true; allow write: if false; }
+    // Skill passports: one public page per token, written only by the student who owns it.
+    match /passport/{t} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.cid is string
+        && exists(/databases/$(database)/documents/colleges/$(request.resource.data.cid)/slogins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/colleges/$(request.resource.data.cid)).data.get('addons', []).hasAny(['passport'])
+        && (resource == null || resource.data.uid == request.auth.uid);
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
     match /entries/{id} { allow read: if isSuper(); allow write: if false; }
 
     // Security log: who changed access, roles, modules or accounts. Written once, never edited or deleted.
@@ -250,13 +268,13 @@ service cloud.firestore {
       }
 
       // Academics
-      match /classes/{id} { allow read: if isStaff(cid) || (stu(cid) && id == myClass(cid)); allow write: if academicLead(cid); }
+      match /classes/{id} { allow read: if isStaff(cid) || (stu(cid) && id == myClass(cid)) || (par(cid) && id == parClass(cid)); allow write: if academicLead(cid); }
 
       // ---------- Finance: fees, vouchers, budget ----------
       match /counters/{id} { allow read: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*')); allow create: if isStaff(cid) || (stu(cid) && id.matches('tkt_.*'));
         allow update: if (isStaff(cid) || (stu(cid) && id.matches('tkt_.*'))) && request.resource.data.get('n', 0) is int && request.resource.data.get('n', 0) >= resource.data.get('n', 0); allow delete: if isSuper(); }
       match /feeplans/{id} { allow read: if isStaff(cid); allow write: if isFin(cid); }
-      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac') || (stu(cid) && resource.data.sid == mySid(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
+      match /fees/{id} { allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac') || (stu(cid) && resource.data.sid == mySid(cid)) || (par(cid) && resource.data.sid == myChild(cid)); allow create, update: if isFin(cid); allow delete: if isManager(cid); }
       match /vouchers/{id} {
         allow read: if isFin(cid) || isApprover(cid) || perm(cid, 'iqac');
         allow create: if (isFin(cid) || isPay(cid) || isBuy(cid) || perm(cid, 'library')) && request.resource.data.by == request.auth.uid;
@@ -310,9 +328,9 @@ service cloud.firestore {
         allow delete: if false;
       }
       match /students/{id} {
-        allow read: if isStaff(cid) || (stu(cid) && id == mySid(cid));
+        allow read: if isStaff(cid) || (stu(cid) && id == mySid(cid)) || (par(cid) && id == myChild(cid));
         allow create, update: if academicLead(cid) || perm(cid, 'admissions');
-        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo', 'sign']))
+        allow update: if (slPerm(cid) && onlyKeys(['loginUid', 'loginId'])) || (slPerm(cid) && onlyKeys(['parentUid', 'parentId'])) || ((cardRole(cid) || isManager(cid)) && onlyKeys(['photo', 'sign']))
           || (stu(cid) && id == mySid(cid) && onlyKeys(['photo', 'sign']));
         allow delete: if isManager(cid);
       }
@@ -382,7 +400,7 @@ service cloud.firestore {
       match /tickets/{id} {
         allow read: if signedIn() && (resource.data.by == request.auth.uid || helpRole(cid));
         allow create: if (member(cid) || stu(cid)) && request.resource.data.by == request.auth.uid && request.resource.data.status == 'open';
-        allow update: if helpRole(cid) || (signedIn() && resource.data.by == request.auth.uid && onlyKeys(['replies', 'status', 'updatedAt', 'resolvedAt', 'rating']));
+        allow update: if helpRole(cid) || (signedIn() && resource.data.by == request.auth.uid && onlyKeys(['replies', 'status', 'updatedAt', 'resolvedAt', 'rating', 'escalated', 'escAt']));
         allow delete: if isManager(cid);
       }
       match /griev/{id} {
@@ -410,7 +428,8 @@ service cloud.firestore {
       match /spot/{id} {
         allow read: if isManager(cid) || (isStaff(cid) && (resource.data.by == request.auth.uid
             || resource.data.aud.hasAny(['all', 'staff', 'lvl:' + lvl(cid), 'uid:' + request.auth.uid, 'dept:' + me(cid).get('dept', '')])))
-          || (stu(cid) && resource.data.aud.hasAny(['all', 'students', 'cls:' + myClass(cid),
+          || (par(cid) && resource.data.aud.hasAny(['parents', 'uid:' + request.auth.uid, 'pcls:' + parClass(cid)]))
+          || (stu(cid) && resource.data.aud.hasAny(['all', 'students', 'uid:' + request.auth.uid, 'cls:' + myClass(cid),
             'prog:' + get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('program', '-'),
             'year:' + string(get(/databases/$(database)/documents/colleges/$(cid)/classes/$(myClass(cid))).data.get('year', '-'))]));
         allow create: if isStaff(cid) && request.resource.data.by == request.auth.uid && request.resource.data.aud is list && request.resource.data.aud.size() <= 30
@@ -570,7 +589,7 @@ service cloud.firestore {
         allow write: if addon(cid, 'calendar') && (isApprover(cid) || perm(cid, 'iqac') || perm(cid, 'exams'));
       }
       match /sleave/{id} {
-        allow read: if addon(cid, 'sleave') && (isTeacher(cid) || (signedIn() && resource.data.uid == request.auth.uid));
+        allow read: if addon(cid, 'sleave') && (isTeacher(cid) || (signedIn() && resource.data.uid == request.auth.uid) || (par(cid) && resource.data.sid == myChild(cid)));
         allow create: if addon(cid, 'sleave') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
           && request.resource.data.classId == myClass(cid) && request.resource.data.status == 'pending' && request.resource.data.kind in ['leave', 'medical', 'od'];
         allow update: if addon(cid, 'sleave') && (
@@ -584,15 +603,15 @@ service cloud.firestore {
         allow write: if addon(cid, 'adjust') && academicLead(cid);
       }
       match /hostel/{id} {
-        allow read: if addon(cid, 'hostel') && (isStaff(cid) || stu(cid));
+        allow read: if addon(cid, 'hostel') && (isStaff(cid) || stu(cid) || par(cid));
         allow write: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid));
       }
       match /hallot/{sid} {
-        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (stu(cid) && sid == mySid(cid)));
+        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (stu(cid) && sid == mySid(cid)) || (par(cid) && sid == myChild(cid)));
         allow write: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid));
       }
       match /outpass/{id} {
-        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (signedIn() && resource.data.uid == request.auth.uid));
+        allow read: if addon(cid, 'hostel') && (perm(cid, 'hostel') || isApprover(cid) || (signedIn() && resource.data.uid == request.auth.uid) || (par(cid) && resource.data.sid == myChild(cid)));
         allow create: if addon(cid, 'hostel') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.sid == mySid(cid)
           && request.resource.data.status == 'pending' && exists(/databases/$(database)/documents/colleges/$(cid)/hallot/$(mySid(cid)));
         allow update: if addon(cid, 'hostel') && ((perm(cid, 'hostel') || isApprover(cid))
@@ -611,11 +630,11 @@ service cloud.firestore {
           || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'placed' && request.resource.data.status == 'cancelled' && onlyKeys(['status', 'cancelledAt'])));
       }
       match /transport/{id} {
-        allow read: if addon(cid, 'transport') && (isStaff(cid) || stu(cid));
+        allow read: if addon(cid, 'transport') && (isStaff(cid) || stu(cid) || par(cid));
         allow write: if addon(cid, 'transport') && perm(cid, 'transport');
       }
       match /tallot/{id} {
-        allow read: if addon(cid, 'transport') && (perm(cid, 'transport') || (signedIn() && id == request.auth.uid) || (stu(cid) && id == mySid(cid)));
+        allow read: if addon(cid, 'transport') && (perm(cid, 'transport') || (signedIn() && id == request.auth.uid) || (stu(cid) && id == mySid(cid)) || (par(cid) && id == myChild(cid)));
         allow write: if addon(cid, 'transport') && perm(cid, 'transport');
       }
       match /elect/{id} {
@@ -652,6 +671,73 @@ service cloud.firestore {
         allow create, update: if addon(cid, 'gate') && perm(cid, 'gate');
       }
       match /gpass/{id} { allow read, create, update: if addon(cid, 'gate') && perm(cid, 'gate'); }
+      // ---------- Parents, wellbeing, safety, connect, skill passport ----------
+      match /plogins/{uid} {
+        allow read: if (signedIn() && request.auth.uid == uid) || isStaff(cid);
+        allow create, update: if slPerm(cid) || (signedIn() && request.auth.uid == uid && onlyKeys(['mustChange']) && request.resource.data.mustChange == false);
+      }
+      match /psum/{sid} {
+        allow read: if isStaff(cid) || (stu(cid) && sid == mySid(cid)) || (par(cid) && sid == myChild(cid));
+        allow write: if isTeacher(cid) || perm(cid, 'exams') || isApprover(cid);
+      }
+      match /pmsg/{id} {
+        allow read: if addon(cid, 'parents') && ((signedIn() && resource.data.puid == request.auth.uid) || isTeacher(cid) || isApprover(cid));
+        allow create: if addon(cid, 'parents') && par(cid) && request.resource.data.puid == request.auth.uid && request.resource.data.sid == myChild(cid)
+          && request.resource.data.classId == parClass(cid) && request.resource.data.status == 'open' && request.resource.data.replies.size() == 0;
+        allow update: if addon(cid, 'parents') && onlyKeys(['replies', 'status', 'updatedAt']) && ((par(cid) && resource.data.puid == request.auth.uid) || isTeacher(cid) || isApprover(cid));
+      }
+      match /wb/{id} {
+        allow read: if addon(cid, 'wellbeing') && ((stu(cid) && resource.data.sid == mySid(cid)) || isManager(cid) || lvl(cid) == 'principal' || perm(cid, 'counsel')
+          || (isStaff(cid) && get(/databases/$(database)/documents/colleges/$(cid)/mentees/$(resource.data.sid)).data.get('mentor', '') == request.auth.uid));
+        allow create, update: if addon(cid, 'wellbeing') && stu(cid) && request.resource.data.sid == mySid(cid) && request.resource.data.uid == request.auth.uid
+          && id == mySid(cid) + '_' + request.resource.data.week && request.resource.data.mood is int && request.resource.data.mood >= 1 && request.resource.data.mood <= 5;
+      }
+      match /wbtalk/{sid} {
+        allow read, write: if addon(cid, 'wellbeing') && (isManager(cid) || lvl(cid) == 'principal' || perm(cid, 'counsel')
+          || (isStaff(cid) && get(/databases/$(database)/documents/colleges/$(cid)/mentees/$(sid)).data.get('mentor', '') == request.auth.uid));
+      }
+      match /sos/{id} {
+        allow read: if addon(cid, 'safety') && ((signedIn() && resource.data.uid == request.auth.uid) || isApprover(cid) || isManager(cid) || perm(cid, 'icc') || perm(cid, 'gate') || perm(cid, 'hostel'));
+        allow create: if addon(cid, 'safety') && (member(cid) || stu(cid) || par(cid)) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'open';
+        allow update: if addon(cid, 'safety') && (isApprover(cid) || isManager(cid) || perm(cid, 'icc') || perm(cid, 'gate') || perm(cid, 'hostel'));
+      }
+      match /icc/{id} {
+        allow get: if addon(cid, 'safety') && signedIn();
+        allow list: if addon(cid, 'safety') && ((signedIn() && resource.data.get('uid', '') == request.auth.uid) || isApprover(cid) || perm(cid, 'icc'));
+        allow create: if addon(cid, 'safety') && (member(cid) || stu(cid) || par(cid)) && request.resource.data.status == 'received'
+          && request.resource.data.kind in ['harass', 'ragging', 'safety', 'other'] && request.resource.data.text is string && request.resource.data.text.size() <= 3000
+          && (request.resource.data.anon == true ? !('uid' in request.resource.data) && !('name' in request.resource.data) : request.resource.data.uid == request.auth.uid);
+        allow update: if addon(cid, 'safety') && (isApprover(cid) || perm(cid, 'icc')) && onlyKeys(['status', 'notes', 'updatedAt']);
+      }
+      match /alum/{id} {
+        allow read: if addon(cid, 'connect') && (isStaff(cid) || (stu(cid) && resource.data.show == true));
+        allow write: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+      }
+      match /jobs/{id} {
+        allow read: if addon(cid, 'connect') && (isStaff(cid) || stu(cid));
+        allow write: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+      }
+      match /mreq/{id} {
+        allow read: if addon(cid, 'connect') && ((signedIn() && resource.data.uid == request.auth.uid) || isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+        allow create: if addon(cid, 'connect') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'asked';
+        allow update: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+      }
+      match /recr/{id} { allow read, write: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac')); }
+      match /tpqa/{id} {
+        allow read: if addon(cid, 'connect') && ((signedIn() && resource.data.uid == request.auth.uid) || (stu(cid) && resource.data.answered == true) || isStaff(cid));
+        allow create: if addon(cid, 'connect') && stu(cid) && request.resource.data.uid == request.auth.uid && request.resource.data.answered == false && request.resource.data.q.size() <= 300;
+        allow update: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+      }
+      // Public sign-ups from the Connect page (no login): alumni and recruiters, waiting for T&P to approve.
+      match /pubreg/{id} {
+        allow create: if addon(cid, 'connect') && request.resource.data.type in ['alumni', 'recruiter'] && request.resource.data.size() <= 14
+          && request.resource.data.keys().hasOnly(['type', 'at', 'name', 'batch', 'prog', 'org', 'role', 'city', 'email', 'phone', 'linkedin', 'mentor', 'company', 'hr', 'sector', 'roles', 'note'])
+          && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 90))
+          && (!('company' in request.resource.data) || (request.resource.data.company is string && request.resource.data.company.size() <= 90))
+          && (!('linkedin' in request.resource.data) || (request.resource.data.linkedin is string && request.resource.data.linkedin.size() <= 300));
+        allow read, delete: if addon(cid, 'connect') && (isApprover(cid) || perm(cid, 'tp') || perm(cid, 'iqac'));
+      }
+      match /pprof/{sid} { allow read, write: if addon(cid, 'passport') && stu(cid) && sid == mySid(cid); }
       match /qpreq/{id} {
         allow read: if qpAdmin(cid) || (signedIn() && resource.data.setterUid == request.auth.uid)
           || (isStaff(cid) && resource.data.get('relTo', []).hasAny([request.auth.uid]));

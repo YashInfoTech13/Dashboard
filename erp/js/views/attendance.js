@@ -1,9 +1,11 @@
 // Attendance — mark a lecture in seconds: everyone present by default, tap the absentees.
-import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612241619';
-import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612241619';
-import { onDutyMap } from './sleave.js?v=202612241619';
-import { addonsOf } from '../modpick.js?v=202612241619';
+import { setDoc, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { psumAttendance } from './parents.js?v=202612251119';
+import { db } from '../core.js?v=202612251119';
+import { D, S, esc, today, fmt, setting, toast, errMsg, byUid } from '../core.js?v=202612251119';
+import { className, classById, myClasses, mySubjects, studentsOf, sessions, pct, bar } from '../academics.js?v=202612251119';
+import { onDutyMap } from './sleave.js?v=202612251119';
+import { addonsOf } from '../modpick.js?v=202612251119';
 
 const F = { cls: '', date: today(), sub: '', lec: '1' };
 let roll = [], monthDoc = null, absent = new Set(), loadedKey = '', dirty = false, busy = false;
@@ -68,6 +70,7 @@ document.addEventListener('click', async e => {
     const rec = { a: [...absent], n: roll.length, by: S.uid, at: Date.now() };
     try {
       await setDoc(D('attendance', `${F.cls}_${F.date.slice(0, 7)}`), { classId: F.cls, month: F.date.slice(0, 7), s: { [key()]: rec } }, { merge: true });
+      try { const pb = writeBatch(db); psumAttendance(pb, roll, absent, key()); await pb.commit(); } catch (_) {}
       monthDoc = monthDoc || { s: {} }; monthDoc.s = { ...(monthDoc.s || {}), [key()]: rec }; dirty = false; toast(`Attendance saved: ${roll.length - absent.size} present, ${absent.size} absent.`); rr();
     } catch (x) { toast(errMsg(x), true); b.disabled = false; }
     busy = false;

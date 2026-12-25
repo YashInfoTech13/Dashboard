@@ -2,11 +2,11 @@
 // Staff development). Each module is a list of typed entries with proof, checked by the people responsible, filtered,
 // counted, printed and downloaded. Data: colleges/{cid}/reg/{id} = { mod, type, …fields, uid, state }, proof in regfiles/{id}.
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, getDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, activeStaff, isManager } from './core.js?v=202612241619';
-import { has, tabs, pill, empty, csv, printDoc, confirm2, rs, rr } from './money.js?v=202612241619';
-import { prepare, openData } from './files.js?v=202612241619';
-import { ayOf, CAY, ayAdd } from './accdata.js?v=202612241619';
-import { className } from './academics.js?v=202612241619';
+import { C, D, S, esc, toast, errMsg, today, activeStaff, isManager } from './core.js?v=202612251119';
+import { has, tabs, pill, empty, csv, printDoc, confirm2, rs, rr } from './money.js?v=202612251119';
+import { prepare, openData } from './files.js?v=202612251119';
+import { ayOf, CAY, ayAdd } from './accdata.js?v=202612251119';
+import { className } from './academics.js?v=202612251119';
 
 // Common fields: [label, kind, options]
 export const FD = {

@@ -5,10 +5,11 @@
 // the new marks and the exams record (and so marksheets) is updated, with the old mark kept in the log.
 // Data: eform/{id} = { title, classId, sem, fee, revalFee, last, minAtt, status }, eapp/{form}_{sid}, reval/{id}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612241619';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612241619';
-import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612241619';
-import { postNews } from '../tpnews.js?v=202612241619';
+import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612251119';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612251119';
+import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612251119';
+import { postNews } from '../tpnews.js?v=202612251119';
+import { addonsOf } from '../modpick.js?v=202612251119';
 
 const cell = () => S.isSuper || isApprover(S.me) || has('exams');
 const AST = { submitted: ['Submitted', 'wip'], approved: ['Approved', 'tl'], detained: ['Detained', 'cl'] };
@@ -107,7 +108,7 @@ document.addEventListener('click', async e => {
       const ex = await getDoc(D('exams', `${r.classId}_s${r.sem}`)), doc = ex.exists() ? ex.data() : null, mx = doc && ((doc.max || {})[r.type] || {})[r.sub];
       if (mx && n > +mx) { toast(`Marks can’t be more than ${mx}.`, true); return; }
       const changed = String(n) !== String(r.old);
-      if (changed) { if (!doc) { toast('That exam has no marks entered yet.', true); return; } await setDoc(D('exams', `${r.classId}_s${r.sem}`), { m: { [r.type]: { [r.sub]: { [r.sid]: n } } }, log: { ['reval_' + id]: { sid: r.sid, type: r.type, sub: r.sub, old: r.old ?? null, new: n, by: S.uid, at: Date.now() } } }, { merge: true }); }
+      if (changed) { if (!doc) { toast('That exam has no marks entered yet.', true); return; } await setDoc(D('exams', `${r.classId}_s${r.sem}`), { m: { [r.type]: { [r.sub]: { [r.sid]: n } } }, log: { ['reval_' + id]: { sid: r.sid, type: r.type, sub: r.sub, old: r.old ?? null, new: n, by: S.uid, at: Date.now() } } }, { merge: true }); if (addonsOf(S.college).includes('parents') && mx) await setDoc(D('psum', r.sid), { mk: { [`${r.sem}|${r.type}|${r.sub}`]: [n, +mx] } }, { merge: true }).catch(() => {}); }
       const upd = { status: changed ? 'changed' : 'nochange', new: n, by: S.uid, doneAt: Date.now() }; await updateDoc(D('reval', id), upd); Object.assign(r, upd);
       if (r.uid) postNews({ kind: 'notice', title: `Revaluation result: ${r.sub}`, text: changed ? `${r.old ?? '—'} → ${n}` : 'No change in marks', link: '#myexamform', aud: ['uid:' + r.uid] }).catch(() => {});
       toast(changed ? 'Marks updated in the exam record.' : 'Saved: no change.'); rr();

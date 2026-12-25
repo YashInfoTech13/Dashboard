@@ -1,9 +1,9 @@
 // Student logins: one per student, signed in with their Student ID (PRN, or an ID the ERP gives them) from the
 // college link or by scanning their ID card. A one-time password is emailed (if they have an email) and printed on a slip.
 import { doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612241619';
-import { nextNo, printDoc } from './money.js?v=202612241619';
-import { className, classById } from './academics.js?v=202612241619';
+import { D, S, db, esc, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, setting, toast, errMsg } from './core.js?v=202612251119';
+import { nextNo, printDoc } from './money.js?v=202612251119';
+import { className, classById } from './academics.js?v=202612251119';
 
 export const canStudentLogins = () => { const me = S.me; return !!me && (S.isSuper || ['admin', 'subadmin', 'principal', 'hod'].includes(me.level) || (me.perms || []).some(p => p === 'admissions' || p === 'exams')); };
 export function loginsPanel(c, list) {
@@ -11,7 +11,7 @@ export function loginsPanel(c, list) {
   return `<div class="card" style="margin-bottom:16px"><div class="row" style="justify-content:space-between"><h2>Student logins · ${esc(className(c))}</h2><button type="button" data-st="">Close</button></div>
     <p class="sm">Each student signs in with their <b>Student ID</b> (their PRN; if there is none, the ERP gives one) and a one-time password, then sets their own. They see their ID card, timetable, online tests, exams and hall ticket, results, attendance and fees, and nothing else.</p>
     <p>${has.length} of ${list.length} have a login.${none.length ? '' : ' Everyone is set up.'}</p>
-    <div class="row">${none.length ? `<button class="pri" data-sl="make">Create ${none.length} login${none.length > 1 ? 's' : ''} and print slips</button>` : ''}${has.length ? '<button data-sl="ids">Print ID list (no passwords)</button>' : ''}</div><p class="sm" id="slMsg"></p></div>`;
+    <div class="row">${none.length ? `<button class="pri" data-sl="make">Create ${none.length} login${none.length > 1 ? 's' : ''} and print slips</button>` : ''}${has.length ? '<button data-sl="ids">Print ID list (no passwords)</button>' : ''}${S.college && (S.college.addons || []).includes('parents') && has.some(s => !s.parentUid) ? `<button data-sl="pmake">Create ${has.filter(s => !s.parentUid).length} parent login${has.filter(s => !s.parentUid).length > 1 ? 's' : ''}</button>` : ''}${S.college && (S.college.addons || []).includes('parents') ? `<span class="sm mut">${list.filter(s => s.parentUid).length} of ${list.length} parents have a login.</span>` : ''}</div><p class="sm" id="slMsg"></p></div>`;
 }
 const realMail = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e || '');
 // New students get their login straight away when their email is known: the login ID and one-time password go to that email.

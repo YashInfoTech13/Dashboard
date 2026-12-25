@@ -2,8 +2,8 @@
 // exams, library, HR, facilities, academics). Grievances go to the Principal / committee only, with the name hidden.
 // Days open are counted, overdue tickets flagged, and the NAAC grievance report is one click.
 import { getDocs, addDoc, updateDoc, query, where, arrayUnion, doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, isApprover, isLead, isManager, activeStaff, virtual } from '../core.js?v=202612241619';
-import { has, nextNo, tabs, pill, empty, csv, rr } from '../money.js?v=202612241619';
+import { C, D, S, db, esc, toast, errMsg, isApprover, isLead, isManager, activeStaff, virtual } from '../core.js?v=202612251119';
+import { has, nextNo, tabs, pill, empty, csv, rr } from '../money.js?v=202612251119';
 
 export const CATS = [['it', 'IT, Wi-Fi & ERP', 'it'], ['fac', 'Facilities & maintenance', 'purchase'], ['fees', 'Fees & accounts', 'accounts'], ['exam', 'Exams & results', 'exams'],
   ['lib', 'Library', 'library'], ['hr', 'HR & salary', 'hr'], ['acad', 'Classes & academics', 'lead'], ['griev', 'Grievance (confidential)', 'approver'], ['other', 'Something else', 'manager']];
@@ -25,7 +25,7 @@ async function load() {
     if (isApprover(S.me) || S.me.virtual) queue = (await getDocs(C('tickets'))).docs.map(d => ({ id: d.id, col: 'tickets', ...d.data() }));
     else if (cats.length) queue = (await getDocs(query(C('tickets'), where('cat', 'in', cats.slice(0, 10))))).docs.map(d => ({ id: d.id, col: 'tickets', ...d.data() }));
     if (handles('griev')) queue.push(...(await getDocs(C('griev'))).docs.map(d => ({ id: d.id, col: 'griev', ...d.data() })));
-    queue.sort((a, b) => (late(b) - late(a)) || b.at - a.at);
+    queue.sort((a, b) => ((b.escalated ? 2 : 0) + late(b) - (a.escalated ? 2 : 0) - late(a)) || b.at - a.at);
   } catch (x) { mine = mine || []; queue = queue || []; toast(errMsg(x), true); }
   rr();
 }
@@ -53,11 +53,12 @@ export function ticketForm(student) {
 }
 export function ticket(t, handler) {
   const isOpen = open === t.id, conf = t.cat === 'griev';
-  return `<div class="card tkt${late(t) ? ' over' : ''}"><button class="link tkh" data-hd="open:${t.id}"><b>${esc(t.title)}</b><span class="sm mut">${esc(t.no || '')} · ${esc(catName(t.cat))} · ${handler ? (conf ? 'Name hidden' : esc(t.byName) + (t.kind === 'student' ? ' (student)' : '')) + ' · ' : ''}${age(t)} day${age(t) === 1 ? '' : 's'}${late(t) ? ' · overdue' : ''}</span></button>
+  return `<div class="card tkt${late(t) ? ' over' : ''}"><button class="link tkh" data-hd="open:${t.id}"><b>${esc(t.title)}</b><span class="sm mut">${esc(t.no || '')} · ${esc(catName(t.cat))} · ${handler ? (conf ? 'Name hidden' : esc(t.byName) + (t.kind === 'student' ? ' (student)' : '')) + ' · ' : ''}${age(t)} day${age(t) === 1 ? '' : 's'}${late(t) ? ' · overdue' : ''}${t.escalated ? ' · <b style="color:#B42318">escalated to the Principal</b>' : ''}</span></button>
     ${pill(stName(t.status), t.status === 'resolved' || t.status === 'closed' ? 'tl' : t.status === 'progress' ? 'wip' : '')}
     ${isOpen ? `<div class="tkd"><p>${esc(t.detail)}</p><ol class="trail">${(t.replies || []).map(r => `<li><b>${esc(r.staff && conf && !handler ? 'Committee' : r.byName)}</b>: ${esc(r.t)} <span class="mut">${new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span></li>`).join('')}</ol>
       ${t.status !== 'closed' ? `<form class="row" data-hdr="${t.col}:${t.id}"><input name="t" maxlength="600" placeholder="${handler ? 'Reply or update' : 'Add a comment'}" style="flex:1"><button>Send</button></form>` : ''}
       <div class="acts">${handler && t.status === 'open' ? `<button data-hd="st:${t.col}:${t.id}:progress">I’m on it</button>` : ''}${handler && ['open', 'progress'].includes(t.status) ? `<button class="pri" data-hd="st:${t.col}:${t.id}:resolved">Mark resolved</button>` : ''}
+        ${!handler && late(t) && !t.escalated && t.cat !== 'griev' ? `<button data-hd="esc:${t.col}:${t.id}">No reply in 3 days: escalate to the Principal</button>` : ''}
         ${!handler && t.status === 'resolved' ? `<button class="pri" data-hd="st:${t.col}:${t.id}:closed">Yes, it’s fixed</button><button data-hd="st:${t.col}:${t.id}:open">Not fixed: reopen</button>` : ''}</div></div>` : ''}</div>`;
 }
 function report() {
@@ -94,6 +95,7 @@ document.addEventListener('click', async e => {
     if (a === 'new') { form = !form; rr(); }
     if (a === 'open') { open = open === x ? '' : x; rr(); }
     if (a === 'st') { await setStatus(x, y, z); toast('Updated.'); load(); }
+    if (a === 'esc') { await updateDoc(D(x, y), { escalated: true, escAt: Date.now(), updatedAt: Date.now() }); toast('Escalated. The Principal can see it marked in red.'); load(); }
     if (a === 'csv') csv('grievance-helpdesk-register.csv', [['No', 'Category', 'Subject', 'Raised by', 'Type', 'Raised on', 'Status', 'Resolved on', 'Days'], ...queue.map(t => [t.no, catName(t.cat), t.title, t.cat === 'griev' ? 'Confidential' : t.byName, t.kind, new Date(t.at).toLocaleDateString('en-IN'), stName(t.status), t.resolvedAt ? new Date(t.resolvedAt).toLocaleDateString('en-IN') : '', age(t)])]);
   } catch (x2) { toast(errMsg(x2), true); }
 });

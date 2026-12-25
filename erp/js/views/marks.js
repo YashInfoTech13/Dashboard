@@ -1,8 +1,10 @@
 // Marks & exams — enter marks per exam and subject; see the class result sheet with grades.
-import { setDoc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { D, S, esc, toast, errMsg, setting } from '../core.js?v=202612241619';
-import { printDoc } from '../money.js?v=202612241619';
-import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName, pct, grade, bar } from '../academics.js?v=202612241619';
+import { setDoc, getDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { D, S, esc, toast, errMsg, setting } from '../core.js?v=202612251119';
+import { db as DB2 } from '../core.js?v=202612251119';
+import { psumMarks } from './parents.js?v=202612251119';
+import { printDoc } from '../money.js?v=202612251119';
+import { className, classById, myClasses, mySubjects, studentsOf, examTypes, examName, pct, grade, bar } from '../academics.js?v=202612251119';
 
 const F = { cls: '', exam: '', sub: '', tab: 'enter', ms: '*' };
 let roll = [], ex = null, loaded = '', dirty = false, draft = {};
@@ -108,6 +110,7 @@ document.addEventListener('click', async e => {
     const c = classById(F.cls); b.disabled = true;
     try {
       await setDoc(D('exams', docId()), { classId: F.cls, sem: c.sem, max: { [F.exam]: { [F.sub]: mx } }, m: { [F.exam]: { [F.sub]: scores } }, updatedAt: Date.now() }, { merge: true });
+      try { const pb = writeBatch(DB2); psumMarks(pb, c.sem, F.exam, F.sub, scores, mx); await pb.commit(); } catch (_) {}
       ex = ex || { m: {}, max: {} }; ex.m = ex.m || {}; ex.m[F.exam] = { ...(ex.m[F.exam] || {}), [F.sub]: scores }; ex.max = ex.max || {}; ex.max[F.exam] = { ...(ex.max[F.exam] || {}), [F.sub]: mx };
       draft = {}; dirty = false; toast(`Saved ${Object.keys(scores).length} marks.`); rr();
     } catch (x) { toast(errMsg(x), true); b.disabled = false; }
