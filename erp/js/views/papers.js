@@ -8,13 +8,13 @@
 // 4 marks are entered question by question; the best answers per section count; totals flow into Marks & exams,
 //   CO attainment is worked out, and marksheets print from Marks & exams.
 import { getDocs, getDoc, setDoc, updateDoc, addDoc, query, where, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, genPw, appUrl, loginFor, setting, activeStaff, isApprover } from '../core.js?v=202612251119';
-import { tabs, empty, csv, pill, printDoc, confirm2, rr, has } from '../money.js?v=202612251119';
-import { className, classById, studentsOf, examTypes } from '../academics.js?v=202612251119';
-import { prepare, openData } from '../files.js?v=202612251119';
-import { auditIn } from '../audit.js?v=202612251119';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, genPw, appUrl, loginFor, setting, activeStaff, isApprover } from '../core.js?v=202612251127';
+import { tabs, empty, csv, pill, printDoc, confirm2, rr, has } from '../money.js?v=202612251127';
+import { className, classById, studentsOf, examTypes } from '../academics.js?v=202612251127';
+import { prepare, openData } from '../files.js?v=202612251127';
+import { auditIn } from '../audit.js?v=202612251127';
 const log = (...a) => { try { auditIn(null, ...a); } catch (_) {} };
-import { BLOOM, SETN, ST, PRESETS, secTotal, patTotal, slots, qKey, check, overlap, repeatsFrom, traceCode, paperHtml, templateHtml, scoreSheet } from '../qp.js?v=202612251119';
+import { BLOOM, SETN, ST, PRESETS, secTotal, patTotal, slots, qKey, check, overlap, repeatsFrom, traceCode, paperHtml, templateHtml, scoreSheet } from '../qp.js?v=202612251127';
 
 export const canQP = () => S.isSuper || has('exams') || isApprover(S.me);
 const D0 = d => (d ? fmt(d, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');

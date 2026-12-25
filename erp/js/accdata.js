@@ -4,8 +4,8 @@
 // university, vision and mission, PO attainment, research papers) is kept in the accreditation setup.
 // Any figure can be corrected by the coordinator; corrections are stored separately and marked as such.
 import { getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, today } from './core.js?v=202612251119';
-import { classById } from './academics.js?v=202612251119';
+import { C, D, S, today } from './core.js?v=202612251127';
+import { classById } from './academics.js?v=202612251127';
 
 export const ayOf = (d = today()) => { const [y, m] = String(d).split('-').map(Number); const s = m >= 7 ? y : y - 1; return `${s}-${String(s + 1).slice(2)}`; };
 export const ayStart = ay => +String(ay).slice(0, 4);

@@ -5,10 +5,10 @@
 //       psum/{sid} = { att: { 'date|sub|lec': 1 present / 0 absent }, mk: { 'sem|type|sub': [marks, max] } } kept by attendance and marks,
 //       pmsg/{id} = { sid, classId, child, puid, pname, text, replies: [{ by, name, t, at }], status, at }.
 import { getDocs, getDoc, addDoc, updateDoc, query, where, arrayUnion, doc, collection, writeBatch } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, isApprover, isLead } from '../core.js?v=202612251119';
-import { tabs, pill, empty, rr, printDoc, rs } from '../money.js?v=202612251119';
-import { className, classById, examName } from '../academics.js?v=202612251119';
-import { addonsOf } from '../modpick.js?v=202612251119';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, DOMAIN, toEmp, genPw, loginFor, loginKey, appUrl, isApprover, isLead } from '../core.js?v=202612251127';
+import { tabs, pill, empty, rr, printDoc, rs } from '../money.js?v=202612251127';
+import { className, classById, examName } from '../academics.js?v=202612251127';
+import { addonsOf } from '../modpick.js?v=202612251127';
 
 export const PVIEWS = ['pchild', 'pmsg', 'psafety', 'pnotices'];
 export const PANAV = [['My child'], ['pchild', 'Overview', '⌂'], ['pmsg', 'Message the teacher', '✉'], ['psafety', 'Safety & SOS', '⛨']];

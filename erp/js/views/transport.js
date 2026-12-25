@@ -3,9 +3,9 @@
 // number on their phone. The manager sees seats filled per route, prints the route-wise boarding list and exports fees.
 // Data: transport/config = { routes:[{ id, name, bus, driver, phone, seats, fee, stops:[{ n, t }] }] }, tallot/{sid or uid}.
 import { getDocs, getDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612251119';
-import { tabs, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612251119';
-import { className, classById } from '../academics.js?v=202612251119';
+import { C, D, S, esc, toast, errMsg, today, isManager, activeStaff } from '../core.js?v=202612251127';
+import { tabs, empty, csv, printDoc, rr, has, confirm2 } from '../money.js?v=202612251127';
+import { className, classById } from '../academics.js?v=202612251127';
 
 const boss = () => S.isSuper || isManager(S.me) || has('transport');
 let CFG = null, AL = null, STU = null, key = '', busy = false, tab = 'routes', q = '', form = false, edit = '';

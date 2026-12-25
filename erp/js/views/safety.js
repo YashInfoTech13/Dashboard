@@ -5,9 +5,9 @@
 // Data: sos/{id} = { uid, name, role, where, lat, lng, acc, status: open|ack|closed, ackName, at },
 //       icc/{id} = { kind, text, when, place, anon, uid?, name?, status, notes: [{ t, at }], at }.
 import { getDocs, getDoc, addDoc, updateDoc, query, where, arrayUnion, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612251119';
-import { tabs, pill, empty, rr, has } from '../money.js?v=202612251119';
-import { addonsOf } from '../modpick.js?v=202612251119';
+import { C, D, S, esc, toast, errMsg, isApprover, isManager } from '../core.js?v=202612251127';
+import { tabs, pill, empty, rr, has } from '../money.js?v=202612251127';
+import { addonsOf } from '../modpick.js?v=202612251127';
 
 export const KINDS = { harass: ['Sexual harassment (ICC)', 'Goes only to the Internal Complaints Committee.'], ragging: ['Ragging', 'Goes to the anti-ragging committee and squad.'], safety: ['Safety on campus', 'Lighting, unsafe place, stalking, theft, bus or hostel safety.'], other: ['Something else', 'Any other issue you do not want to raise in public.'] };
 const ST = { received: ['Received', 'wip'], inquiry: ['Under inquiry', 'wip'], action: ['Action taken', 'tl'], closed: ['Closed', ''] };

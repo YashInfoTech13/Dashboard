@@ -6,11 +6,11 @@
 //  · Reach: one message to students, parents, alumni or recruiters, by notice, WhatsApp or email, with the join links and QR codes.
 // Data: alum/{id}, jobs/{id}, mreq/{id}, recr/{id}, tpqa/{id}, pubreg/{id} (public sign-ups waiting for approval).
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, safeUrl, isApprover, appUrl } from '../core.js?v=202612251119';
-import { tabs, pill, empty, rr, has, csv, confirm2 } from '../money.js?v=202612251119';
-import { className } from '../academics.js?v=202612251119';
-import { postNews } from '../tpnews.js?v=202612251119';
-import { qrSvg } from '../cardface.js?v=202612251119';
+import { C, D, S, esc, toast, errMsg, today, safeUrl, isApprover, appUrl } from '../core.js?v=202612251127';
+import { tabs, pill, empty, rr, has, csv, confirm2 } from '../money.js?v=202612251127';
+import { className } from '../academics.js?v=202612251127';
+import { postNews } from '../tpnews.js?v=202612251127';
+import { qrSvg } from '../cardface.js?v=202612251127';
 
 export const canManage = () => S.isSuper || isApprover(S.me) || has('tp') || has('iqac');
 const joinLink = f => appUrl().replace(/\/erp\/?(\?.*)?$/, '/erp/') + `connect.html?c=${encodeURIComponent(S.cid)}&f=${f}`;

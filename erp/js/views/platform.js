@@ -1,12 +1,13 @@
 // All colleges — Yash Infotech's console: open a college in one form, watch each college's pulse, jump into any of them.
 import { collection, doc, getDoc, getDocs, setDoc, deleteDoc, updateDoc, writeBatch, getCountFromServer, query, where, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612251119';
-import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612251119';
-import { createCollegeDocs } from '../main.js?v=202612251119';
-import { readLogo, logoImg, fitImage } from '../logo.js?v=202612251119';
-import { offerForm, readOffer } from './idcards.js?v=202612251119';
-import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612251119';
-import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon, addonField, readAddons } from '../modpick.js?v=202612251119';
+import { auditIn, audit, loadAudit, auditCard, auditReady } from '../audit.js?v=202612251127';
+import { backupCollege, download, restoreMissing, backupAge } from '../backup.js?v=202612251127';
+import { db, S, esc, slug, toEmp, genPw, loginFor, toast, errMsg, today, baseUrl, fmt, av } from '../core.js?v=202612251127';
+import { createCollegeDocs } from '../main.js?v=202612251127';
+import { readLogo, logoImg, fitImage } from '../logo.js?v=202612251127';
+import { offerForm, readOffer } from './idcards.js?v=202612251127';
+import { DD_DEFAULT, ddFor, examCode } from './examcell.js?v=202612251127';
+import { modsField, readMods, readCrm, crmLink, allMods, soonField, readSoon, addonField, readAddons } from '../modpick.js?v=202612251127';
 let offs = null, offOpen = false, editing = '', edLogo = null, edPow = null, ndPow = null, net = null;
 async function loadNetDefaults() { try { const s = await getDoc(doc(db, 'meta', 'cards')); net = s.exists() ? s.data() : {}; } catch (_) { net = {}; } window.__erpRender && window.__erpRender(); }
 function netSection() {
@@ -171,7 +172,10 @@ export default {
       ${c.contactName || c.email ? `<p class="sm mut">Contact: ${esc(c.contactName || '')}${c.contactPhone ? ' · ' + esc(c.contactPhone) : ''}${c.email ? ' · ' + esc(c.email) : ''}</p>` : ''}
       <div class="clink"><label class="sm mut" for="mf_${esc(c.id)}">Emails sent from</label><div class="row"><input id="mf_${esc(c.id)}" class="mfIn" data-cid="${esc(c.id)}" type="email" value="${esc(c.mailFrom || '')}" placeholder="yashinfotech13@gmail.com (default)" aria-label="Gmail that sends this college's emails"></div><p class="sm mut" style="margin:6px 0 0">That Gmail must run the Yash ERP mailer. Leave empty to send from Yash Infotech.</p></div>
       <div class="clink"><span class="sm mut">College login link</span><div class="row"><code>${esc(collegeUrl(c.id).replace(/^https?:\/\//, ''))}</code><button type="button" class="sm" data-copytxt="${esc(collegeUrl(c.id))}">Copy</button><a class="btn sm" href="${esc(collegeUrl(c.id))}" target="_blank" rel="noopener">Open ↗</a></div></div>
-      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-edit="${esc(c.id)}">${editing === c.id ? 'Close editing' : 'Edit details'}</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+      <div class="row"><button class="pri" data-open="${esc(c.id)}">Open college ↗</button><button data-edit="${esc(c.id)}">${editing === c.id ? 'Close editing' : 'Edit details'}</button><button data-qr="${esc(c.id)}" title="Login link and QR code">Login link / QR</button><button data-backup="${esc(c.id)}" title="Download every record of this college">Download backup</button><button data-mailadmin="${esc(c.id)}" title="Sends the college admin a fresh one-time password">Email admin login</button><button data-toggle="${esc(c.id)}">${c.active === false ? 'Reactivate' : 'Pause'}</button></div></article>`; }).join('') || '<p class="card mut">No colleges yet. Open the first one.</p>'}</div>
+    <section class="card"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><div><h2>Backups</h2><p class="sm mut">Data is stored permanently and replicated by Google. A backup file is your own extra copy: download one every week and keep it in Google Drive. Restoring only puts back missing records; it never deletes or overwrites.</p></div>
+      <div class="row"><button class="pri" data-backupall="1">Back up all colleges</button><label class="btn" style="cursor:pointer">Restore missing records<input type="file" accept=".json,application/json" id="bkRestore" hidden></label></div></div>
+      <ul class="inbox">${(S.colleges || []).map(c => { const a = backupAge(c); return `<li><div style="flex:1"><b>${esc(c.short || c.name)}</b></div><span class="tag ${a == null || a > 7 ? 'cl' : 'tl'}">${a == null ? 'Never backed up' : a === 0 ? 'Backed up today' : `Last backup ${a} day${a > 1 ? 's' : ''} ago`}</span></li>`; }).join('')}</ul><p class="sm mut" id="bkMsg" role="status"></p></section>
     ${netSection()}${offersSection()}${auditCard(Object.fromEntries((S.colleges || []).map(c => [c.id, c.short || c.name])))}
     <section class="card supers"><div class="row" style="justify-content:space-between"><div><h2>Main admins</h2><p class="sm mut">They see every college and can open new ones. Yash Infotech's own team.</p></div>
       <button type="button" data-supnew="1">${supOpen ? 'Cancel' : 'Add a main admin'}</button></div>
@@ -254,6 +258,11 @@ document.addEventListener('click', async e => {
     return;
   }
   if (b.dataset.qr) { qr(b.dataset.qr); return; }
+  if (b.dataset.backup || b.dataset.backupall) {
+    const ids = b.dataset.backup ? [b.dataset.backup] : (S.colleges || []).map(c => c.id), m = document.getElementById('bkMsg'); b.disabled = true;
+    try { for (const id of ids) { const bk = await backupCollege(id, (n, k) => { if (m) m.textContent = `${id}: ${n} · ${k} records…`; }); download(bk, `yash-erp-backup-${id}-${today()}.json`); toast(`${id}: ${bk.count} records saved${bk.skipped.length ? ` (${bk.skipped.length} private lists not readable by main admin)` : ''}.`); } if (m) m.textContent = 'Backup downloaded. Keep the file safe (Google Drive or a pen drive).'; }
+    catch (x) { toast(errMsg(x), true); } b.disabled = false; return;
+  }
   if (b.dataset.mailadmin) {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; const t = b.textContent; b.textContent = 'Tap again to send'; setTimeout(() => { b.dataset.ok = ''; b.textContent = t; }, 4000); return; }
     b.disabled = true;
@@ -318,4 +327,11 @@ document.addEventListener('change', async e => {
   const v = e.target.value.trim().toLowerCase();
   if (v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { toast('Enter a full email address, or leave it empty.', true); return; }
   try { await updateDoc(doc(db, 'colleges', e.target.dataset.cid), { mailFrom: v }); toast(v ? `${e.target.dataset.cid} emails will go from ${v}.` : 'Back to the default sender (Yash Infotech).'); } catch (x) { toast(errMsg(x), true); }
+});
+
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'bkRestore' || !e.target.files[0]) return; const f = e.target.files[0], m = document.getElementById('bkMsg');
+  if (!confirm('Put back records that are missing from the college in this backup? Existing records will not be changed.')) { e.target.value = ''; return; }
+  try { const r = await restoreMissing(f, (n, k) => { if (m) m.textContent = `Restoring ${n}… ${k} put back`; }); const t = `${r.cid}: ${r.back} missing records put back, ${r.kept} already there${r.failed ? `, ${r.failed} could not be written` : ''}.`; if (m) m.textContent = t; toast(t); }
+  catch (x) { toast(x.message || errMsg(x), true); } e.target.value = '';
 });
