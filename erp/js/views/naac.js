@@ -4,13 +4,13 @@
 // NAAC is moving to Binary and Maturity-Based Graded Levels accreditation: the metric list is editable, so the IQAC can
 // add the metrics of the framework that applies to the college.
 import { setDoc, getDoc, deleteDoc, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isManager } from '../core.js?v=202612261316';
-import { has, tabs, empty, csv, printDoc, rs, rr } from '../money.js?v=202612261316';
-import { prepare, openData } from '../files.js?v=202612261316';
-import { loadAcc, resultOf, CAY, fyNow, capOrOp, ayOf } from '../accdata.js?v=202612261316';
-import { regOf } from '../reg.js?v=202612261316';
-import { seesAcc } from './accred.js?v=202612261316';
-import { KINDS } from './surveys.js?v=202612261316';
+import { C, D, S, esc, toast, errMsg, isManager } from '../core.js?v=202612261426';
+import { has, tabs, empty, csv, printDoc, rs, rr } from '../money.js?v=202612261426';
+import { prepare, openData } from '../files.js?v=202612261426';
+import { loadAcc, resultOf, CAY, fyNow, capOrOp, ayOf } from '../accdata.js?v=202612261426';
+import { regOf } from '../reg.js?v=202612261426';
+import { seesAcc } from './accred.js?v=202612261426';
+import { KINDS } from './surveys.js?v=202612261426';
 
 const canEdit = () => S.isSuper || isManager(S.me) || has('iqac');
 let SV = [], A = null, R = {}, N = null, busy = false, key = '', tab = 'home', open = new Set(['1']), file = null, upFor = '';

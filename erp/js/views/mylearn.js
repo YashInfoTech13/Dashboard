@@ -1,10 +1,10 @@
 // Student pages: notes and material, assignments (submit and see marks), class timetable, library books, mentor.
 import { getDocs, getDoc, setDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl } from '../core.js?v=202612261316';
-import { empty, pill, rr } from '../money.js?v=202612261316';
-import { prepare, openData } from '../files.js?v=202612261316';
-import { classById } from '../academics.js?v=202612261316';
-import { DAYS, unpack } from './timetable.js?v=202612261316';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl } from '../core.js?v=202612261426';
+import { empty, pill, rr } from '../money.js?v=202612261426';
+import { prepare, openData } from '../files.js?v=202612261426';
+import { classById } from '../academics.js?v=202612261426';
+import { DAYS, unpack } from './timetable.js?v=202612261426';
 
 const C1 = {}; // cache per page
 const once = (k, f) => { if (!(k in C1)) { C1[k] = undefined; f().then(v => { C1[k] = v; rr(); }).catch(x => { C1[k] = null; console.warn(x); rr(); }); } return C1[k]; };

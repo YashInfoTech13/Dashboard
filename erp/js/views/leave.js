@@ -1,6 +1,6 @@
 // Leave — apply, track, approve. Chain: employee → HOD (recommend) → Principal (approve); HOD → Principal; Principal / Sub-admin → Admin.
 import { collection, doc, addDoc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js?v=202612261316';
+import { C, D, db, S, esc, today, fmt, days, isHoliday, setting, lvlOf, isManager, isApprover, isHod, activeStaff, av, toast, errMsg, byUid } from '../core.js?v=202612261426';
 
 let tab = null, busy = false;
 const ST = { pending_hod: ['Waiting for HOD', 'wip'], pending_principal: ['Waiting for Principal', 'wip'], pending_admin: ['Waiting for Admin', 'wip'], approved: ['Approved', 'tl'], rejected: ['Rejected', 'cl'], cancelled: ['Cancelled', ''] };
@@ -27,12 +27,13 @@ export default {
     const me = S.me, types = setting('leaveTypes') || [], mine = S.leaves.filter(l => l.uid === S.uid).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
     const todo = pendingForMe().sort((a, b) => (a.from || '').localeCompare(b.from || ''));
     const approver = isApprover(me) || isHod(me);
-    const tabNow = tab || (todo.length ? 'approvals' : 'apply');
+    const v = !!me.virtual; // the main admin has no leave of their own: only the approval tabs
+    const tabNow = v && ['apply', 'mine'].includes(tab || 'apply') ? 'approvals' : tab || (todo.length ? 'approvals' : 'apply');
     const T = today(), onLeave = S.leaves.filter(l => l.status === 'approved' && l.from <= T && l.to >= T && (isApprover(me) || l.dept === me.dept));
     el.innerHTML = `
     <div class="vhead"><div><h1>Leave</h1><p class="mut">Apply, track and approve leave. Balances are for ${year()}.</p></div></div>
-    <div class="bal">${types.filter(t => +t.quota > 0).map(t => { const u = used(S.uid, t.code), left = Math.max(0, +t.quota - u); return `<div class="card"><span class="sm mut">${esc(t.name)}</span><b>${left}<small> / ${+t.quota}</small></b><div class="bar"><i style="width:${Math.min(100, u / t.quota * 100)}%"></i></div><span class="sm mut">${u} used</span></div>`; }).join('')}</div>
-    <div class="tabs" role="tablist">${[['apply', 'Apply for leave'], ['mine', `My requests (${mine.length})`], ...(approver ? [['approvals', `Approvals${todo.length ? ` <b class="nb">${todo.length}</b>` : ''}`], ['who', 'On leave today']] : [])].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${tabNow === k}">${t}</button>`).join('')}</div>
+    ${v ? '' : `<div class="bal">${types.filter(t => +t.quota > 0).map(t => { const u = used(S.uid, t.code), left = Math.max(0, +t.quota - u); return `<div class="card"><span class="sm mut">${esc(t.name)}</span><b>${left}<small> / ${+t.quota}</small></b><div class="bar"><i style="width:${Math.min(100, u / t.quota * 100)}%"></i></div><span class="sm mut">${u} used</span></div>`; }).join('')}</div>`}
+    <div class="tabs" role="tablist">${[...(v ? [] : [['apply', 'Apply for leave'], ['mine', `My requests (${mine.length})`]]), ...(approver || v ? [['approvals', `Approvals${todo.length ? ` <b class="nb">${todo.length}</b>` : ''}`], ['who', 'On leave today']] : [])].map(([k, t]) => `<button role="tab" data-tab="${k}" aria-selected="${tabNow === k}">${t}</button>`).join('')}</div>
     <div id="ltab">${tabNow === 'apply' ? apply(types) : tabNow === 'mine' ? list(mine, false) : tabNow === 'approvals' ? (todo.length ? list(todo, true) : '<p class="card mut">Nothing waiting for you. 🎉</p>') : who(onLeave)}</div>`;
   }
 };

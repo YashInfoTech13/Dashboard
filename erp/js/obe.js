@@ -6,7 +6,7 @@
 //   direct / indirect split (e.g. 80 / 20); program-level surveys (alumni, employer, parent, exit) with weights per PO
 // Each faculty member writes the COs of their own subjects and maps them to POs/PSOs (obe/{classId}_{subject}).
 import { getDocs, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, setting } from './core.js?v=202612261316';
+import { C, D, setting } from './core.js?v=202612261426';
 
 export const DEF = { int: 20, ext: 80, target: 60, l3: 55, l2: 50, l1: 40, direct: 80, indirect: 20, bands: [2.81, 2.41], pos: [], psos: [], comps: {}, surveys: [] };
 export const NBA_POS_MGMT = ['Apply knowledge of management theories and practices to solve business problems', 'Foster analytical and critical thinking abilities for data-based decision making', 'Ability to develop value-based leadership', 'Ability to understand, analyse and communicate global, economic, legal and ethical aspects of business', 'Ability to lead themselves and others in the achievement of organisational goals, contributing effectively to a team environment'];

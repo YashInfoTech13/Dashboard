@@ -4,10 +4,10 @@
 // milestone (link + note), get the mentor's feedback, marks and, for hackathons, the leaderboard.
 // Data: projects/{id} (teams, teamOf, scores, results inside), psubs/{pid}_{team}_{milestone}.
 import { getDocs, addDoc, updateDoc, deleteDoc, setDoc, query, where, writeBatch, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff } from '../core.js?v=202612261316';
-import { tabs, empty, csv, confirm2, pill, printDoc, rr } from '../money.js?v=202612261316';
-import { className, classById } from '../academics.js?v=202612261316';
-import { postNews } from '../tpnews.js?v=202612261316';
+import { C, D, S, db, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff } from '../core.js?v=202612261426';
+import { tabs, empty, csv, confirm2, pill, printDoc, rr } from '../money.js?v=202612261426';
+import { className, classById } from '../academics.js?v=202612261426';
+import { postNews } from '../tpnews.js?v=202612261426';
 
 export const KINDS = ['Mini project', 'Major project', 'Capstone project', 'Hackathon', 'Internship project', 'Research project', 'Group assignment'];
 const RUBRIC = { Hackathon: [['innov', 'Innovation & idea', 25], ['tech', 'Technical build', 30], ['impact', 'Impact & usefulness', 20], ['demo', 'Demo & pitch', 15], ['team', 'Teamwork', 10]],

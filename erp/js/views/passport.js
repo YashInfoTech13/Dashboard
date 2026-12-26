@@ -3,9 +3,9 @@
 // verified link and QR code to share with recruiters and on LinkedIn; it can be taken down any time.
 // Data: pprof/{sid} = { token, headline, skills, ach, links, show }, passport/{token} = public snapshot { cid, name, ... }.
 import { getDocs, getDoc, setDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, appUrl, safeUrl } from '../core.js?v=202612261316';
-import { empty, rr } from '../money.js?v=202612261316';
-import { qrSvg, newToken } from '../cardface.js?v=202612261316';
+import { C, D, S, db, esc, toast, errMsg, appUrl, safeUrl } from '../core.js?v=202612261426';
+import { empty, rr } from '../money.js?v=202612261426';
+import { qrSvg, newToken } from '../cardface.js?v=202612261426';
 import { doc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 let PP = null, AUTO = null, key = '', busy = false;
