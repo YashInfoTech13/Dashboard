@@ -5,11 +5,11 @@
 // the new marks and the exams record (and so marksheets) is updated, with the old mark kept in the log.
 // Data: eform/{id} = { title, classId, sem, fee, revalFee, last, minAtt, status }, eapp/{form}_{sid}, reval/{id}.
 import { getDocs, getDoc, setDoc, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612251253';
-import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612251253';
-import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612251253';
-import { postNews } from '../tpnews.js?v=202612251253';
-import { addonsOf } from '../modpick.js?v=202612251253';
+import { C, D, S, esc, toast, errMsg, today, fmt, isApprover } from '../core.js?v=202612261313';
+import { tabs, pill, empty, csv, printDoc, rr, has } from '../money.js?v=202612261313';
+import { className, classById, studentsOf, attendanceOf, sessions, pct, examTypes, examName } from '../academics.js?v=202612261313';
+import { postNews } from '../tpnews.js?v=202612261313';
+import { addonsOf } from '../modpick.js?v=202612261313';
 
 const cell = () => S.isSuper || isApprover(S.me) || has('exams');
 const AST = { submitted: ['Submitted', 'wip'], approved: ['Approved', 'tl'], detained: ['Detained', 'cl'] };

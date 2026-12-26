@@ -1,10 +1,10 @@
 // Student pages: notes and material, assignments (submit and see marks), class timetable, library books, mentor.
 import { getDocs, getDoc, setDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl } from '../core.js?v=202612251253';
-import { empty, pill, rr } from '../money.js?v=202612251253';
-import { prepare, openData } from '../files.js?v=202612251253';
-import { classById } from '../academics.js?v=202612251253';
-import { DAYS } from './timetable.js?v=202612251253';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl } from '../core.js?v=202612261313';
+import { empty, pill, rr } from '../money.js?v=202612261313';
+import { prepare, openData } from '../files.js?v=202612261313';
+import { classById } from '../academics.js?v=202612261313';
+import { DAYS, unpack } from './timetable.js?v=202612261313';
 
 const C1 = {}; // cache per page
 const once = (k, f) => { if (!(k in C1)) { C1[k] = undefined; f().then(v => { C1[k] = v; rr(); }).catch(x => { C1[k] = null; console.warn(x); rr(); }); } return C1[k]; };
@@ -49,7 +49,7 @@ export default {
       const t = once('tt', async () => { const d = await getDoc(D('timetables', me.classId)); return d.exists() ? d.data() : null; });
       if (t === undefined) { el.innerHTML = loading; return; }
       if (!t) { el.innerHTML = `<div class="vhead"><div><h1>Timetable</h1></div></div>${empty('Your class timetable has not been published yet.')}`; return; }
-      const P = t.periods || DEF_PERIODS, td = DAYS[(new Date().getDay() + 6) % 7];
+      const P = unpack(t).periods || DEF_PERIODS, td = DAYS[(new Date().getDay() + 6) % 7];
       el.innerHTML = `<div class="vhead"><div><h1>Timetable</h1><p class="mut">Your class’s week. Today is highlighted.</p></div></div>
         <div class="scroll"><table class="staff ttgrid"><thead><tr><th>Day</th>${P.map(p => `<th>${esc(p[0])}–${esc(p[1])}</th>`).join('')}</tr></thead><tbody>
         ${DAYS.map(d => `<tr class="${d === td ? 'sel' : ''}"><td><b>${d}</b></td>${P.map((_, i) => { const c = (t.grid || {})[`${d}|${i}`]; return `<td>${c ? `<b>${esc(c.sub)}</b><br><span class="sm">${esc(subName(c.sub))}</span>${c.room ? `<br><span class="sm mut">Room ${esc(c.room)}</span>` : ''}` : '<span class="mut">—</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>`;

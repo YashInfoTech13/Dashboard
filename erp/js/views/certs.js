@@ -2,10 +2,10 @@
 // salary or no-objection letter. The office issues it in one click: numbered, signed block, and a QR that anyone
 // (a bank, an embassy, an employer) can scan to confirm it is genuine.
 import { doc, getDocs, addDoc, setDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, isManager, today, fmt, virtual, showId } from '../core.js?v=202612251253';
-import { has, nextNo, tabs, pill, empty, printDoc, rr, fyOf } from '../money.js?v=202612251253';
-import { newToken, qrSvg, cardBase } from '../cardkit.js?v=202612251253';
-import { className, classById } from '../academics.js?v=202612251253';
+import { C, D, S, db, esc, toast, errMsg, isManager, today, fmt, virtual, showId } from '../core.js?v=202612261313';
+import { has, nextNo, tabs, pill, empty, printDoc, rr, fyOf } from '../money.js?v=202612261313';
+import { newToken, qrSvg, cardBase } from '../cardkit.js?v=202612261313';
+import { className, classById } from '../academics.js?v=202612261313';
 
 export const KINDS = { bonafide: ['Bonafide certificate', 'student'], character: ['Character certificate', 'student'], feepaid: ['Fee payment certificate', 'student'], tc: ['Transfer / leaving certificate', 'student'], migration: ['Migration certificate', 'student'],
   experience: ['Experience letter', 'staff'], salary: ['Salary certificate', 'staff'], noc: ['No-objection certificate', 'staff'] };

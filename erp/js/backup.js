@@ -1,7 +1,7 @@
 // Backups for the Yash main admin: download every record of one college (or all colleges) as one JSON file, and later
 // put back any record that has gone missing. Restoring never deletes and never overwrites a record that still exists.
 import { collection, doc, getDoc, getDocs, setDoc, writeBatch, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, S, toast, errMsg, today } from './core.js?v=202612251253';
+import { db, S, toast, errMsg, today } from './core.js?v=202612261313';
 
 // Every collection a college keeps (colleges/{cid}/<name>). Keep in step with firestore.rules.
 export const COLLS = 'acal accpubs accred adjust afiles alum applicants appraisals assets assign aterm attempts attendance audit books budgets canteen cards certreq certs cfile classes corders counters cplan days dutyin eapp eform elect engagements enquiries exams examsched experts fbforms fbresp fbsum feeplans fees gatelog gpass griev hallot hostel hroll icc idcards jobs leaves loans material matfiles meetings mentees mreq naac notices obe offers onboard openings outpass payruns payslips plogins pmsg pprof profiles projects psubs psum pubreg purchases qbank qpfile qpmarks qpreq qpset raudit recr reg regfiles research results reval rfiles roster salary sdocs settings sfiles sleave slogins sos spot staff students subfiles subs surveys svresp tallot tasks testkeys tests tickets timetables tpapps tpcfg tpdrives tpfiles tpmarks tpprof tpqa tptasks transport visitors vouchers wb wbtalk xlogins'.split(' ');

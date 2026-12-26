@@ -2,11 +2,11 @@
 // grouped by the appraisal's own sections. Read live each time (tasks by category, exam duties, course-file audit,
 // student projects mentored, research verified), so the form is never typed twice and always up to date.
 import { getDocs, getDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, isHod, isApprover, byUid } from './core.js?v=202612251253';
-import { catOf, catName, TCAT } from './views/tasks.js?v=202612251253';
-import { loadExams, dutyStats } from './examduty.js?v=202612251253';
-import { loadRnd, points, isPub } from './rnd.js?v=202612251253';
-import { addonsOf } from './modpick.js?v=202612251253';
+import { C, D, S, esc, today, isHod, isApprover, byUid } from './core.js?v=202612261313';
+import { catOf, catName, TCAT } from './views/tasks.js?v=202612261313';
+import { loadExams, dutyStats } from './examduty.js?v=202612261313';
+import { loadRnd, points, isPub } from './rnd.js?v=202612261313';
+import { addonsOf } from './modpick.js?v=202612261313';
 
 // Appraisal section → task categories that belong to it.
 export const SECT = [['Teaching', ['teaching']], ['Examination & duties', ['exam']], ['Research & development', ['research']], ['Institutional contribution', ['accred', 'mentoring', 'event', 'committee', 'admin', 'other']]];

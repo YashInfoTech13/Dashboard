@@ -948,7 +948,7 @@ table.mess td input{min-height:36px;font-size:14px}table.mess tr.today td{backgr
 #sosSheet h2{margin:0 0 6px;color:#B42318}#sosSheet input{width:100%;margin:10px 0 4px}
 #sosSheet .sosgo{background:#c4221a;color:#fff;border:0;font-weight:800;flex:1;min-height:52px;font-size:18px;border-radius:14px}
 /* ---------- Phones and tablets ---------- */
-.installBtn{display:block;margin:10px 14px 0;color:#C9D4F2;font-weight:700}
+.installBtn{display:block;margin:10px 14px 0;color:#C9D4F2;font-weight:700}.installBtn[hidden]{display:none}
 @media (max-width:900px){
   #view{padding-bottom:150px}
   .kpis>div:last-child{grid-column:auto}.kpis>div:last-child:nth-child(odd){grid-column:1/-1}

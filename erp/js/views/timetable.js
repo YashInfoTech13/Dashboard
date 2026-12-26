@@ -1,13 +1,16 @@
 // Timetable: weekly grid per class (days × periods), clash checks for faculty and rooms, my week, faculty load, room use, today's classes.
 import { getDocs, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, isLead, isTeacher, byUid, activeStaff, setting, today, parse } from '../core.js?v=202612251253';
-import { className, classById } from '../academics.js?v=202612251253';
-import { tabs, empty, csv, printDoc, rr } from '../money.js?v=202612251253';
+import { C, D, S, esc, toast, errMsg, isLead, isTeacher, byUid, activeStaff, setting, today, parse } from '../core.js?v=202612261313';
+import { className, classById } from '../academics.js?v=202612261313';
+import { tabs, empty, csv, printDoc, rr } from '../money.js?v=202612261313';
 
 export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DEF_PERIODS = [['09:00', '09:55'], ['10:00', '10:55'], ['11:00', '11:55'], ['12:30', '13:25'], ['13:30', '14:25'], ['14:30', '15:25']];
 let TT = null, tab = 'class', cls = '', cell = '', busy = false;
-export async function loadTT() { if (busy) return; busy = true; try { TT = {}; (await getDocs(C('timetables'))).docs.forEach(d => { TT[d.id] = d.data(); }); } catch (x) { TT = TT || {}; } busy = false; rr(); }
+// Firestore cannot hold an array inside an array, so period timings are stored as [{s,e}] and read back as [[s,e]].
+export const unpack = t => ({ ...t, periods: Array.isArray(t && t.periods) ? t.periods.map(x => Array.isArray(x) ? x : [x.s || '', x.e || '']) : undefined });
+const pack = P => P.map(([s, e]) => ({ s, e }));
+export async function loadTT() { if (busy) return; busy = true; try { TT = {}; (await getDocs(C('timetables'))).docs.forEach(d => { TT[d.id] = unpack(d.data()); }); } catch (x) { TT = TT || {}; } busy = false; rr(); }
 const periods = c => (TT[c] && TT[c].periods) || DEF_PERIODS;
 export const ttAll = () => TT;
 export const periodsOf = c => ((TT || {})[c] && TT[c].periods) || DEF_PERIODS;
@@ -101,11 +104,11 @@ document.addEventListener('submit', async e => {
       e.preventDefault(); const w = clash(cls, cell, f.fac.value, f.room.value.trim()); if (w) { document.getElementById('ttWarn').textContent = w + ' Pick another slot, teacher or room.'; return; }
       const grid = { ...((TT[cls] || {}).grid || {}) };
       if (f.sub.value) grid[cell] = { sub: f.sub.value, fac: f.fac.value, room: f.room.value.trim() }; else delete grid[cell];
-      const rec = { classId: cls, periods: periods(cls), grid, at: Date.now(), by: S.uid }; await setDoc(D('timetables', cls), rec); TT[cls] = rec; cell = ''; toast('Slot saved.'); rr();
+      const rec = { classId: cls, periods: periods(cls), grid, at: Date.now(), by: S.uid }; await setDoc(D('timetables', cls), { ...rec, periods: pack(rec.periods) }); TT[cls] = rec; cell = ''; toast('Slot saved.'); rr();
     }
     if (f.id === 'ttPer') {
       e.preventDefault(); const P = periods(cls).map((_, i) => [f.elements['s' + i].value, f.elements['e' + i].value]);
-      const rec = { classId: cls, periods: P, grid: (TT[cls] || {}).grid || {}, at: Date.now(), by: S.uid }; await setDoc(D('timetables', cls), rec); TT[cls] = rec; cell = ''; toast('Timings saved.'); rr();
+      const rec = { classId: cls, periods: P, grid: (TT[cls] || {}).grid || {}, at: Date.now(), by: S.uid }; await setDoc(D('timetables', cls), { ...rec, periods: pack(P) }); TT[cls] = rec; cell = ''; toast('Timings saved.'); rr();
     }
   } catch (x) { toast(errMsg(x), true); }
 });

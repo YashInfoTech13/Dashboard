@@ -2,16 +2,16 @@
 // corrected where needed, and printed as a clean A4 copy. For the college admin, the principal and staff given the
 // Accreditation switch.
 import { setDoc, addDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612251253';
-import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612251253';
-import { className } from '../academics.js?v=202612251253';
-import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612251253';
-import { examName } from '../academics.js?v=202612251253';
-import { askBox, askToggle } from '../askupdate.js?v=202612251253';
-import { regOf } from '../reg.js?v=202612251253';
-import { addonsOf } from '../modpick.js?v=202612251253';
-import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612251253';
-import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612251253';
+import { C, D, S, esc, toast, errMsg, today, isApprover, isManager } from '../core.js?v=202612261313';
+import { has, tabs, pill, empty, csv, rr } from '../money.js?v=202612261313';
+import { className } from '../academics.js?v=202612261313';
+import { loadObe, programCalc, courseCalc, outcomes, status as obeStatus, NBA_POS_MGMT, cfgOf } from '../obe.js?v=202612261313';
+import { examName } from '../academics.js?v=202612261313';
+import { askBox, askToggle } from '../askupdate.js?v=202612261313';
+import { regOf } from '../reg.js?v=202612261313';
+import { addonsOf } from '../modpick.js?v=202612261313';
+import { TYPES as RT, counts as rCounts } from '../rnd.js?v=202612261313';
+import { loadAcc, stuInfo, resultOf, median, isTeaching, cadreOf, durationOf, capOrOp, CAY, ayAdd, ayLabel, fyNow, fyAdd, fyLabel, ayOf } from '../accdata.js?v=202612261313';
 
 export const seesAcc = () => S.isSuper || isApprover(S.me) || has('iqac');
 const canEdit = () => S.isSuper || isManager(S.me) || has('iqac');
@@ -350,7 +350,7 @@ document.addEventListener('click', async e => {
     if (a === 'pos-mgmt') { const t = document.querySelector('#acObe [name=pos]'); if (t) t.value = NBA_POS_MGMT.join('\n'); }
     if (a === 'nudge') { const L = programCalc(S.classes || [], O, prog).list.filter(r => !r.ready && r.sub.faculty), who = [...new Set(L.map(r => r.sub.faculty))];
       if (!who.length) { toast('Every course with a faculty is mapped.'); return; }
-      const { postNews } = await import('../tpnews.js?v=202612251253'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
+      const { postNews } = await import('../tpnews.js?v=202612261313'); await postNews({ kind: 'notice', title: 'Please set COs and CO–PO mapping for your subjects', text: 'Open My courses · CO–PO from the Academics menu. It takes a few minutes per subject.', aud: who.map(u => 'uid:' + u), link: '#obe', until: new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10) }); toast(`Reminder sent to ${who.length} faculty.`); }
     if (a === 'delpub') { await deleteDoc(D('accpubs', id)); A.pubs = A.pubs.filter(p => p.id !== id); rr(); }
     if (a === 'pubcsv') csv('research-publications.csv', [['Faculty', 'Title', 'Journal / conference', 'Year', 'Indexed in', 'ISSN / ISBN'], ...A.pubs.map(p => [p.faculty, p.title, p.venue, p.year, p.index, p.issn])]);
   } catch (x) { toast(errMsg(x), true); }
