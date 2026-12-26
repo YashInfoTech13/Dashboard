@@ -2,7 +2,7 @@
 // A request (qpreq) carries the PATTERN: sections, each with N questions of M marks, of which the student attempts A.
 // A set (qpset/<req>_<n>) holds the questions an external setter wrote for that pattern, or an uploaded file
 // (qpfile/<req>_<n>). Sets stay sealed: the exam cell sees only the checks until it unseals or draws one.
-import { esc, fmt, setting, S } from './core.js?v=202612261501';
+import { esc, fmt, setting, S } from './core.js?v=202612261620';
 
 export const BLOOM = [['L1', 'Remember'], ['L2', 'Understand'], ['L3', 'Apply'], ['L4', 'Analyse'], ['L5', 'Evaluate'], ['L6', 'Create']];
 export const SETN = ['A', 'B', 'C', 'D', 'E'];

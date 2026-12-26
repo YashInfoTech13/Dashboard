@@ -965,7 +965,8 @@ button.link{white-space:normal;text-align:left;height:auto;min-width:0;max-width
 button{white-space:normal;overflow-wrap:break-word;line-height:1.25}
 .tabs button,[role=tab],#nav a,.nb,button.sm,.slot,.row>button,.save>button{white-space:nowrap}
 .nb{flex:none}
-@media (max-width:900px){.card>table,.card>form>table,.card>details>table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}}
+.tscroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.vhead>*{min-width:0;max-width:100%}.vhead .row{flex-wrap:wrap}
 .drop,.drop small{min-width:0;overflow-wrap:anywhere;white-space:normal}
 .kcard em{max-width:100%;overflow-wrap:anywhere}
 .obec>*{max-width:100%;overflow-wrap:anywhere}

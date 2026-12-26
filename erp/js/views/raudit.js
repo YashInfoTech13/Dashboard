@@ -4,10 +4,10 @@
 // head signs each person off (Exceeds · Meets · Below · Nil) with a remark; faculty see their own scorecard.
 // Read live from the research register, nothing typed twice. Data: raudit/targets, raudit/{ay}_{uid}.
 import { getDocs, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, activeStaff, isTeacher, isApprover, lvlOf, lvlName } from '../core.js?v=202612261501';
-import { tabs, empty, csv, pill, printDoc, rr, has } from '../money.js?v=202612261501';
-import { loadRnd, points, isPub, TYPES, STATE } from '../rnd.js?v=202612261501';
-import { CAY, ayAdd } from '../accdata.js?v=202612261501';
+import { C, D, S, esc, toast, errMsg, activeStaff, isTeacher, isApprover, lvlOf, lvlName } from '../core.js?v=202612261620';
+import { tabs, empty, csv, pill, printDoc, rr, has } from '../money.js?v=202612261620';
+import { loadRnd, points, isPub, TYPES, STATE } from '../rnd.js?v=202612261620';
+import { CAY, ayAdd } from '../accdata.js?v=202612261620';
 
 export const seesRA = () => S.isSuper || has('rnd') || has('iqac') || isApprover(S.me);
 const DEF = { principal: { pts: 20, pubs: 2 }, hod: { pts: 15, pubs: 2 }, faculty: { pts: 10, pubs: 1 }, admin: { pts: 0, pubs: 0 }, subadmin: { pts: 0, pubs: 0 } };

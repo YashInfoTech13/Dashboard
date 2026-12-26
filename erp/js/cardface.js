@@ -1,5 +1,5 @@
 // Smart ID cards: the card face (screen and print) and QR codes. Shared by the ERP and the public card page.
-import qrcode from './vendor/qrcode.js?v=202612261501';
+import qrcode from './vendor/qrcode.js?v=202612261620';
 // No Firebase here: the public card page loads this alone, so it opens fast on any phone.
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -48,7 +48,7 @@ const spread = t => [...String(t)].map(ch => ch === ' ' ? '<i class="sp"></i>' :
 function orgBlock(col) {
   const n = cardName(col), sub = (col.cardSub || '').trim();
   if (sub) return `<div class="idc-org two"><div class="idc-lock"><b>${esc(n)}</b><span class="idc-sub" aria-label="${esc(sub)}">${spread(sub)}</span></div></div>`;
-  return `<div class="idc-org${n.length > 44 ? ' xl' : n.length > 30 ? ' lg' : ''}"><b>${esc(n)}</b>${col.city ? `<span>${esc(col.city)}</span>` : ''}</div>`;
+  return `<div class="idc-org${n.length > 70 ? ' xl xxl' : n.length > 44 ? ' xl' : n.length > 30 ? ' lg' : ''}"><b>${esc(n)}</b>${col.city ? `<span>${esc(col.city)}</span>` : ''}</div>`;
 }
 export const powerOf = col => col.cardPowerOff ? '' : (col.cardPower || col.netPower || '');
 
@@ -93,7 +93,7 @@ export const CARD_CSS = `
 .idc-slot{position:absolute;top:3.4cqw;left:50%;width:20cqw;height:3.6cqw;margin-left:-10cqw;border-radius:9cqw;background:#fff;opacity:.92;z-index:2}
 .idc-top{position:static;width:100%;color:#fff;text-align:center}
 .idc-org{position:relative;z-index:1;min-width:0;min-height:18cqw;display:flex;flex-direction:column;justify-content:center}.idc-org b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:5.6cqw;line-height:1.12;letter-spacing:-.01em;text-wrap:balance}.idc-org span{display:block;margin-top:1cqw;font-size:3.4cqw;color:#B9C6E8;letter-spacing:.04em}
-.idc-org.lg b{font-size:4.6cqw}.idc-org.xl b{font-size:3.8cqw}
+.idc-org.lg b{font-size:4.6cqw}.idc-org.xl b{font-size:3.8cqw}.idc-org.xxl b{font-size:3.2cqw;-webkit-line-clamp:4}
 .idc-org.two{min-height:18cqw;align-items:center}.idc-lock{display:inline-flex;flex-direction:column;align-items:stretch;max-width:100%}
 .idc-lock b{font-size:7.4cqw;line-height:1.05;letter-spacing:-.01em;white-space:nowrap;-webkit-line-clamp:unset;display:block}
 .idc-org .idc-sub{display:flex;justify-content:space-between;margin-top:1.8cqw;font-size:3.9cqw;font-weight:800;color:#fff;line-height:1;text-transform:uppercase}.idc-sub i{font-style:normal}.idc-sub .sp{width:2.4cqw;flex:none}

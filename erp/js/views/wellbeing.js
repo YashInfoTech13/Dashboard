@@ -5,9 +5,9 @@
 // "Student mentoring" in the appraisal). Counsellors and the Principal see the whole picture.
 // Data: wb/{sid}_{week} = { sid, uid, name, classId, week, mood 1–5, tags, talk, note, at }, wbtalk/{sid} = { by, byName, at, note }.
 import { getDocs, getDoc, setDoc, addDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today } from '../core.js?v=202612261501';
-import { tabs, pill, empty, rr, has } from '../money.js?v=202612261501';
-import { className, classById, attendanceOf, sessions } from '../academics.js?v=202612261501';
+import { C, D, S, esc, toast, errMsg, today } from '../core.js?v=202612261620';
+import { tabs, pill, empty, rr, has } from '../money.js?v=202612261620';
+import { className, classById, attendanceOf, sessions } from '../academics.js?v=202612261620';
 
 export const MOODS = [[1, '😞', 'Very low'], [2, '😕', 'Low'], [3, '😐', 'Okay'], [4, '🙂', 'Good'], [5, '😄', 'Great']];
 export const TAGS = ['Exams & studies', 'Sleep', 'Health', 'Family', 'Friends', 'Money', 'Hostel', 'Future & career', 'Feeling lonely'];

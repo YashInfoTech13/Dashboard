@@ -4,11 +4,11 @@
 // lecture appears in their Tasks (counted in their appraisal under Teaching) and here under "My arranged lectures".
 // Data: adjust/{date}_{class}_{period} = { date, day, p, start, end, classId, sub, absent, absentName, by: substitute uid, subName, taskId }.
 import { getDocs, setDoc, deleteDoc, addDoc, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, db, esc, toast, errMsg, today, parse, isTeacher, isHod, isLead, isApprover, activeStaff, byUid } from '../core.js?v=202612261501';
-import { tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612261501';
-import { className, classById } from '../academics.js?v=202612261501';
-import { loadTT, ttAll, periodsOf, DAYS } from './timetable.js?v=202612261501';
-import { postNews } from '../tpnews.js?v=202612261501';
+import { C, D, S, db, esc, toast, errMsg, today, parse, isTeacher, isHod, isLead, isApprover, activeStaff, byUid } from '../core.js?v=202612261620';
+import { tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612261620';
+import { className, classById } from '../academics.js?v=202612261620';
+import { loadTT, ttAll, periodsOf, DAYS } from './timetable.js?v=202612261620';
+import { postNews } from '../tpnews.js?v=202612261620';
 
 const decides = () => S.isSuper || isApprover(S.me) || isHod(S.me) || isLead(S.me);
 const dayOf = d => DAYS[(parse(d).getDay() + 6) % 7];
