@@ -1,21 +1,21 @@
 // Home — one screen that tells each person exactly what needs doing.
-import { pendingCourses } from './obe.js?v=202612261426';
-import { newsBanner, mountNews } from '../tpnews.js?v=202612261426';
-import { shownAs } from '../core.js?v=202612261426';
-import { isSoon } from '../modpick.js?v=202612261426';
-import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612261426';
-import { missingDays } from './daily.js?v=202612261426';
-import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612261426';
-import { loadInbox, inboxCount } from './approvals.js?v=202612261426';
-import { todaysClasses } from './timetable.js?v=202612261426';
-import { pendingForMe } from './leave.js?v=202612261426';
-import { visibleNotices, noticeHtml } from './notices.js?v=202612261426';
-import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612261426';
-import { loadTasks, openCount } from './tasks.js?v=202612261426';
-import { dutyCard } from '../examduty.js?v=202612261426';
-import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612261426';
-import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612261426';
-import { rr } from '../money.js?v=202612261426';
+import { pendingCourses } from './obe.js?v=202612261501';
+import { newsBanner, mountNews } from '../tpnews.js?v=202612261501';
+import { shownAs } from '../core.js?v=202612261501';
+import { isSoon } from '../modpick.js?v=202612261501';
+import { S, esc, virtual, isTeacher, today, fmt, hrs, entry, activeStaff, lvlName, lvlOf, isApprover, isHod, isManager, profilePct, ALL_FIELDS, filled, setting, av } from '../core.js?v=202612261501';
+import { missingDays } from './daily.js?v=202612261501';
+import { setupChecklist, atRisk, moneyGlance } from '../insights.js?v=202612261501';
+import { loadInbox, inboxCount } from './approvals.js?v=202612261501';
+import { todaysClasses } from './timetable.js?v=202612261501';
+import { pendingForMe } from './leave.js?v=202612261501';
+import { visibleNotices, noticeHtml } from './notices.js?v=202612261501';
+import { myOnboard, selfView, obTodo, loadOnboard, canSeeAll, obCached } from './onboarding.js?v=202612261501';
+import { loadTasks, openCount } from './tasks.js?v=202612261501';
+import { dutyCard } from '../examduty.js?v=202612261501';
+import { loadHelp, queueOpen, myCats } from './helpdesk.js?v=202612261501';
+import { hasPhoto, photoPrompt, photoKnown } from '../photo.js?v=202612261501';
+import { rr } from '../money.js?v=202612261501';
 
 const MODULES = [
   ['daily', 'Daily activity', 'Log the day in two minutes', 1], ['team', 'Team activity', 'Who did what, by date and department', 1], ['leave', 'Leave', 'Apply, approve, balances', 1],
