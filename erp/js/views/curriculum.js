@@ -2,9 +2,9 @@
 // as taught keeps syllabus coverage up to date. HODs, deans and the IQAC see coverage and teaching methods across the
 // college (NBA Criterion 4, NAAC Criterion 1–2). Data: colleges/{cid}/cplan/{classId}_{sub}.
 import { getDocs, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, isApprover, isHod, isManager } from '../core.js?v=202612261313';
-import { has, tabs, empty, csv, printDoc, rr } from '../money.js?v=202612261313';
-import { className } from '../academics.js?v=202612261313';
+import { C, D, S, esc, toast, errMsg, today, isApprover, isHod, isManager } from '../core.js?v=202612261316';
+import { has, tabs, empty, csv, printDoc, rr } from '../money.js?v=202612261316';
+import { className } from '../academics.js?v=202612261316';
 
 const METHODS = ['Lecture', 'Case study', 'Group discussion', 'Presentation', 'Flipped class', 'Project work', 'Field visit', 'Video / ICT', 'Role play', 'Quiz / game', 'Guest session', 'Lab / practical'];
 const lead = () => S.isSuper || isManager(S.me) || isApprover(S.me) || isHod(S.me) || has('iqac') || has('dean');

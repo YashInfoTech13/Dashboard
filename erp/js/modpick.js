@@ -1,7 +1,7 @@
 // Which modules a college has. The Yash main admin picks them when opening the college (and can change them later).
 // colleges/{cid}.mods = [view keys] → only those (plus CORE); no mods → every module (how older colleges such as SNBP stay).
-import { S, esc } from './core.js?v=202612261313';
-import { ALWAYS } from './tabpick.js?v=202612261313';
+import { S, esc } from './core.js?v=202612261316';
+import { ALWAYS } from './tabpick.js?v=202612261316';
 
 export const CORE = [...ALWAYS, 'directory', 'people', 'roles', 'settings', 'platform'];
 // Student pages follow the staff module they come from.
@@ -42,6 +42,7 @@ export function modOk(k, c = S.college) {
   if (ADDONS[addonOf(base0)]) return addonsOf(c).includes(addonOf(base0));
   const m = modsOf(c); if (!m) return true;
   const base = base0;
+  if (base === 'leave' && addonsOf(c).includes('adjust')) return true; // lecture adjustment runs on staff leave, so it brings the Leave page with it
   return CORE.includes(base) || m.includes(base);
 }
 const groups = () => { const out = []; let cur = null; for (const n of S.navList || []) { if (n.length === 1) { cur = { name: n[0], items: [] }; out.push(cur); continue; } if (cur && !CORE.includes(n[0]) && !ADDONS[addonOf(n[0])]) cur.items.push(n); } return out.filter(g => g.items.length && g.name !== 'Yash main console'); };

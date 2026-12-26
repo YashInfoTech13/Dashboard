@@ -1,10 +1,10 @@
 // Admissions: enquiry → counselled → applied → documents → admitted (becomes a student record, fee billed) or lost. Follow-ups, WhatsApp, source funnel.
-import { myLinks, linkBtn } from '../extlinks.js?v=202612261313';
+import { myLinks, linkBtn } from '../extlinks.js?v=202612261316';
 import { getDocs, getDoc, addDoc, updateDoc, setDoc, arrayUnion, doc, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612261313';
-import { className, classById, forget } from '../academics.js?v=202612261313';
-import { autoLogins } from '../studentlogins.js?v=202612261313';
-import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612261313';
+import { C, D, S, esc, today, toast, errMsg, fmt, setting, addD } from '../core.js?v=202612261316';
+import { className, classById, forget } from '../academics.js?v=202612261316';
+import { autoLogins } from '../studentlogins.js?v=202612261316';
+import { has, nextNo, stamp, tabs, pill, empty, csv, confirm2, rr } from '../money.js?v=202612261316';
 
 let E = null, tab = 'board', form = '', open = '', prog = '', q = '';
 export const STAGES = [['enquiry', 'Enquiry'], ['counselled', 'Counselled'], ['applied', 'Applied'], ['docs', 'Documents'], ['admitted', 'Admitted'], ['lost', 'Not joining']];

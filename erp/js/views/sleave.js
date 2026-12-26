@@ -4,10 +4,10 @@
 // approved OD absent by mistake. Data: sleave/{id} = { sid, uid, name, roll, classId, cls, kind, from, to, reason,
 // event, link, status, byName, remark }.
 import { getDocs, addDoc, updateDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isHod, isLead, isApprover } from '../core.js?v=202612261313';
-import { tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612261313';
-import { className, classById } from '../academics.js?v=202612261313';
-import { postNews } from '../tpnews.js?v=202612261313';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isHod, isLead, isApprover } from '../core.js?v=202612261316';
+import { tabs, pill, empty, csv, printDoc, rr } from '../money.js?v=202612261316';
+import { className, classById } from '../academics.js?v=202612261316';
+import { postNews } from '../tpnews.js?v=202612261316';
 
 export const KIND = { leave: ['Leave', ''], medical: ['Medical leave', 'wip'], od: ['On duty (OD)', 'tl'] };
 const STS = { pending: ['Waiting', 'wip'], approved: ['Approved', 'tl'], rejected: ['Not approved', 'cl'], cancelled: ['Cancelled', ''] };

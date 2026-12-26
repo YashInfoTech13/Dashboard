@@ -4,7 +4,7 @@
 // dutyin/{exam}_{uid}_{hash} = { ev, key, uid, name, at } (written by the staff member, never changed).
 // key = "<date>|<session>|<room>"; the room "~R" is the session's reliever / squad.
 import { getDocs, setDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, today, fmt, toast, errMsg, setting } from './core.js?v=202612261313';
+import { C, D, S, esc, today, fmt, toast, errMsg, setting } from './core.js?v=202612261316';
 
 export const REL = '~R';
 export const ST = { ontime: ['On time', 'tl'], late: ['Late', 'wip'], absent: ['Absent', 'cl'], na: ['Not needed', ''] };

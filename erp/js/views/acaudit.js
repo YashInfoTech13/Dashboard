@@ -5,11 +5,11 @@
 // approves each item or asks for changes, and the summary shows on time · late · not submitted by department.
 // Data: aterm/{id}, cfile/{term}__{class}__{subject}, afiles/{cfile}__{item}.
 import { getDocs, getDoc, setDoc, updateDoc, addDoc, deleteDoc, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff, setting } from '../core.js?v=202612261313';
-import { tabs, empty, csv, pill, printDoc, confirm2, rr, has } from '../money.js?v=202612261313';
-import { className, classById, attendanceOf } from '../academics.js?v=202612261313';
-import { prepare, openData } from '../files.js?v=202612261313';
-import { addonsOf } from '../modpick.js?v=202612261313';
+import { C, D, S, esc, toast, errMsg, today, fmt, safeUrl, isTeacher, isHod, isApprover, isManager, activeStaff, setting } from '../core.js?v=202612261316';
+import { tabs, empty, csv, pill, printDoc, confirm2, rr, has } from '../money.js?v=202612261316';
+import { className, classById, attendanceOf } from '../academics.js?v=202612261316';
+import { prepare, openData } from '../files.js?v=202612261316';
+import { addonsOf } from '../modpick.js?v=202612261316';
 
 export const ITEMS = [['Vision, mission, PEOs, POs and PSOs', ''], ['Academic calendar', ''], ['Syllabus of the subject', ''], ['Course outcomes and CO–PO–PSO mapping', 'obe'],
   ['Last year CO–PO–PSO attainment for the subject', ''], ['Gap identification from CO–PO–PSO mapping and plan to fill it', ''], ['Individual and class timetable', 'tt'], ['Teaching / lesson plan with dates', 'plan'],
